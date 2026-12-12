@@ -1,5 +1,6 @@
 import 'server-only';
 import type { ActionSegment, Locale, ViewpointMode } from '@/types';
+import { CAPTURE_THRESHOLDS, CLIP_RULES } from './constants';
 
 /**
  * OneTake AI Action Trace & Quality Gate
@@ -108,26 +109,28 @@ function buildFallbackSegments(missionTitle: string, durationSec: number): Actio
 
 function evaluateHonestScore(input: AnalyzeClipInput): { score: number; tip: string } {
   const m = input.metrics;
-  let score = input.durationSec >= 5 && input.durationSec <= 16 ? 92 : 86;
+  const inIdealDuration =
+    input.durationSec >= CLIP_RULES.RECOMMENDED_MIN_SEC && input.durationSec <= CLIP_RULES.RECOMMENDED_MAX_SEC;
+  let score = inIdealDuration ? 92 : 86;
   const over = m?.overexposedRatio ?? 0;
   const dark = m?.darkRatio ?? 0;
   const shake = m?.shakeScore ?? 0;
 
-  if (over >= 0.45) score -= 18;
-  else if (over >= 0.25) score -= 9;
+  if (over >= CAPTURE_THRESHOLDS.OVEREXPOSED_SEVERE) score -= 18;
+  else if (over >= CAPTURE_THRESHOLDS.OVEREXPOSED_WARN) score -= 9;
 
-  if (dark >= 0.45) score -= 16;
-  else if (dark >= 0.25) score -= 8;
+  if (dark >= CAPTURE_THRESHOLDS.DARK_SEVERE) score -= 16;
+  else if (dark >= CAPTURE_THRESHOLDS.DARK_WARN) score -= 8;
 
-  if (shake >= 68) score -= 18;
-  else if (shake >= 48) score -= 8;
+  if (shake >= CAPTURE_THRESHOLDS.SHAKE_SEVERE) score -= 18;
+  else if (shake >= CAPTURE_THRESHOLDS.SHAKE_WARN) score -= 8;
 
   score = Math.max(45, Math.min(97, score));
 
   let tip = MSG_GOOD[input.locale] ?? MSG_GOOD.en;
-  if (over >= 0.25) tip = MSG_OVEREXPOSED[input.locale] ?? MSG_OVEREXPOSED.en;
-  else if (shake >= 48) tip = MSG_SHAKY[input.locale] ?? MSG_SHAKY.en;
-  else if (dark >= 0.25) tip = MSG_DARK[input.locale] ?? MSG_DARK.en;
+  if (over >= CAPTURE_THRESHOLDS.OVEREXPOSED_WARN) tip = MSG_OVEREXPOSED[input.locale] ?? MSG_OVEREXPOSED.en;
+  else if (shake >= CAPTURE_THRESHOLDS.SHAKE_WARN) tip = MSG_SHAKY[input.locale] ?? MSG_SHAKY.en;
+  else if (dark >= CAPTURE_THRESHOLDS.DARK_WARN) tip = MSG_DARK[input.locale] ?? MSG_DARK.en;
 
   return { score, tip };
 }

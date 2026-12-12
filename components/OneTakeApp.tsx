@@ -1281,6 +1281,12 @@ export default function OneTakeApp() {
                     <li>• {t.ruleViewpoint}</li>
                     <li>• {t.rulePrivacy}</li>
                   </ul>
+                  <div className="mt-2 flex flex-wrap gap-1.5 border-t border-canvas-line/70 pt-2 text-[10px] text-cyan-bright">
+                    <span className="rounded bg-canvas-soft px-1.5 py-0.5">4–20s (5–15s rec.)</span>
+                    <span className="rounded bg-canvas-soft px-1.5 py-0.5">Glare &lt;25%</span>
+                    <span className="rounded bg-canvas-soft px-1.5 py-0.5">Shake &lt;48 OK</span>
+                    <span className="rounded bg-canvas-soft px-1.5 py-0.5">Pass 80+</span>
+                  </div>
                 </div>
 
                 <div className="flex gap-2">
