@@ -103,6 +103,7 @@ export default function OneTakeApp() {
   const [analyzing, setAnalyzing] = useState(false);
   const [latestClip, setLatestClip] = useState<ActionClip | null>(null);
   const [camOpen, setCamOpen] = useState(false);
+  const [facing, setFacing] = useState<'environment' | 'user'>('environment');
   const [recording, setRecording] = useState(false);
   const [recSec, setRecSec] = useState(0);
   const liveVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -227,17 +228,22 @@ export default function OneTakeApp() {
     setActiveMission(null);
   };
 
-  const startInAppCamera = async () => {
+  const startInAppCamera = async (targetFacing: 'environment' | 'user' = facing) => {
     if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
       showToast('Camera unavailable in this browser. Pick a recorded video below.');
       return;
     }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((tr) => tr.stop());
+      streamRef.current = null;
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: { facingMode: { ideal: targetFacing }, width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: false,
       });
       streamRef.current = stream;
+      setFacing(targetFacing);
       setCamOpen(true);
       setTimeout(() => {
         if (liveVideoRef.current) {
@@ -1294,7 +1300,16 @@ export default function OneTakeApp() {
                       <span className="font-mono text-xs font-bold text-cyan-bright">
                         {recording ? `● REC ${recSec}s / 12s` : 'Ready (5–12s)'}
                       </span>
-                      <div className="flex gap-2">
+                      <div className="flex gap-1.5">
+                        {!recording && (
+                          <button
+                            type="button"
+                            onClick={() => void startInAppCamera(facing === 'environment' ? 'user' : 'environment')}
+                            className="rounded-lg border border-cyan/40 px-2 py-1 text-[11px] font-semibold text-cyan-bright"
+                          >
+                            {facing === 'environment' ? 'Front' : 'Back'}
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={stopInAppCamera}
