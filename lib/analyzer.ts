@@ -119,14 +119,14 @@ function evaluateHonestScore(input: AnalyzeClipInput): { score: number; tip: str
   if (dark >= 0.45) score -= 16;
   else if (dark >= 0.25) score -= 8;
 
-  if (shake >= 45) score -= 18;
-  else if (shake >= 22) score -= 9;
+  if (shake >= 68) score -= 18;
+  else if (shake >= 48) score -= 8;
 
   score = Math.max(45, Math.min(97, score));
 
   let tip = MSG_GOOD[input.locale] ?? MSG_GOOD.en;
   if (over >= 0.25) tip = MSG_OVEREXPOSED[input.locale] ?? MSG_OVEREXPOSED.en;
-  else if (shake >= 22) tip = MSG_SHAKY[input.locale] ?? MSG_SHAKY.en;
+  else if (shake >= 48) tip = MSG_SHAKY[input.locale] ?? MSG_SHAKY.en;
   else if (dark >= 0.25) tip = MSG_DARK[input.locale] ?? MSG_DARK.en;
 
   return { score, tip };
