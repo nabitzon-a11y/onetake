@@ -87,3 +87,11 @@ create table if not exists ot_ledger (
 
 create index if not exists idx_ot_clips_status_created on ot_clips(status, created_at desc);
 create index if not exists idx_ot_ledger_uid_created on ot_ledger(uid, created_at desc);
+
+alter table public.ot_users enable row level security;
+alter table public.ot_missions enable row level security;
+alter table public.ot_clips enable row level security;
+alter table public.ot_payments enable row level security;
+alter table public.ot_ledger enable row level security;
+
+grant all on table public.ot_users, public.ot_missions, public.ot_clips, public.ot_payments, public.ot_ledger to service_role;

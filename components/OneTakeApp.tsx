@@ -482,9 +482,9 @@ export default function OneTakeApp() {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col bg-canvas pb-24 text-ink">
+    <div className="mx-auto flex min-h-screen max-w-md flex-col bg-canvas pb-28 text-ink">
       {/* Top Header */}
-      <header className="sticky top-0 z-30 border-b border-canvas-line bg-canvas/90 px-4 py-3 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-canvas-line bg-[#0B0F17]/95 px-4 py-3 backdrop-blur-md">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-cyan to-emerald text-canvas shadow-lg shadow-cyan/20">
@@ -590,7 +590,7 @@ export default function OneTakeApp() {
                     {t.heroTitle}
                   </h1>
                   <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">{t.heroSub}</p>
-                  <p className="mt-2 rounded-xl border border-canvas-line/70 bg-canvas/50 px-3 py-2 text-[11px] leading-snug text-ink-soft">
+                  <p className="mt-2 rounded-xl border border-canvas-line/70 bg-[#0B0F17]/60 px-3 py-2 text-[11px] leading-snug text-ink-soft">
                     {t.ecosystemMission}
                   </p>
 
@@ -598,9 +598,9 @@ export default function OneTakeApp() {
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     <button
                       type="button"
-                      onClick={() => missions[0] && setActiveMission(missions[0])}
+                      onClick={() => missions[0] && openMissionCapture(missions[0])}
                       disabled={!missions.length}
-                      className="flex items-center justify-between rounded-xl border border-cyan/30 bg-canvas/70 px-3 py-2 text-left transition hover:border-cyan disabled:opacity-50"
+                      className="flex items-center justify-between rounded-xl border border-cyan/30 bg-[#0B0F17]/80 px-3 py-2 text-left transition hover:border-cyan disabled:opacity-50"
                     >
                       <div>
                         <p className="text-[10px] text-ink-mute">{t.queueShootLabel}</p>
@@ -614,7 +614,7 @@ export default function OneTakeApp() {
                         setFeedFilter(pendingCount > 0 ? 'pending' : 'all');
                         setTab('feed');
                       }}
-                      className="flex items-center justify-between rounded-xl border border-emerald/30 bg-canvas/70 px-3 py-2 text-left transition hover:border-emerald"
+                      className="flex items-center justify-between rounded-xl border border-emerald/30 bg-[#0B0F17]/80 px-3 py-2 text-left transition hover:border-emerald"
                     >
                       <div>
                         <p className="text-[10px] text-ink-mute">{t.queueReviewLabel}</p>
@@ -1130,7 +1130,7 @@ export default function OneTakeApp() {
       {/* Capture / Upload Drawer Modal */}
       {activeMission && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm">
-          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-3xl border-t border-canvas-line bg-canvas-card p-5">
+          <div className="max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-3xl border-t border-canvas-line bg-[#121826] p-5 pb-10">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-bright">
@@ -1304,7 +1304,7 @@ export default function OneTakeApp() {
       )}
 
       {/* Bottom 4-Tab Navigation */}
-      <nav className="fixed bottom-0 left-1/2 z-40 w-full max-w-md -translate-x-1/2 border-t border-canvas-line bg-canvas/95 px-2 py-2 backdrop-blur-md">
+      <nav className="fixed bottom-0 left-1/2 z-40 w-full max-w-md -translate-x-1/2 border-t border-canvas-line bg-[#0B0F17] px-2 pb-4 pt-2 shadow-[0_-8px_24px_rgba(0,0,0,0.65)]">
         <div className="grid grid-cols-4 gap-1">
           {(
             [
