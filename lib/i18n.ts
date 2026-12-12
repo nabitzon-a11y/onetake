@@ -121,7 +121,7 @@ export interface Translations {
 
 const DICT: Record<Locale, Translations> = {
   ko: {
-    brandTagline: '10초 원테이크 스튜디오 · AI Action Trace · SoloHost',
+    brandTagline: '10초 행동 스튜디오 · SoloHost',
     navMissions: '미션·촬영',
     navFeed: '검수 피드',
     navSoloHost: 'SoloHost',
@@ -222,7 +222,7 @@ const DICT: Record<Locale, Translations> = {
     solohostTotalTraces: '총 Action Trace',
   },
   en: {
-    brandTagline: '10s Action Studio · AI Action Trace · SoloHost OM1',
+    brandTagline: '10s Action Studio · SoloHost',
     navMissions: 'Missions',
     navFeed: 'Verify Feed',
     navSoloHost: 'SoloHost',
@@ -323,7 +323,7 @@ const DICT: Record<Locale, Translations> = {
     solohostTotalTraces: 'Total Action Traces',
   },
   id: {
-    brandTagline: 'Studio Aksi 10d · AI Action Trace · SoloHost OM1',
+    brandTagline: 'Studio Aksi 10d · SoloHost',
     navMissions: 'Misi',
     navFeed: 'Verifikasi',
     navSoloHost: 'SoloHost',
@@ -424,7 +424,7 @@ const DICT: Record<Locale, Translations> = {
     solohostTotalTraces: 'Total Action Trace',
   },
   vi: {
-    brandTagline: 'Studio Hành động 10s · AI Action Trace · SoloHost',
+    brandTagline: 'Studio 10s · SoloHost',
     navMissions: 'Nhiệm vụ',
     navFeed: 'Kiểm duyệt',
     navSoloHost: 'SoloHost',
@@ -525,7 +525,7 @@ const DICT: Record<Locale, Translations> = {
     solohostTotalTraces: 'Tổng Action Trace',
   },
   es: {
-    brandTagline: 'Estudio de Acción 10s · AI Action Trace · SoloHost',
+    brandTagline: 'Estudio 10s · SoloHost',
     navMissions: 'Misiones',
     navFeed: 'Verificar',
     navSoloHost: 'SoloHost',
@@ -626,7 +626,7 @@ const DICT: Record<Locale, Translations> = {
     solohostTotalTraces: 'Action Traces totales',
   },
   zh: {
-    brandTagline: '10秒一镜到底工作室 · AI Action Trace · SoloHost',
+    brandTagline: '10秒动作工作室 · SoloHost',
     navMissions: '任务·拍摄',
     navFeed: '审核流',
     navSoloHost: 'SoloHost',
@@ -727,7 +727,7 @@ const DICT: Record<Locale, Translations> = {
     solohostTotalTraces: 'Action Trace 总数',
   },
   ja: {
-    brandTagline: '10秒ワンテイクスタジオ · AI Action Trace · SoloHost',
+    brandTagline: '10秒動作スタジオ · SoloHost',
     navMissions: 'ミッション',
     navFeed: '検証フィード',
     navSoloHost: 'SoloHost',

@@ -714,13 +714,10 @@ export default function OneTakeApp() {
                       {t.ecosystemTotalLabel}: <strong className="text-cyan-bright">{verifiedCount}</strong>
                     </span>
                   </div>
-                  <h1 className="whitespace-pre-line text-lg font-extrabold leading-snug tracking-tight">
+                  <h1 className="whitespace-pre-line text-base font-extrabold leading-snug tracking-tight">
                     {t.heroTitle}
                   </h1>
-                  <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">{t.heroSub}</p>
-                  <p className="mt-2 rounded-xl border border-canvas-line/70 bg-[#0B0F17]/60 px-3 py-2 text-[11px] leading-snug text-ink-soft">
-                    {t.ecosystemMission}
-                  </p>
+                  <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-ink-soft">{t.heroSub}</p>
 
                   {/* Zero-Wait Dual Track: Shoot or Verify immediately */}
                   <div className="mt-3 grid grid-cols-2 gap-2">
@@ -963,16 +960,22 @@ export default function OneTakeApp() {
                         </span>
                       </div>
 
-                      {/* Action Trace Timeline */}
-                      <div className="mt-2.5 rounded-xl bg-canvas p-2.5">
-                        <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-ink-mute">
-                          Action Trace ({c.actionSegments.length} steps)
+                      {/* Action Trace Visual Timeline */}
+                      <div className="mt-2.5 rounded-xl bg-canvas p-3">
+                        <div className="mb-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-ink-mute">
+                          <span>Action Trace</span>
+                          <span className="text-cyan-bright">{c.actionSegments.length} steps</span>
                         </div>
-                        <div className="space-y-1 font-mono text-[10px] text-ink-soft">
+                        <div className="space-y-2 border-l border-cyan/35 pl-3">
                           {c.actionSegments.map((seg, i) => (
-                            <div key={i} className="flex items-center justify-between gap-2">
-                              <span className="text-cyan-bright">{seg.t}</span>
-                              <span className="truncate">{seg.action}</span>
+                            <div key={i} className="relative flex items-center justify-between gap-2 text-[11px]">
+                              <span className="absolute -left-[16px] h-2 w-2 rounded-full bg-cyan-bright ring-2 ring-canvas" />
+                              <span className="truncate font-medium text-ink">
+                                {seg.action.replace(/_/g, ' ')}
+                              </span>
+                              <span className="shrink-0 rounded bg-canvas-soft px-1.5 py-0.5 font-mono text-[10px] text-cyan-bright">
+                                {seg.t}
+                              </span>
                             </div>
                           ))}
                         </div>
@@ -1280,6 +1283,25 @@ export default function OneTakeApp() {
 
             {!latestClip ? (
               <div className="mt-4 space-y-3">
+                {/* 3-Step Visual Stepper */}
+                <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-canvas p-1.5 text-center text-[10px] font-bold">
+                  <div className="rounded-lg bg-emerald/15 py-1 text-emerald-bright">1. Viewpoint ✓</div>
+                  <div
+                    className={`rounded-lg py-1 ${
+                      videoSelectedName ? 'bg-emerald/15 text-emerald-bright' : 'bg-cyan/15 text-cyan-bright'
+                    }`}
+                  >
+                    2. Clip {videoSelectedName ? '✓' : '•'}
+                  </div>
+                  <div
+                    className={`rounded-lg py-1 ${
+                      videoSelectedName && consentChecked ? 'bg-cyan/15 text-cyan-bright' : 'text-ink-mute'
+                    }`}
+                  >
+                    3. Submit
+                  </div>
+                </div>
+
                 <div className="rounded-2xl border border-canvas-line bg-canvas p-3">
                   <div className="mb-1.5 text-xs font-bold text-emerald-bright">{t.uploadTitle}</div>
                   <ul className="space-y-1 text-[11px] text-ink-soft">
@@ -1513,10 +1535,11 @@ export default function OneTakeApp() {
               <button
                 key={id}
                 onClick={() => setTab(id)}
-                className={`flex flex-col items-center justify-center rounded-xl py-1.5 transition ${
-                  active ? 'bg-cyan/15 text-cyan-bright' : 'text-ink-mute hover:text-ink'
+                className={`relative flex flex-col items-center justify-center rounded-xl py-1.5 transition ${
+                  active ? 'bg-cyan/15 text-cyan-bright' : 'text-ink-soft/80 hover:text-ink'
                 }`}
               >
+                {active && <span className="mb-0.5 h-0.5 w-6 rounded-full bg-cyan-bright" />}
                 <Icon className="h-4 w-4" />
                 <span className="mt-0.5 text-[10px] font-semibold">{label}</span>
               </button>
