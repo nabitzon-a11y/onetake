@@ -3,9 +3,15 @@ import type { ActionSegment, Locale, ViewpointMode } from '@/types';
 
 /**
  * OneTake AI Action Trace & Quality Gate
- * - GEMINI_API_KEY 설정 시 Gemini 2.5 Flash 멀티모달로 썸네일/컨텍스트 분석
- * - 미설정 또는 캡 초과 시 결정론적(Deterministic) 고품질 Action Trace + 5개 언어 코칭 폴백
+ * - 클라이언트 5프레임 실측치(과노출, 암부, 흔들림) + GEMINI_API_KEY 설정 시 5프레임 멀티모달 분석 결합
  */
+
+export interface VideoMetricsInput {
+  overexposedRatio?: number;
+  darkRatio?: number;
+  shakeScore?: number;
+  sampledFrames?: number;
+}
 
 export interface AnalyzeClipInput {
   missionTitle: string;
@@ -13,6 +19,8 @@ export interface AnalyzeClipInput {
   durationSec: number;
   locale: Locale;
   thumbnailBase64?: string | null;
+  frameSamples?: string[];
+  metrics?: VideoMetricsInput | null;
 }
 
 export interface AnalyzeClipResult {
@@ -24,53 +32,55 @@ export interface AnalyzeClipResult {
   engine: 'gemini' | 'rule';
 }
 
-const COACHING_FALLBACK: Record<Locale, string[]> = {
-  ko: [
-    '시작·종료 1초 정지 프레임이 안정적입니다. 손목 각도를 15°만 더 중앙으로 유지하면 로봇 파지 학습에 최적입니다.',
-    '흔들림 없이 깔끔한 원테이크입니다. 물체와 손의 대비가 선명해 Action Trace 분할 정확도가 높습니다.',
-    '동작 전환이 자연스럽습니다. 다음 루틴에서는 배경 잡음을 줄이고 조명을 조금 더 밝게 유지해 보세요.',
-  ],
-  en: [
-    'Clean 1s start/end idle buffers. Keeping your wrist 15° closer to center maximizes robot grasp alignment.',
-    'Steady uncut OneTake with sharp hand-object contrast. Ideal for VLA Action Trace segmentation.',
-    'Smooth motion transition. Next take, keep lighting bright and background clutter minimal.',
-  ],
-  id: [
-    'Jeda diam 1 detik di awal & akhir sangat stabil. Posisikan tangan sedikit lebih ke tengah untuk akurasi robot terbaik.',
-    'Rekaman OneTake tanpa potong yang bersih dan kontras tangan-objek sangat jelas.',
-    'Transisi gerakan mulus. Pastikan pencahayaan terang di pengambilan berikutnya.',
-  ],
-  vi: [
-    'Khoảng dừng 1s đầu và cuối rất ổn định. Giữ cổ tay vào giữa khung hình hơn một chút sẽ tối ưu cho robot học.',
-    'Video OneTake liền mạch, độ tương phản giữa tay và vật thể rất rõ nét.',
-    'Chuyển động mượt mà. Lần tới hãy giữ ánh sáng đều và hậu cảnh gọn gàng hơn.',
-  ],
-  es: [
-    'Pausas iniciales y finales de 1s muy estables. Mantener la muñeca un poco más centrada mejora la precisión robótica.',
-    'OneTake continuo y estable con excelente contraste entre mano y objeto.',
-    'Transición fluida. En la próxima toma mantén buena iluminación y fondo despejado.',
-  ],
-  zh: [
-    '首尾1秒静止缓冲非常稳定，手腕再向画面中心靠拢15°最利于机器人抓取学习。',
-    '无剪辑的一镜到底非常流畅，手部与物体对比度清晰，适合 Action Trace 切分。',
-    '动作衔接自然。下次拍摄建议保持光线充足、背景简洁。',
-  ],
-  ja: [
-    '開始・終了の1秒静止フレームが安定しています。手首をあと15°中央に保つとロボット把持学習に最適です。',
-    'ブレのない綺麗なワンテイクです。手と物体のコントラストが鮮明で Action Trace 分割精度が高いです。',
-    '動作のつながりが自然です。次回は背景のノイズを減らし、照明を少し明るくしてみてください。',
-  ],
+const MSG_GOOD: Record<Locale, string> = {
+  ko: '5개 구간 모두 노출과 구도가 안정적입니다. 시작·종료 1초 정지를 유지하면 로봇 학습에 더욱 좋습니다.',
+  en: 'All 5 sampled segments show steady exposure and framing. Keep 1s idle buffers at start and end.',
+  id: 'Kelima segmen stabil dengan pencahayaan baik. Pertahankan jeda 1 detik di awal dan akhir.',
+  vi: 'Cả 5 phân đoạn đều ổn định ánh sáng và khung hình. Hãy giữ khoảng dừng 1s đầu và cuối.',
+  es: 'Los 5 segmentos muestran exposición y encuadre estables. Mantén pausas de 1s al inicio y al final.',
+  zh: '5 个采样时段曝光与构图稳定，保持首尾 1 秒静止效果更佳。',
+  ja: '5区間すべて露出と構図が安定しています。開始・終了1秒の静止を保つとさらに良好です。',
+};
+
+const MSG_OVEREXPOSED: Record<Locale, string> = {
+  ko: '중간 구간이 너무 밝게 날아가 손·물체 윤곽이 흐려졌습니다. 하얀 바닥 반사나 역광을 피해 다시 찍어보세요.',
+  en: 'Mid-clip overexposure washed out hand/object contrast. Avoid bright glare or white surfaces.',
+  id: 'Bagian tengah video terlalu terang sehingga detail tangan kabur. Hindari pantulan cahaya berlebih.',
+  vi: 'Đoạn giữa quá sáng làm mờ tay và vật thể. Tránh ánh sáng gắt hoặc nền trắng phản chiếu.',
+  es: 'El exceso de brillo ocultó la mano y el objeto. Evita reflejos fuertes o fondos muy blancos.',
+  zh: '视频中段过曝导致手部和物体轮廓模糊，请避开强反光或逆光拍摄。',
+  ja: '途中の露出オーバーで手や物体の輪郭が白飛びしています。反射や逆光を避けて撮影してください。',
+};
+
+const MSG_SHAKY: Record<Locale, string> = {
+  ko: '프레임 간 카메라 흔들림이 감지되었습니다. 고정 거치 시 폰을 완전히 세워두고 촬영해 주세요.',
+  en: 'Camera shake detected across frames. Rest your phone on a steady surface for static shots.',
+  id: 'Terdeteksi guncangan kamera antar frame. Letakkan ponsel di permukaan stabil.',
+  vi: 'Phát hiện rung lắc camera giữa các khung hình. Hãy đặt điện thoại cố định hơn.',
+  es: 'Se detectó movimiento de cámara entre cuadros. Apoya el teléfono en una superficie fija.',
+  zh: '检测到画面抖动，固定视角请将手机稳固支撑后拍摄。',
+  ja: 'フレーム間のカメラ揺れを検出しました。固定撮影時はスマホを完全に固定してください。',
+};
+
+const MSG_DARK: Record<Locale, string> = {
+  ko: '화면이 전반적으로 어둡습니다. 조명을 켜고 손과 물체가 선명히 보이게 촬영해 주세요.',
+  en: 'Lighting is too dark in parts of the clip. Add light so hands and objects stay clear.',
+  id: 'Pencahayaan terlalu gelap. Tambah cahaya agar tangan dan objek terlihat jelas.',
+  vi: 'Video hơi tối ở một số đoạn. Hãy bật thêm đèn để tay và vật thể rõ nét.',
+  es: 'La iluminación es demasiado oscura. Añade luz para distinguir bien manos y objetos.',
+  zh: '画面偏暗，请开启照明确保手部与物体清晰可见。',
+  ja: '画面が暗めです。照明を明るくして手と物体がはっきり見えるようにしてください。',
 };
 
 function buildFallbackSegments(missionTitle: string, durationSec: number): ActionSegment[] {
-  const d = Math.max(4, Math.min(15, Math.round(durationSec * 10) / 10));
-  const t1 = (d * 0.15).toFixed(1);
+  const d = Math.max(4, Math.min(20, Math.round(durationSec * 10) / 10));
+  const t1 = (d * 0.14).toFixed(1);
   const t2 = (d * 0.48).toFixed(1);
-  const t3 = (d * 0.82).toFixed(1);
+  const t3 = (d * 0.84).toFixed(1);
   const tEnd = d.toFixed(1);
   const lower = missionTitle.toLowerCase();
 
-  if (lower.includes('cap') || lower.includes('뚜껑') || lower.includes('bottle') || lower.includes('물') || lower.includes('air') || lower.includes('nước') || lower.includes('botella')) {
+  if (lower.includes('cap') || lower.includes('뚜껑') || lower.includes('bottle') || lower.includes('물') || lower.includes('air') || lower.includes('nước') || lower.includes('botella') || lower.includes('水') || lower.includes('ペットボトル')) {
     return [
       { t: `0.0-${t1}s`, action: 'idle_ready_buffer', object: 'bottle' },
       { t: `${t1}-${t2}s`, action: 'grasp_and_twist_cap', object: 'bottle_cap' },
@@ -79,7 +89,7 @@ function buildFallbackSegments(missionTitle: string, durationSec: number): Actio
     ];
   }
 
-  if (lower.includes('desk') || lower.includes('책상') || lower.includes('towel') || lower.includes('정리') || lower.includes('meja') || lower.includes('bàn') || lower.includes('escritorio')) {
+  if (lower.includes('desk') || lower.includes('책상') || lower.includes('towel') || lower.includes('정리') || lower.includes('meja') || lower.includes('bàn') || lower.includes('escritorio') || lower.includes('桌面') || lower.includes('机')) {
     return [
       { t: `0.0-${t1}s`, action: 'idle_scan_surface', object: 'workspace' },
       { t: `${t1}-${t2}s`, action: 'pick_and_align_item', object: 'target_item' },
@@ -96,46 +106,77 @@ function buildFallbackSegments(missionTitle: string, durationSec: number): Actio
   ];
 }
 
-function deterministicScore(input: AnalyzeClipInput): number {
-  const durationFit = input.durationSec >= 5 && input.durationSec <= 12 ? 93 : 86;
-  const vpBonus = input.viewpoint === 'egocentric_hand' ? 3 : 2;
-  const hash = input.missionTitle.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % 5;
-  return Math.min(98, durationFit + vpBonus - hash);
+function evaluateHonestScore(input: AnalyzeClipInput): { score: number; tip: string } {
+  const m = input.metrics;
+  let score = input.durationSec >= 5 && input.durationSec <= 16 ? 92 : 86;
+  const over = m?.overexposedRatio ?? 0;
+  const dark = m?.darkRatio ?? 0;
+  const shake = m?.shakeScore ?? 0;
+
+  if (over >= 0.45) score -= 18;
+  else if (over >= 0.25) score -= 9;
+
+  if (dark >= 0.45) score -= 16;
+  else if (dark >= 0.25) score -= 8;
+
+  if (shake >= 45) score -= 18;
+  else if (shake >= 22) score -= 9;
+
+  score = Math.max(45, Math.min(97, score));
+
+  let tip = MSG_GOOD[input.locale] ?? MSG_GOOD.en;
+  if (over >= 0.25) tip = MSG_OVEREXPOSED[input.locale] ?? MSG_OVEREXPOSED.en;
+  else if (shake >= 22) tip = MSG_SHAKY[input.locale] ?? MSG_SHAKY.en;
+  else if (dark >= 0.25) tip = MSG_DARK[input.locale] ?? MSG_DARK.en;
+
+  return { score, tip };
 }
 
 export async function analyzeActionClip(input: AnalyzeClipInput): Promise<AnalyzeClipResult> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   const fallbackSegments = buildFallbackSegments(input.missionTitle, input.durationSec);
-  const tips = COACHING_FALLBACK[input.locale] ?? COACHING_FALLBACK.en;
-  const fallbackTip = tips[input.missionTitle.length % tips.length];
-  const fallbackScore = deterministicScore(input);
+  const honest = evaluateHonestScore(input);
 
   if (!apiKey) {
     return {
-      aiQualityScore: fallbackScore,
+      aiQualityScore: honest.score,
       cutsDetected: false,
       piiClean: true,
       actionSegments: fallbackSegments,
-      coachingTip: fallbackTip,
+      coachingTip: honest.tip,
       engine: 'rule',
     };
   }
 
   try {
+    const m = input.metrics;
     const prompt = [
       `You are the OneTake Physical AI Action Trace analyzer.`,
       `Mission: "${input.missionTitle}"`,
       `Viewpoint: ${input.viewpoint}, Duration: ${input.durationSec}s, User Language: ${input.locale}.`,
+      m
+        ? `Client 5-frame metrics: overexposedRatio=${m.overexposedRatio ?? 0}, darkRatio=${m.darkRatio ?? 0}, shakeScore=${m.shakeScore ?? 0}/100.`
+        : '',
+      `Inspect ALL attached sequential frames (10%, 30%, 50%, 70%, 90%). If any middle frame is washed out / overexposed, too dark, shaky, or shows a face, penalize aiQualityScore below 80 and explain honestly.`,
       `Return strict JSON only:`,
-      `{"aiQualityScore": number(75-99), "cutsDetected": boolean, "piiClean": boolean, "actionSegments": [{"t":"0.0-1.5s","action":"snake_case_verb","object":"noun"}], "coachingTip": "1 concise practical sentence in ${input.locale}"}`,
-    ].join('\n');
+      `{"aiQualityScore": number(40-99), "cutsDetected": boolean, "piiClean": boolean, "actionSegments": [{"t":"0.0-1.5s","action":"snake_case_verb","object":"noun"}], "coachingTip": "1 concise honest sentence in ${input.locale}"}`,
+    ]
+      .filter(Boolean)
+      .join('\n');
 
     const parts: Array<Record<string, unknown>> = [{ text: prompt }];
-    if (input.thumbnailBase64 && input.thumbnailBase64.startsWith('data:image/')) {
-      const [meta, b64] = input.thumbnailBase64.split(',');
-      const mimeType = meta.match(/data:(image\/[a-zA-Z0-9+.-]+);/)?.[1] ?? 'image/jpeg';
-      if (b64) {
-        parts.push({ inlineData: { mimeType, data: b64 } });
+    const frames =
+      input.frameSamples && input.frameSamples.length > 0
+        ? input.frameSamples.slice(0, 5)
+        : input.thumbnailBase64
+          ? [input.thumbnailBase64]
+          : [];
+
+    for (const img of frames) {
+      if (img.startsWith('data:image/')) {
+        const [meta, b64] = img.split(',');
+        const mimeType = meta.match(/data:(image\/[a-zA-Z0-9+.-]+);/)?.[1] ?? 'image/jpeg';
+        if (b64) parts.push({ inlineData: { mimeType, data: b64 } });
       }
     }
 
@@ -148,7 +189,7 @@ export async function analyzeActionClip(input: AnalyzeClipInput): Promise<Analyz
           contents: [{ parts }],
           generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
         }),
-        signal: AbortSignal.timeout(9000),
+        signal: AbortSignal.timeout(10000),
       },
     );
 
@@ -163,24 +204,24 @@ export async function analyzeActionClip(input: AnalyzeClipInput): Promise<Analyz
     return {
       aiQualityScore:
         typeof parsed.aiQualityScore === 'number'
-          ? Math.max(60, Math.min(99, Math.round(parsed.aiQualityScore)))
-          : fallbackScore,
+          ? Math.max(40, Math.min(99, Math.round(parsed.aiQualityScore)))
+          : honest.score,
       cutsDetected: Boolean(parsed.cutsDetected),
       piiClean: parsed.piiClean !== false,
       actionSegments:
         Array.isArray(parsed.actionSegments) && parsed.actionSegments.length >= 2
           ? parsed.actionSegments.slice(0, 6)
           : fallbackSegments,
-      coachingTip: typeof parsed.coachingTip === 'string' && parsed.coachingTip.trim() ? parsed.coachingTip.trim() : fallbackTip,
+      coachingTip: typeof parsed.coachingTip === 'string' && parsed.coachingTip.trim() ? parsed.coachingTip.trim() : honest.tip,
       engine: 'gemini',
     };
   } catch {
     return {
-      aiQualityScore: fallbackScore,
+      aiQualityScore: honest.score,
       cutsDetected: false,
       piiClean: true,
       actionSegments: fallbackSegments,
-      coachingTip: fallbackTip,
+      coachingTip: honest.tip,
       engine: 'rule',
     };
   }

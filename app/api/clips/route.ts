@@ -21,6 +21,16 @@ const createClipSchema = z.object({
   locale: z.enum(LOCALE_CODES).default('en'),
   storageKey: z.string().max(240).nullable().optional(),
   thumbnailUrl: z.string().max(400_000).nullable().optional(),
+  frameSamples: z.array(z.string().max(250_000)).max(5).optional(),
+  metrics: z
+    .object({
+      overexposedRatio: z.number().min(0).max(1).optional(),
+      darkRatio: z.number().min(0).max(1).optional(),
+      shakeScore: z.number().min(0).max(100).optional(),
+      sampledFrames: z.number().int().min(0).max(10).optional(),
+    })
+    .nullable()
+    .optional(),
   consentRobotTraining: z.literal(true),
 });
 
@@ -66,6 +76,8 @@ export const POST = withErrorHandling(async (req) => {
       durationSec: body.durationSec,
       locale: body.locale,
       thumbnailBase64: body.thumbnailUrl ?? null,
+      frameSamples: body.frameSamples,
+      metrics: body.metrics ?? null,
     });
 
     const passedGate =

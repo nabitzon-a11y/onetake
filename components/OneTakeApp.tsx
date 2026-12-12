@@ -39,7 +39,7 @@ import {
   signInDemo,
   signInWithPi,
 } from '@/lib/piSdk';
-import { inspectLocalVideo } from '@/lib/videoClient';
+import { inspectLocalVideo, type VideoQualityMetrics } from '@/lib/videoClient';
 import type {
   ActionClip,
   LedgerEntry,
@@ -97,6 +97,8 @@ export default function OneTakeApp() {
   const [viewpoint, setViewpoint] = useState<ViewpointMode>('egocentric_hand');
   const [durationSec, setDurationSec] = useState<number>(8.5);
   const [thumbUrl, setThumbUrl] = useState<string | null>(null);
+  const [frameSamples, setFrameSamples] = useState<string[]>([]);
+  const [videoMetrics, setVideoMetrics] = useState<VideoQualityMetrics | null>(null);
   const [videoSelectedName, setVideoSelectedName] = useState<string | null>(null);
   const [selectedVideoFile, setSelectedVideoFile] = useState<File | null>(null);
   const [consentChecked, setConsentChecked] = useState(true);
@@ -273,19 +275,23 @@ export default function OneTakeApp() {
     mr.ondataavailable = (ev) => {
       if (ev.data.size > 0) chunks.push(ev.data);
     };
+    const startedAt = Date.now();
     mr.onstop = async () => {
       if (recTimerRef.current) {
         clearInterval(recTimerRef.current);
         recTimerRef.current = null;
       }
+      const elapsedSec = Math.round(((Date.now() - startedAt) / 1000) * 10) / 10;
       const blob = new Blob(chunks, { type: mr.mimeType || 'video/webm' });
       const ext = (mr.mimeType || '').includes('mp4') ? 'mp4' : 'webm';
       const file = new File([blob], `onetake-${Date.now()}.${ext}`, { type: blob.type });
       stopInAppCamera();
       try {
-        const info = await inspectLocalVideo(file);
+        const info = await inspectLocalVideo(file, elapsedSec);
         setDurationSec(info.durationSec);
         setThumbUrl(info.thumbnailDataUrl);
+        setFrameSamples(info.frameSamples);
+        setVideoMetrics(info.metrics);
         setVideoSelectedName(file.name);
         setSelectedVideoFile(file);
       } catch (err) {
@@ -296,7 +302,6 @@ export default function OneTakeApp() {
     setRecSec(0);
     setRecording(true);
     mr.start(250);
-    const startedAt = Date.now();
     recTimerRef.current = setInterval(() => {
       const elapsed = Math.floor((Date.now() - startedAt) / 1000);
       setRecSec(elapsed);
@@ -312,6 +317,8 @@ export default function OneTakeApp() {
     setViewpoint(mission.viewpoint);
     setDurationSec(mission.durationHintSec);
     setThumbUrl(null);
+    setFrameSamples([]);
+    setVideoMetrics(null);
     setVideoSelectedName(null);
     setSelectedVideoFile(null);
     setLatestClip(null);
@@ -324,6 +331,8 @@ export default function OneTakeApp() {
       const info = await inspectLocalVideo(file);
       setDurationSec(info.durationSec);
       setThumbUrl(info.thumbnailDataUrl);
+      setFrameSamples(info.frameSamples);
+      setVideoMetrics(info.metrics);
       setVideoSelectedName(file.name);
       setSelectedVideoFile(file);
     } catch (err) {
@@ -336,6 +345,8 @@ export default function OneTakeApp() {
   const handleUseSampleClip = () => {
     setDurationSec(activeMission?.durationHintSec ?? 8.5);
     setThumbUrl(null);
+    setFrameSamples([]);
+    setVideoMetrics(null);
     setSelectedVideoFile(null);
     setVideoSelectedName('sample_onetake_10s.mp4');
   };
@@ -384,6 +395,8 @@ export default function OneTakeApp() {
             locale,
             storageKey,
             thumbnailUrl: thumbUrl,
+            frameSamples,
+            metrics: videoMetrics,
             consentRobotTraining: true,
           }),
         },
@@ -595,7 +608,7 @@ export default function OneTakeApp() {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col bg-canvas pb-28 text-ink">
+    <div className="mx-auto flex min-h-screen max-w-md flex-col bg-canvas pb-36 text-ink">
       {/* Top Header */}
       <header className="sticky top-0 z-30 border-b border-canvas-line bg-[#0B0F17]/95 px-4 py-3 backdrop-blur-md">
         <div className="flex items-center justify-between gap-2">
@@ -1289,13 +1302,20 @@ export default function OneTakeApp() {
 
                 {camOpen && (
                   <div className="space-y-2 rounded-2xl border border-cyan/40 bg-black p-2.5">
-                    <video
-                      ref={liveVideoRef}
-                      playsInline
-                      muted
-                      autoPlay
-                      className="h-48 w-full rounded-xl bg-black object-cover"
-                    />
+                    <div className="relative overflow-hidden rounded-xl">
+                      <video
+                        ref={liveVideoRef}
+                        playsInline
+                        muted
+                        autoPlay
+                        className="h-48 w-full bg-black object-cover"
+                      />
+                      {/* 촬영 가이드 프레임 */}
+                      <div className="pointer-events-none absolute inset-3 rounded-lg border border-dashed border-cyan/70" />
+                      <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/70 px-2.5 py-0.5 text-[10px] font-semibold text-cyan-bright">
+                        Hands &amp; Object inside box · Avoid glare
+                      </div>
+                    </div>
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono text-xs font-bold text-cyan-bright">
                         {recording ? `● REC ${recSec}s / 18s` : 'Ready (5–15s)'}
@@ -1465,8 +1485,8 @@ export default function OneTakeApp() {
         </div>
       )}
 
-      {/* Bottom 4-Tab Navigation */}
-      <nav className="fixed bottom-0 left-1/2 z-40 w-full max-w-md -translate-x-1/2 border-t border-canvas-line bg-[#0B0F17] px-2 pb-4 pt-2 shadow-[0_-8px_24px_rgba(0,0,0,0.65)]">
+      {/* Bottom 4-Tab Navigation — 안드로이드 시스템 내비게이션 바 위로 여유 있게 배치 */}
+      <nav className="fixed bottom-0 left-1/2 z-40 w-full max-w-md -translate-x-1/2 border-t border-canvas-line bg-[#0B0F17] px-2 pb-12 pt-2 shadow-[0_-8px_24px_rgba(0,0,0,0.75)]">
         <div className="grid grid-cols-4 gap-1">
           {(
             [

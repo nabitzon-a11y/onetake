@@ -1,72 +1,144 @@
 import { CLIP_RULES } from './constants';
 
+export interface VideoQualityMetrics {
+  overexposedRatio: number; // 0~1 (픽셀 밝기 > 240 비율)
+  darkRatio: number; // 0~1 (픽셀 밝기 < 35 비율)
+  shakeScore: number; // 0~100 (프레임 간 변화량 기반 흔들림 추정)
+  sampledFrames: number;
+}
+
 export interface ExtractedVideoInfo {
   durationSec: number;
   sizeBytes: number;
   thumbnailDataUrl: string | null;
+  frameSamples: string[];
+  metrics: VideoQualityMetrics;
+}
+
+function seekTo(video: HTMLVideoElement, timeSec: number): Promise<void> {
+  return new Promise((resolve) => {
+    const onSeeked = () => {
+      video.removeEventListener('seeked', onSeeked);
+      resolve();
+    };
+    video.addEventListener('seeked', onSeeked);
+    video.currentTime = Math.max(0, timeSec);
+    setTimeout(() => {
+      video.removeEventListener('seeked', onSeeked);
+      resolve();
+    }, 900);
+  });
+}
+
+function analyzeCanvasFrame(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  const data = ctx.getImageData(0, 0, w, h).data;
+  const step = 4 * 4; // 4픽셀마다 샘플링 (고속)
+  let total = 0;
+  let bright = 0;
+  let dark = 0;
+  const lumaGrid: number[] = [];
+
+  for (let i = 0; i < data.length; i += step) {
+    const luma = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+    total += 1;
+    if (luma > 238) bright += 1;
+    else if (luma < 32) dark += 1;
+    lumaGrid.push(luma);
+  }
+  return {
+    brightRatio: total ? bright / total : 0,
+    darkRatio: total ? dark / total : 0,
+    lumaGrid,
+  };
 }
 
 /**
- * Pi Browser 호환 클라이언트 비디오 메타 추출기
- * - 원본 동영상은 서버에 저장하지 않고 길이/용량 검증 + 1프레임 썸네일만 추출
+ * 5구간 다중 프레임 추출 및 과노출·흔들림 클라이언트 실측기
+ * - WebM(Infinity duration) 인앱 녹화 영상도 overrideDurationSec 으로 정확한 길이 반영
  */
-export function inspectLocalVideo(file: File): Promise<ExtractedVideoInfo> {
-  return new Promise((resolve, reject) => {
-    if (file.size > CLIP_RULES.MAX_FILE_BYTES) {
-      reject(new Error('FILE_TOO_LARGE'));
-      return;
+export async function inspectLocalVideo(
+  file: File,
+  overrideDurationSec?: number,
+): Promise<ExtractedVideoInfo> {
+  if (file.size > CLIP_RULES.MAX_FILE_BYTES) {
+    throw new Error('FILE_TOO_LARGE');
+  }
+
+  const url = URL.createObjectURL(file);
+  const video = document.createElement('video');
+  video.preload = 'metadata';
+  video.muted = true;
+  video.playsInline = true;
+
+  try {
+    await new Promise<void>((resolve, reject) => {
+      video.onloadedmetadata = () => resolve();
+      video.onerror = () => reject(new Error('VIDEO_READ_ERROR'));
+      video.src = url;
+    });
+
+    const rawDuration = video.duration;
+    const durationSec =
+      overrideDurationSec && Number.isFinite(overrideDurationSec)
+        ? Math.round(overrideDurationSec * 10) / 10
+        : Number.isFinite(rawDuration) && rawDuration > 0
+          ? Math.round(rawDuration * 10) / 10
+          : 8;
+
+    if (durationSec < CLIP_RULES.MIN_DURATION_SEC || durationSec > CLIP_RULES.MAX_DURATION_SEC) {
+      throw new Error('BAD_DURATION');
     }
 
-    const url = URL.createObjectURL(file);
-    const video = document.createElement('video');
-    video.preload = 'metadata';
-    video.muted = true;
-    video.playsInline = true;
+    const w = 320;
+    const h = Math.max(180, Math.round((video.videoHeight / Math.max(1, video.videoWidth)) * w));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
-    const cleanup = () => {
-      URL.revokeObjectURL(url);
-    };
+    const ratios = [0.1, 0.3, 0.5, 0.7, 0.9];
+    const frameSamples: string[] = [];
+    let maxBright = 0;
+    let maxDark = 0;
+    let prevGrid: number[] | null = null;
+    const diffs: number[] = [];
 
-    video.onloadedmetadata = () => {
-      const durationSec = Number.isFinite(video.duration) ? Math.round(video.duration * 10) / 10 : 8;
-      if (durationSec < CLIP_RULES.MIN_DURATION_SEC || durationSec > CLIP_RULES.MAX_DURATION_SEC) {
-        cleanup();
-        reject(new Error('BAD_DURATION'));
-        return;
-      }
-
-      const seekTarget = Math.min(durationSec * 0.4, Math.max(0.5, durationSec - 0.5));
-      video.currentTime = seekTarget;
-    };
-
-    video.onseeked = () => {
-      try {
-        const w = 360;
-        const h = Math.max(200, Math.round((video.videoHeight / Math.max(1, video.videoWidth)) * w));
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        let thumbnailDataUrl: string | null = null;
-        if (ctx) {
-          ctx.drawImage(video, 0, 0, w, h);
-          thumbnailDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+    if (ctx) {
+      for (const r of ratios) {
+        await seekTo(video, Math.min(durationSec - 0.15, Math.max(0.1, durationSec * r)));
+        ctx.drawImage(video, 0, 0, w, h);
+        frameSamples.push(canvas.toDataURL('image/jpeg', 0.68));
+        const stats = analyzeCanvasFrame(ctx, w, h);
+        if (stats.brightRatio > maxBright) maxBright = stats.brightRatio;
+        if (stats.darkRatio > maxDark) maxDark = stats.darkRatio;
+        if (prevGrid && prevGrid.length === stats.lumaGrid.length) {
+          let sum = 0;
+          for (let i = 0; i < prevGrid.length; i += 1) {
+            sum += Math.abs(stats.lumaGrid[i] - prevGrid[i]);
+          }
+          diffs.push(sum / prevGrid.length);
         }
-        const durationSec = Number.isFinite(video.duration) ? Math.round(video.duration * 10) / 10 : 8;
-        cleanup();
-        resolve({ durationSec, sizeBytes: file.size, thumbnailDataUrl });
-      } catch {
-        const durationSec = Number.isFinite(video.duration) ? Math.round(video.duration * 10) / 10 : 8;
-        cleanup();
-        resolve({ durationSec, sizeBytes: file.size, thumbnailDataUrl: null });
+        prevGrid = stats.lumaGrid;
       }
-    };
+    }
 
-    video.onerror = () => {
-      cleanup();
-      reject(new Error('VIDEO_READ_ERROR'));
-    };
+    // 배경이 고정되고 손만 움직이면 평균 밝기 변화가 작고(4~14), 카메라를 들고 흔들면 전체 픽셀 변화가 큼(18+)
+    const avgDiff = diffs.length ? diffs.reduce((a, b) => a + b, 0) / diffs.length : 0;
+    const shakeScore = Math.min(100, Math.max(0, Math.round((avgDiff - 8) * 3.5)));
 
-    video.src = url;
-  });
+    return {
+      durationSec,
+      sizeBytes: file.size,
+      thumbnailDataUrl: frameSamples[2] ?? frameSamples[0] ?? null,
+      frameSamples,
+      metrics: {
+        overexposedRatio: Math.round(maxBright * 100) / 100,
+        darkRatio: Math.round(maxDark * 100) / 100,
+        shakeScore,
+        sampledFrames: frameSamples.length,
+      },
+    };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
