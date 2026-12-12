@@ -526,10 +526,12 @@ export default function OneTakeApp() {
     [missions, missionFilter],
   );
 
-  const filteredClips = useMemo(
-    () => (feedFilter === 'all' ? clips : clips.filter((c) => c.status === feedFilter)),
-    [clips, feedFilter],
-  );
+  const filteredClips = useMemo(() => {
+    const base = feedFilter === 'all' ? clips : clips.filter((c) => c.status === feedFilter);
+    const uid = user?.uid ?? '';
+    const canVote = (c: ActionClip) => c.status === 'pending' && Boolean(uid) && c.uid !== uid && !c.votedBy[uid];
+    return [...base].sort((a, b) => Number(canVote(b)) - Number(canVote(a)));
+  }, [clips, feedFilter, user?.uid]);
 
   const soloHostApiUrl =
     typeof window !== 'undefined' ? `${window.location.origin}/api/solohost/export?format=jsonl` : '/api/solohost/export?format=jsonl';
@@ -985,7 +987,11 @@ export default function OneTakeApp() {
                           {t.consensusStatus}: {c.passVotes} 👍 / {c.rejectVotes} 👎
                         </span>
 
-                        {isMine || alreadyVoted || c.status !== 'pending' ? (
+                        {isMine ? (
+                          <span className="text-[11px] font-semibold text-ink-mute">
+                            {t.myClipWaiting}
+                          </span>
+                        ) : alreadyVoted || c.status !== 'pending' ? (
                           <span className="text-[11px] font-semibold text-emerald-bright">
                             {t.alreadyVoted}
                           </span>

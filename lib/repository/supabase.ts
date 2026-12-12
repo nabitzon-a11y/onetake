@@ -34,15 +34,19 @@ export class SupabaseRepository implements OneTakeRepository {
   private async ensureSeed() {
     if (this.seeded) return;
     this.seeded = true;
-    const rows = await this.req<Array<{ id: string }>>('ot_missions?select=id&limit=1');
-    if (rows.length > 0) return;
+    const rows = await this.req<Array<{ id: string }>>('ot_missions?select=id');
+    const existingIds = new Set(rows.map((r) => r.id));
 
     const seed = createSeedState();
     for (const m of Object.values(seed.missions)) {
-      await this.saveMission(m);
+      if (!existingIds.has(m.id)) {
+        await this.saveMission(m);
+      }
     }
-    for (const c of Object.values(seed.clips)) {
-      await this.saveClip(c);
+    if (rows.length === 0) {
+      for (const c of Object.values(seed.clips)) {
+        await this.saveClip(c);
+      }
     }
   }
 
