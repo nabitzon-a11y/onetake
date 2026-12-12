@@ -39,8 +39,10 @@ export const GET = withErrorHandling(async (req) => {
   const url = new URL(req.url);
   const filter = url.searchParams.get('status');
   const clips = await getRepository().listClips();
+  // 유해 콘텐츠(safetyClean=false) 또는 신고 격리(reportCount>=1)된 클립은 피드에서 즉시 숨김
+  const safeClips = clips.filter((c) => c.safetyClean !== false && (c.reportCount ?? 0) === 0);
   const filtered =
-    filter === 'pending' || filter === 'verified' ? clips.filter((c) => c.status === filter) : clips;
+    filter === 'pending' || filter === 'verified' ? safeClips.filter((c) => c.status === filter) : safeClips;
   return ok({ clips: filtered });
 });
 
@@ -81,10 +83,13 @@ export const POST = withErrorHandling(async (req) => {
     });
 
     const passedGate =
-      analysis.aiQualityScore >= CLIP_RULES.MIN_QUALITY_SCORE && !analysis.cutsDetected && analysis.piiClean;
+      analysis.safetyClean &&
+      analysis.aiQualityScore >= CLIP_RULES.MIN_QUALITY_SCORE &&
+      !analysis.cutsDetected &&
+      analysis.piiClean;
     const pendingRewardAp = passedGate ? mission.rewardAp * (isPro ? PASS.PRO_AP_MULTIPLIER : 1) : 0;
 
-    const safeKey = body.storageKey ? sanitizeStorageKey(body.storageKey) : null;
+    const safeKey = analysis.safetyClean && body.storageKey ? sanitizeStorageKey(body.storageKey) : null;
     const clipId = `clip-${randomUUID().slice(0, 8)}`;
     const now = new Date().toISOString();
     const clip: ActionClip = {
@@ -97,10 +102,13 @@ export const POST = withErrorHandling(async (req) => {
       durationSec: Math.round(body.durationSec * 10) / 10,
       storageKey: safeKey,
       videoUrl: safeKey ? `/api/clips/${clipId}/video` : null,
-      thumbnailUrl: body.thumbnailUrl ?? null,
+      thumbnailUrl: analysis.safetyClean ? (body.thumbnailUrl ?? null) : null,
       aiQualityScore: analysis.aiQualityScore,
       cutsDetected: analysis.cutsDetected,
       piiClean: analysis.piiClean,
+      safetyClean: analysis.safetyClean,
+      reportCount: 0,
+      reportedBy: {},
       actionSegments: analysis.actionSegments,
       coachingTip: analysis.coachingTip,
       consentRobotTraining: true,

@@ -65,6 +65,8 @@ export interface Translations {
   voteReject: string;
   alreadyVoted: string;
   myClipWaiting: string;
+  reportUnsafe: string;
+  reportedQuarantined: string;
   needSignIn: string;
   feedTitle: string;
   feedSub: string;
@@ -168,6 +170,8 @@ const DICT: Record<Locale, Translations> = {
     voteReject: '흔들림/부적합',
     alreadyVoted: '검수 참여 완료',
     myClipWaiting: '내 클립 (검수 대기)',
+    reportUnsafe: '유해 신고',
+    reportedQuarantined: '유해 신고 접수 · 즉시 격리됨',
     needSignIn: '로그인 후 참여할 수 있습니다.',
     feedTitle: '파이오니어 1인 1표 동작 검수',
     feedSub: '로봇 훈련 기준에 맞는지 검증해 주세요. 최종 합의와 일치하면 촬영 보상의 5%를, 틀리면 0 AP를 받습니다.',
@@ -269,6 +273,8 @@ const DICT: Record<Locale, Translations> = {
     voteReject: 'Shaky / Invalid',
     alreadyVoted: 'Reviewed',
     myClipWaiting: 'My clip (awaiting review)',
+    reportUnsafe: 'Report',
+    reportedQuarantined: 'Reported & quarantined immediately',
     needSignIn: 'Sign in to participate.',
     feedTitle: 'Pioneer 1-Human-1-Vote Review',
     feedSub: 'Verify if clips meet robot-training rules. Matching the final consensus earns 5% of the clip reward; wrong votes earn 0.',
@@ -370,6 +376,8 @@ const DICT: Record<Locale, Translations> = {
     voteReject: 'Goyang / Tidak Valid',
     alreadyVoted: 'Sudah Dinilai',
     myClipWaiting: 'Klip saya (menunggu tinjauan)',
+    reportUnsafe: 'Laporkan',
+    reportedQuarantined: 'Dilaporkan & langsung dikarantina',
     needSignIn: 'Masuk untuk berpartisipasi.',
     feedTitle: 'Tinjauan 1-Pioneer-1-Suara',
     feedSub: 'Verifikasi apakah klip sesuai standar robot. Pilihan yang sesuai konsensus akhir mendapat 5% hadiah klip; salah mendapat 0.',
@@ -471,6 +479,8 @@ const DICT: Record<Locale, Translations> = {
     voteReject: 'Rung / Không đạt',
     alreadyVoted: 'Đã bình chọn',
     myClipWaiting: 'Clip của tôi (chờ duyệt)',
+    reportUnsafe: 'Báo cáo',
+    reportedQuarantined: 'Đã báo cáo & cách ly ngay',
     needSignIn: 'Đăng nhập để tham gia.',
     feedTitle: 'Kiểm duyệt 1-Pioneer-1-Phiếu',
     feedSub: 'Xác minh clip đạt chuẩn robot. Chọn đúng theo đồng thuận cuối cùng nhận 5% thưởng clip; sai nhận 0.',
@@ -572,6 +582,8 @@ const DICT: Record<Locale, Translations> = {
     voteReject: 'Movido / Inválido',
     alreadyVoted: 'Ya Votado',
     myClipWaiting: 'Mi clip (en revisión)',
+    reportUnsafe: 'Reportar',
+    reportedQuarantined: 'Reportado y puesto en cuarentena',
     needSignIn: 'Inicia sesión para participar.',
     feedTitle: 'Revisión 1-Pioneer-1-Voto',
     feedSub: 'Verifica si el clip cumple el estándar robótico. Coincidir con el consenso final otorga el 5% de la recompensa; fallar otorga 0.',
@@ -673,6 +685,8 @@ const DICT: Record<Locale, Translations> = {
     voteReject: '晃动 / 不合格',
     alreadyVoted: '已参与审核',
     myClipWaiting: '我的片段（等待审核）',
+    reportUnsafe: '举报违规',
+    reportedQuarantined: '已举报并立即屏蔽',
     needSignIn: '请登录后参与。',
     feedTitle: 'Pioneer 1人1票动作审核',
     feedSub: '请验证片段是否符合机器人训练标准。与最终共识一致可获得拍摄奖励的 5%，判断错误则无奖励。',
@@ -774,6 +788,8 @@ const DICT: Record<Locale, Translations> = {
     voteReject: 'ブレ / 不適合',
     alreadyVoted: '検証済み',
     myClipWaiting: '自分の動画（検証待ち）',
+    reportUnsafe: '通報',
+    reportedQuarantined: '通報を受け即時非公開にしました',
     needSignIn: '参加するにはログインしてください。',
     feedTitle: 'Pioneer 1人1票 動作検証',
     feedSub: 'ロボット学習基準を満たすか検証してください。最終合意と一致すれば撮影報酬の 5% を獲得、不一致は 0 AP です。',

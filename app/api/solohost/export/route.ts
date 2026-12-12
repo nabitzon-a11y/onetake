@@ -23,7 +23,14 @@ export const GET = withErrorHandling(async (req) => {
   const unlocked = hasKeyAccess || hasUserAccess;
 
   const clips = await getRepository().listClips();
-  const verified = clips.filter((c) => c.status === 'verified' && c.consentRobotTraining && c.piiClean);
+  const verified = clips.filter(
+    (c) =>
+      c.status === 'verified' &&
+      c.consentRobotTraining &&
+      c.piiClean &&
+      c.safetyClean !== false &&
+      (c.reportCount ?? 0) === 0,
+  );
   const targetClips = unlocked ? verified : verified.slice(0, DATASET_PACK.SAMPLE_PREVIEW_LIMIT);
 
   const exportRecords = await Promise.all(

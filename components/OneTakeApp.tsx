@@ -432,6 +432,20 @@ export default function OneTakeApp() {
     }
   };
 
+  const handleReportClip = async (clipId: string) => {
+    if (!user) return;
+    try {
+      await api(`/api/clips/${clipId}/report`, {
+        method: 'POST',
+        body: JSON.stringify({ reason: 'adult_nsfw' }),
+      });
+      showToast(t.reportedQuarantined);
+      await loadAll();
+    } catch (err) {
+      showToast((err as Error).message);
+    }
+  };
+
   const handleBuyProPass = async () => {
     if (!user) return;
     setBusyPay(true);
@@ -986,9 +1000,20 @@ export default function OneTakeApp() {
                       </p>
 
                       <div className="mt-3 flex items-center justify-between gap-2 border-t border-canvas-line pt-3">
-                        <span className="text-[11px] text-ink-mute">
-                          {t.consensusStatus}: {c.passVotes} 👍 / {c.rejectVotes} 👎
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[11px] text-ink-mute">
+                            {t.consensusStatus}: {c.passVotes} 👍 / {c.rejectVotes} 👎
+                          </span>
+                          {!isMine && (
+                            <button
+                              type="button"
+                              onClick={() => void handleReportClip(c.id)}
+                              className="rounded border border-rose/30 px-1.5 py-0.5 text-[10px] font-semibold text-rose/90 hover:bg-rose/10"
+                            >
+                              {t.reportUnsafe}
+                            </button>
+                          )}
+                        </div>
 
                         {isMine ? (
                           <span className="text-[11px] font-semibold text-ink-mute">

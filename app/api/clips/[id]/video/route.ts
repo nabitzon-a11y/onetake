@@ -23,8 +23,8 @@ export const GET = withErrorHandling(async (req) => {
 
   const repo = getRepository();
   const clip = await repo.getClip(clipId);
-  if (!clip || !clip.storageKey) {
-    throw new HttpError(404, 'Video not found.', 'VIDEO_NOT_FOUND');
+  if (!clip || !clip.storageKey || clip.safetyClean === false || (clip.reportCount ?? 0) > 0) {
+    throw new HttpError(404, 'Video not found or removed by safety policy.', 'VIDEO_NOT_FOUND');
   }
 
   const signed = await createSignedReadUrl(clip.storageKey);

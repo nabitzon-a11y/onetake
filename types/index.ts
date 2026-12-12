@@ -63,6 +63,9 @@ export interface ActionClip {
   aiQualityScore: number;
   cutsDetected: boolean;
   piiClean: boolean;
+  safetyClean?: boolean;
+  reportCount?: number;
+  reportedBy?: Record<string, string>;
   actionSegments: ActionSegment[];
   coachingTip: string;
   consentRobotTraining: boolean;

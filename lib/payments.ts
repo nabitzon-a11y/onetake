@@ -13,6 +13,7 @@ import { HttpError } from './http';
 import { withLock } from './lock';
 import * as pi from './piPlatform';
 import { getRepository } from './repository';
+import { assertSafeMissionText } from './safety';
 import { extendProPeriod } from './subscription';
 
 const proMetaSchema = z.object({
@@ -81,6 +82,9 @@ export async function approveOneTakePayment(
       const parsed = metadataSchema.safeParse(mock.metadata);
       if (!parsed.success) throw new HttpError(400, 'Invalid payment metadata.', 'BAD_METADATA');
       metadata = parsed.data;
+      if (metadata.kind === 'custom_mission') {
+        assertSafeMissionText(metadata.missionTitle, metadata.missionInstruction);
+      }
       const expected = expectedAmountForMeta(metadata);
       if (!sameAmount(mock.amount, expected)) throw new HttpError(400, 'Amount mismatch.', 'BAD_AMOUNT');
       amount = expected;
@@ -96,6 +100,9 @@ export async function approveOneTakePayment(
       const parsed = metadataSchema.safeParse(p.metadata);
       if (!parsed.success) throw new HttpError(400, 'Invalid metadata.', 'BAD_METADATA');
       metadata = parsed.data;
+      if (metadata.kind === 'custom_mission') {
+        assertSafeMissionText(metadata.missionTitle, metadata.missionInstruction);
+      }
       if (!sameAmount(p.amount, expectedAmountForMeta(metadata))) throw new HttpError(400, 'Amount mismatch.', 'BAD_AMOUNT');
 
       amount = p.amount;

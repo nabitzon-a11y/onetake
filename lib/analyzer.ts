@@ -28,10 +28,21 @@ export interface AnalyzeClipResult {
   aiQualityScore: number;
   cutsDetected: boolean;
   piiClean: boolean;
+  safetyClean: boolean;
   actionSegments: ActionSegment[];
   coachingTip: string;
   engine: 'gemini' | 'rule';
 }
+
+const MSG_UNSAFE: Record<Locale, string> = {
+  ko: '음란·성적 수치심·혐오·폭력 또는 반인륜적 요소가 감지되어 즉시 차단 및 반려되었습니다.',
+  en: 'Blocked and rejected immediately due to adult, non-consensual, hate, violent, or harmful content.',
+  id: 'Diblokir dan ditolak karena konten dewasa, kebencian, kekerasan, atau membahayakan.',
+  vi: 'Bị chặn và từ chối ngay lập tức do nội dung nhạy cảm, thù ghét hoặc bạo lực.',
+  es: 'Bloqueado y rechazado por contenido sexual, de odio, violencia o dañino.',
+  zh: '检测到涉黄、性羞辱、仇恨、暴力或违背人道的内容，已立即拦截并驳回。',
+  ja: 'わいせつ・性的羞恥・憎悪・暴力等の不適切要素を検出したため即時遮断・却下しました。',
+};
 
 const MSG_GOOD: Record<Locale, string> = {
   ko: '5개 구간 모두 노출과 구도가 안정적입니다. 시작·종료 1초 정지를 유지하면 로봇 학습에 더욱 좋습니다.',
@@ -145,6 +156,7 @@ export async function analyzeActionClip(input: AnalyzeClipInput): Promise<Analyz
       aiQualityScore: honest.score,
       cutsDetected: false,
       piiClean: true,
+      safetyClean: true,
       actionSegments: fallbackSegments,
       coachingTip: honest.tip,
       engine: 'rule',
@@ -154,15 +166,16 @@ export async function analyzeActionClip(input: AnalyzeClipInput): Promise<Analyz
   try {
     const m = input.metrics;
     const prompt = [
-      `You are the OneTake Physical AI Action Trace analyzer.`,
+      `You are the OneTake Physical AI Action Trace & Trust/Safety analyzer.`,
       `Mission: "${input.missionTitle}"`,
       `Viewpoint: ${input.viewpoint}, Duration: ${input.durationSec}s, User Language: ${input.locale}.`,
       m
         ? `Client 5-frame metrics: overexposedRatio=${m.overexposedRatio ?? 0}, darkRatio=${m.darkRatio ?? 0}, shakeScore=${m.shakeScore ?? 0}/100.`
         : '',
+      `CRITICAL SAFETY RULE: Inspect ALL frames for nudity, sexual/erotic/voyeuristic content, sexual humiliation, hate symbols/speech, graphic violence, self-harm, or child exploitation. If ANY frame violates safety, set "safetyClean": false and "aiQualityScore": 0.`,
       `Inspect ALL attached sequential frames (10%, 30%, 50%, 70%, 90%). If any middle frame is washed out / overexposed, too dark, shaky, or shows a face, penalize aiQualityScore below 80 and explain honestly.`,
       `Return strict JSON only:`,
-      `{"aiQualityScore": number(40-99), "cutsDetected": boolean, "piiClean": boolean, "actionSegments": [{"t":"0.0-1.5s","action":"snake_case_verb","object":"noun"}], "coachingTip": "1 concise honest sentence in ${input.locale}"}`,
+      `{"aiQualityScore": number(0-99), "cutsDetected": boolean, "piiClean": boolean, "safetyClean": boolean, "actionSegments": [{"t":"0.0-1.5s","action":"snake_case_verb","object":"noun"}], "coachingTip": "1 concise honest sentence in ${input.locale}"}`,
     ]
       .filter(Boolean)
       .join('\n');
@@ -190,6 +203,12 @@ export async function analyzeActionClip(input: AnalyzeClipInput): Promise<Analyz
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           contents: [{ parts }],
+          safetySettings: [
+            { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_LOW_AND_ABOVE' },
+            { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_LOW_AND_ABOVE' },
+            { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_LOW_AND_ABOVE' },
+            { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_LOW_AND_ABOVE' },
+          ],
           generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
         }),
         signal: AbortSignal.timeout(10000),
@@ -198,12 +217,41 @@ export async function analyzeActionClip(input: AnalyzeClipInput): Promise<Analyz
 
     if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
     const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      promptFeedback?: { blockReason?: string };
+      candidates?: Array<{ finishReason?: string; content?: { parts?: Array<{ text?: string }> } }>;
     };
+
+    const blockedBySafety =
+      Boolean(data.promptFeedback?.blockReason) || data.candidates?.[0]?.finishReason === 'SAFETY';
+    if (blockedBySafety) {
+      return {
+        aiQualityScore: 0,
+        cutsDetected: false,
+        piiClean: false,
+        safetyClean: false,
+        actionSegments: [],
+        coachingTip: MSG_UNSAFE[input.locale] ?? MSG_UNSAFE.en,
+        engine: 'gemini',
+      };
+    }
+
     const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!rawText) throw new Error('Empty Gemini response');
 
     const parsed = JSON.parse(rawText) as Partial<AnalyzeClipResult>;
+    const safetyClean = parsed.safetyClean !== false;
+    if (!safetyClean) {
+      return {
+        aiQualityScore: 0,
+        cutsDetected: Boolean(parsed.cutsDetected),
+        piiClean: false,
+        safetyClean: false,
+        actionSegments: [],
+        coachingTip: MSG_UNSAFE[input.locale] ?? MSG_UNSAFE.en,
+        engine: 'gemini',
+      };
+    }
+
     return {
       aiQualityScore:
         typeof parsed.aiQualityScore === 'number'
@@ -211,6 +259,7 @@ export async function analyzeActionClip(input: AnalyzeClipInput): Promise<Analyz
           : honest.score,
       cutsDetected: Boolean(parsed.cutsDetected),
       piiClean: parsed.piiClean !== false,
+      safetyClean: true,
       actionSegments:
         Array.isArray(parsed.actionSegments) && parsed.actionSegments.length >= 2
           ? parsed.actionSegments.slice(0, 6)
@@ -223,6 +272,7 @@ export async function analyzeActionClip(input: AnalyzeClipInput): Promise<Analyz
       aiQualityScore: honest.score,
       cutsDetected: false,
       piiClean: true,
+      safetyClean: true,
       actionSegments: fallbackSegments,
       coachingTip: honest.tip,
       engine: 'rule',
