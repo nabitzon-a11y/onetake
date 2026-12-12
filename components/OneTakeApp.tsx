@@ -102,7 +102,13 @@ export default function OneTakeApp() {
   const [consentChecked, setConsentChecked] = useState(true);
   const [analyzing, setAnalyzing] = useState(false);
   const [latestClip, setLatestClip] = useState<ActionClip | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [camOpen, setCamOpen] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [recSec, setRecSec] = useState(0);
+  const liveVideoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const recTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // SoloHost copy state
   const [copiedApi, setCopiedApi] = useState(false);
@@ -194,7 +200,108 @@ export default function OneTakeApp() {
     setLedger([]);
   };
 
+  const stopInAppCamera = useCallback(() => {
+    if (recTimerRef.current) {
+      clearInterval(recTimerRef.current);
+      recTimerRef.current = null;
+    }
+    if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+      try {
+        recorderRef.current.stop();
+      } catch {
+        /* ignore */
+      }
+    }
+    recorderRef.current = null;
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((tr) => tr.stop());
+      streamRef.current = null;
+    }
+    setRecording(false);
+    setCamOpen(false);
+    setRecSec(0);
+  }, []);
+
+  const closeCaptureModal = () => {
+    stopInAppCamera();
+    setActiveMission(null);
+  };
+
+  const startInAppCamera = async () => {
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      showToast('Camera unavailable in this browser. Pick a recorded video below.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setCamOpen(true);
+      setTimeout(() => {
+        if (liveVideoRef.current) {
+          liveVideoRef.current.srcObject = stream;
+          void liveVideoRef.current.play().catch(() => {});
+        }
+      }, 60);
+    } catch {
+      showToast('Camera permission blocked. Record with phone camera, then choose video below.');
+    }
+  };
+
+  const toggleRecording = () => {
+    if (!streamRef.current) return;
+    if (recording && recorderRef.current) {
+      recorderRef.current.stop();
+      return;
+    }
+    const chunks: BlobPart[] = [];
+    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8')
+      ? 'video/webm;codecs=vp8'
+      : MediaRecorder.isTypeSupported('video/mp4')
+        ? 'video/mp4'
+        : '';
+    const mr = mime ? new MediaRecorder(streamRef.current, { mimeType: mime }) : new MediaRecorder(streamRef.current);
+    recorderRef.current = mr;
+    mr.ondataavailable = (ev) => {
+      if (ev.data.size > 0) chunks.push(ev.data);
+    };
+    mr.onstop = async () => {
+      if (recTimerRef.current) {
+        clearInterval(recTimerRef.current);
+        recTimerRef.current = null;
+      }
+      const blob = new Blob(chunks, { type: mr.mimeType || 'video/webm' });
+      const ext = (mr.mimeType || '').includes('mp4') ? 'mp4' : 'webm';
+      const file = new File([blob], `onetake-${Date.now()}.${ext}`, { type: blob.type });
+      stopInAppCamera();
+      try {
+        const info = await inspectLocalVideo(file);
+        setDurationSec(info.durationSec);
+        setThumbUrl(info.thumbnailDataUrl);
+        setVideoSelectedName(file.name);
+        setSelectedVideoFile(file);
+      } catch (err) {
+        const code = (err as Error).message;
+        showToast(code === 'FILE_TOO_LARGE' ? t.errFileSize : t.errDuration);
+      }
+    };
+    setRecSec(0);
+    setRecording(true);
+    mr.start(250);
+    const startedAt = Date.now();
+    recTimerRef.current = setInterval(() => {
+      const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+      setRecSec(elapsed);
+      if (elapsed >= 12 && mr.state === 'recording') {
+        mr.stop();
+      }
+    }, 250);
+  };
+
   const openMissionCapture = (mission: OneTakeMission) => {
+    stopInAppCamera();
     setActiveMission(mission);
     setViewpoint(mission.viewpoint);
     setDurationSec(mission.durationHintSec);
@@ -1139,7 +1246,7 @@ export default function OneTakeApp() {
                 <h3 className="text-base font-extrabold">{pickLocalized(activeMission.title, locale)}</h3>
               </div>
               <button
-                onClick={() => setActiveMission(null)}
+                onClick={closeCaptureModal}
                 className="rounded-full bg-canvas-soft p-1.5 text-ink-mute"
               >
                 <X className="h-4 w-4" />
@@ -1174,24 +1281,64 @@ export default function OneTakeApp() {
                   ))}
                 </div>
 
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="video/*"
-                  capture="environment"
-                  onChange={(e) => void handleVideoPick(e)}
-                  className="hidden"
-                />
+                {camOpen && (
+                  <div className="space-y-2 rounded-2xl border border-cyan/40 bg-black p-2.5">
+                    <video
+                      ref={liveVideoRef}
+                      playsInline
+                      muted
+                      autoPlay
+                      className="h-48 w-full rounded-xl bg-black object-cover"
+                    />
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-bold text-cyan-bright">
+                        {recording ? `● REC ${recSec}s / 12s` : 'Ready (5–12s)'}
+                      </span>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={stopInAppCamera}
+                          className="rounded-lg border border-canvas-line px-2.5 py-1 text-[11px] font-semibold text-ink-mute"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={toggleRecording}
+                          className={`rounded-lg px-3 py-1 text-xs font-extrabold ${
+                            recording ? 'bg-rose text-white' : 'bg-emerald text-canvas'
+                          }`}
+                        >
+                          {recording ? 'Stop (4s+)' : 'Start REC'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-cyan/50 bg-cyan/5 py-3 text-xs font-bold text-cyan-bright"
-                  >
+                  {!camOpen && (
+                    <button
+                      type="button"
+                      onClick={() => void startInAppCamera()}
+                      className="flex items-center justify-center gap-2 rounded-xl bg-cyan/15 border border-cyan/50 py-2.5 text-xs font-bold text-cyan-bright"
+                    >
+                      <Video className="h-4 w-4" />
+                      {t.recordOneTake}
+                    </button>
+                  )}
+
+                  {/* capture 속성 제거 + sr-only + label 직접 연결 (Pi Browser / Android WebView 호환) */}
+                  <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-cyan/50 bg-cyan/5 py-3 text-xs font-bold text-cyan-bright">
+                    <input
+                      type="file"
+                      accept="video/*"
+                      onChange={(e) => void handleVideoPick(e)}
+                      className="sr-only"
+                    />
                     <Upload className="h-4 w-4" />
-                    {videoSelectedName ? `${videoSelectedName} (${durationSec}s)` : t.selectVideo}
-                  </button>
+                    <span>{videoSelectedName ? `${videoSelectedName} (${durationSec}s)` : t.selectVideo}</span>
+                  </label>
 
                   {/* 샘플 클립은 실제 촬영이 아니므로 로컬 개발에서만 노출 (보상 어뷰징 방지) */}
                   {DEMO_MODE_ALLOWED && (
