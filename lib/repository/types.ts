@@ -1,0 +1,21 @@
+import type { ActionClip, LedgerEntry, OneTakeMission, OneTakeUser, PaymentRecord } from '@/types';
+
+export interface OneTakeRepository {
+  getUser(uid: string): Promise<OneTakeUser | null>;
+  saveUser(user: OneTakeUser): Promise<OneTakeUser>;
+
+  listMissions(): Promise<OneTakeMission[]>;
+  getMission(id: string): Promise<OneTakeMission | null>;
+  saveMission(mission: OneTakeMission): Promise<OneTakeMission>;
+
+  listClips(): Promise<ActionClip[]>;
+  getClip(id: string): Promise<ActionClip | null>;
+  saveClip(clip: ActionClip): Promise<ActionClip>;
+  countUserClipsToday(uid: string, dateIsoPrefix: string): Promise<number>;
+
+  getPayment(paymentId: string): Promise<PaymentRecord | null>;
+  savePayment(record: PaymentRecord): Promise<PaymentRecord>;
+
+  addLedgerEntry(entry: LedgerEntry): Promise<LedgerEntry>;
+  listLedger(uid: string, limit?: number): Promise<LedgerEntry[]>;
+}

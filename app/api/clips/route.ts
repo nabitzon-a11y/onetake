@@ -1,0 +1,123 @@
+import { randomUUID } from 'crypto';
+import { z } from 'zod';
+import { analyzeActionClip } from '@/lib/analyzer';
+import { requireUser } from '@/lib/auth';
+import { CLIP_RULES, PASS } from '@/lib/constants';
+import { HttpError, ok, parseBody, withErrorHandling } from '@/lib/http';
+import { SUPPORTED_LOCALES } from '@/lib/i18n';
+import { withLock } from '@/lib/lock';
+import { assertRateLimit } from '@/lib/rateLimit';
+import { getRepository } from '@/lib/repository';
+import { sanitizeStorageKey } from '@/lib/storage';
+import { isProActive } from '@/lib/subscription';
+import type { ActionClip, Locale } from '@/types';
+
+const LOCALE_CODES = SUPPORTED_LOCALES.map((l) => l.code) as [Locale, ...Locale[]];
+
+const createClipSchema = z.object({
+  missionId: z.string().min(2).max(64),
+  viewpoint: z.enum(['egocentric_hand', 'static_third_person']),
+  durationSec: z.number().min(CLIP_RULES.MIN_DURATION_SEC).max(CLIP_RULES.MAX_DURATION_SEC),
+  locale: z.enum(LOCALE_CODES).default('en'),
+  storageKey: z.string().max(240).nullable().optional(),
+  thumbnailUrl: z.string().max(400_000).nullable().optional(),
+  consentRobotTraining: z.literal(true),
+});
+
+export const GET = withErrorHandling(async (req) => {
+  await requireUser(req);
+  const url = new URL(req.url);
+  const filter = url.searchParams.get('status');
+  const clips = await getRepository().listClips();
+  const filtered =
+    filter === 'pending' || filter === 'verified' ? clips.filter((c) => c.status === filter) : clips;
+  return ok({ clips: filtered });
+});
+
+/**
+ * 촬영 데이터 제출
+ * - 보상은 "정확한 기준을 통과한 촬영 데이터"에만 지급합니다.
+ *   1) AI 품질 게이트 미달(컷 편집·얼굴 노출·적합도 80점 미만) → 즉시 반려, 보상 없음
+ *   2) 게이트 통과 → 검수 대기. 보상액은 지금 확정하되, 인간 합의(verified) 시점에 지급
+ */
+export const POST = withErrorHandling(async (req) => {
+  const { user } = await requireUser(req);
+  assertRateLimit(`clip:${user.uid}`, 10, 60_000);
+  const body = await parseBody(req, createClipSchema);
+
+  const repo = getRepository();
+  const mission = await repo.getMission(body.missionId);
+  if (!mission) throw new HttpError(404, 'Mission not found.', 'MISSION_NOT_FOUND');
+
+  return withLock(`upload:${user.uid}`, async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const isPro = isProActive(user.proExpiresAt);
+    const usedToday = await repo.countUserClipsToday(user.uid, today);
+    if (!isPro && usedToday >= PASS.FREE_DAILY_CLIPS) {
+      throw new HttpError(429, 'Daily free analysis quota reached. Upgrade to Pro Pass!', 'QUOTA_EXCEEDED');
+    }
+
+    const missionTitle =
+      typeof mission.title === 'string' ? mission.title : mission.title[body.locale] ?? mission.title.en;
+
+    const analysis = await analyzeActionClip({
+      missionTitle,
+      viewpoint: body.viewpoint,
+      durationSec: body.durationSec,
+      locale: body.locale,
+      thumbnailBase64: body.thumbnailUrl ?? null,
+    });
+
+    const passedGate =
+      analysis.aiQualityScore >= CLIP_RULES.MIN_QUALITY_SCORE && !analysis.cutsDetected && analysis.piiClean;
+    const pendingRewardAp = passedGate ? mission.rewardAp * (isPro ? PASS.PRO_AP_MULTIPLIER : 1) : 0;
+
+    const safeKey = body.storageKey ? sanitizeStorageKey(body.storageKey) : null;
+    const clipId = `clip-${randomUUID().slice(0, 8)}`;
+    const now = new Date().toISOString();
+    const clip: ActionClip = {
+      id: clipId,
+      missionId: mission.id,
+      missionTitle,
+      uid: user.uid,
+      username: user.username,
+      viewpoint: body.viewpoint,
+      durationSec: Math.round(body.durationSec * 10) / 10,
+      storageKey: safeKey,
+      videoUrl: safeKey ? `/api/clips/${clipId}/video` : null,
+      thumbnailUrl: body.thumbnailUrl ?? null,
+      aiQualityScore: analysis.aiQualityScore,
+      cutsDetected: analysis.cutsDetected,
+      piiClean: analysis.piiClean,
+      actionSegments: analysis.actionSegments,
+      coachingTip: analysis.coachingTip,
+      consentRobotTraining: true,
+      passVotes: passedGate ? 1 : 0, // AI 품질 게이트 통과 = 1표
+      rejectVotes: 0,
+      status: passedGate ? 'pending' : 'rejected',
+      votedBy: {},
+      rewardAp: pendingRewardAp,
+      rewardPaid: false,
+      createdAt: now,
+    };
+
+    await repo.saveClip(clip);
+    if (passedGate) {
+      await repo.saveMission({ ...mission, completedCount: mission.completedCount + 1 });
+    }
+
+    // 연속 루틴(스트릭)은 촬영 참여 자체로 유지, AP 는 기준 통과 후 지급
+    const isNewDay = user.lastActiveDate !== today;
+    const updatedUser = await repo.saveUser({
+      ...user,
+      streakDays: isNewDay ? user.streakDays + 1 : Math.max(1, user.streakDays),
+      lastActiveDate: today,
+      clipsUploaded: user.clipsUploaded + 1,
+      updatedAt: now,
+    });
+
+    return ok({ clip, user: updatedUser, passedGate, pendingRewardAp, engine: analysis.engine });
+  });
+});
+
+export const dynamic = 'force-dynamic';

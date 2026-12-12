@@ -1,0 +1,43 @@
+export const APP_NAME = 'OneTake';
+
+export const PASS = {
+  PRICE_PI: 1,
+  PERIOD_DAYS: 30,
+  PLAN_ID: 'pro_30d' as const,
+  FREE_DAILY_CLIPS: 3,
+  PRO_AP_MULTIPLIER: 2,
+};
+
+export const MISSION_BOUNTY = {
+  MIN_PI: 1,
+  MAX_PI: 10,
+  DEFAULT_PI: 2,
+};
+
+export const CLIP_RULES = {
+  MIN_DURATION_SEC: 4,
+  MAX_DURATION_SEC: 15,
+  MAX_FILE_BYTES: 18 * 1024 * 1024, // 18MB
+  CONSENSUS_THRESHOLD: 3, // AI 품질 게이트 1표 + 인간 검수 2표
+  /** AI 품질 게이트: 이 점수 미만이거나 컷 편집·얼굴 노출이 감지되면 즉시 반려 (보상 없음) */
+  MIN_QUALITY_SCORE: 80,
+  /** 정확 검수자 보상 비율: 촬영자 보상의 5% (합의 확정 시 일치한 검수자에게만 사후 정산) */
+  REVIEW_REWARD_RATIO: 0.05,
+};
+
+export const DATASET_PACK = {
+  PRICE_PI: 5,
+  SAMPLE_PREVIEW_LIMIT: 2,
+};
+
+/**
+ * 데모 로그인은 로컬 개발에서 명시적으로 켰을 때만 허용합니다.
+ * 운영(production) 빌드에서는 환경변수와 무관하게 항상 Pi 로그인만 가능합니다.
+ */
+export const PI_SANDBOX = process.env.NEXT_PUBLIC_PI_SANDBOX !== 'false';
+export const DEMO_MODE_ALLOWED =
+  process.env.NEXT_PUBLIC_ALLOW_DEMO_MODE === 'true' && process.env.NODE_ENV !== 'production';
+
+export function roundPi(n: number): number {
+  return Math.round(n * 1e6) / 1e6;
+}
