@@ -300,7 +300,7 @@ export default function OneTakeApp() {
     recTimerRef.current = setInterval(() => {
       const elapsed = Math.floor((Date.now() - startedAt) / 1000);
       setRecSec(elapsed);
-      if (elapsed >= 12 && mr.state === 'recording') {
+      if (elapsed >= 18 && mr.state === 'recording') {
         mr.stop();
       }
     }, 250);
@@ -742,7 +742,7 @@ export default function OneTakeApp() {
                       {t.dailyQuota}: <strong>{isPro ? '∞' : dailyFreeLeft}</strong>
                     </span>
                     <span className="rounded-full bg-canvas/60 px-2 py-0.5 text-[10px] text-ink-soft">
-                      5–12s Uncut · No Faces
+                      4–20s Uncut · No Faces
                     </span>
                   </div>
                 </div>
@@ -1298,7 +1298,7 @@ export default function OneTakeApp() {
                     />
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono text-xs font-bold text-cyan-bright">
-                        {recording ? `● REC ${recSec}s / 12s` : 'Ready (5–12s)'}
+                        {recording ? `● REC ${recSec}s / 18s` : 'Ready (5–15s)'}
                       </span>
                       <div className="flex gap-1.5">
                         {!recording && (

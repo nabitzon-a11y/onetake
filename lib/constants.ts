@@ -16,7 +16,7 @@ export const MISSION_BOUNTY = {
 
 export const CLIP_RULES = {
   MIN_DURATION_SEC: 4,
-  MAX_DURATION_SEC: 15,
+  MAX_DURATION_SEC: 20, // 동작이 10초를 살짝 넘겨도 끝이 잘리지 않도록 20초까지 허용
   MAX_FILE_BYTES: 18 * 1024 * 1024, // 18MB
   CONSENSUS_THRESHOLD: 3, // AI 품질 게이트 1표 + 인간 검수 2표
   /** AI 품질 게이트: 이 점수 미만이거나 컷 편집·얼굴 노출이 감지되면 즉시 반려 (보상 없음) */
