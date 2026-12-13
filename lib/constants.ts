@@ -5,7 +5,7 @@ export const PASS = {
   PERIOD_DAYS: 30,
   PLAN_ID: 'pro_30d' as const,
   FREE_DAILY_CLIPS: 3,
-  PRO_AP_MULTIPLIER: 2,
+  PRO_AP_MULTIPLIER: 1.2, // 플러스 혜택: 보상 20% 추가
 };
 
 export const MISSION_BOUNTY = {
@@ -38,9 +38,12 @@ export const CAPTURE_THRESHOLDS = {
 };
 
 export const DATASET_PACK = {
-  PRICE_PI: 5,
+  PRICE_PI: 5, // 전체 데이터셋 팩
+  CATEGORY_PRICE_PI: 1, // 개별 카테고리 팩 (1 Pi 단위)
   SAMPLE_PREVIEW_LIMIT: 2,
 };
+
+export type DatasetCategory = 'all' | 'kitchen_pour' | 'grasp_move' | 'zipper_pack';
 
 /**
  * 데모 로그인은 로컬 개발에서 명시적으로 켰을 때만 허용합니다.

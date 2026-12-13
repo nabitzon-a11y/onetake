@@ -1,29 +1,62 @@
 import { NextResponse } from 'next/server';
 import { optionalUser } from '@/lib/auth';
-import { DATASET_PACK } from '@/lib/constants';
+import { DATASET_PACK, type DatasetCategory } from '@/lib/constants';
 import { withErrorHandling } from '@/lib/http';
 import { getRepository } from '@/lib/repository';
 import { createSignedReadUrl } from '@/lib/storage';
 
+function classifyDatasetCategory(title: string): Exclude<DatasetCategory, 'all'> {
+  const lower = title.toLowerCase();
+  if (/물|컵|따르|뚜껑|bottle|pour|cup|water|drink|kitchen/.test(lower)) return 'kitchen_pour';
+  if (/지퍼|포장|봉투|접기|zip|bag|fold|pack|seal/.test(lower)) return 'zipper_pack';
+  return 'grasp_move';
+}
+
 /**
  * 기업 데이터 마켓 / Pi SoloHost Export Endpoint
- * - 전체 JSONL 다운로드: SOLOHOST_API_KEY 헤더/쿼리, 또는 Dataset Access (5 Pi) 구매자만 허용
- * - 일반 촬영자용 Pro Pass(1 Pi)는 전체 B2B 데이터셋 열람 권한을 포함하지 않음
+ * - 전체 JSONL 다운로드: SOLOHOST_API_KEY 헤더/쿼리, 또는 전체 팩(5 Pi) 구매자
+ * - 개별 카테고리 팩 다운로드: 해당 카테고리 팩(1 Pi) 구매자
  * - 미인증/미구매 상태: 샘플 2건(SAMPLE_PREVIEW_LIMIT)만 무료 미리보기 제공
  */
 export const GET = withErrorHandling(async (req) => {
   const url = new URL(req.url);
   const format = url.searchParams.get('format');
+  const rawCategory = (url.searchParams.get('category') || 'all') as DatasetCategory;
+  const category: DatasetCategory = ['all', 'kitchen_pour', 'grasp_move', 'zipper_pack'].includes(rawCategory)
+    ? rawCategory
+    : 'all';
+
   const providedKey = req.headers.get('x-solohost-key')?.trim() || url.searchParams.get('key')?.trim() || '';
   const serverKey = process.env.SOLOHOST_API_KEY?.trim() || '';
 
+  const repo = getRepository();
   const user = await optionalUser(req);
   const hasKeyAccess = Boolean(serverKey && providedKey && providedKey === serverKey);
-  const hasUserAccess = Boolean(user && user.datasetAccess);
-  const unlocked = hasKeyAccess || hasUserAccess;
+  const hasFullAccess = Boolean(user && user.datasetAccess);
 
-  const clips = await getRepository().listClips();
-  const verified = clips.filter(
+  const unlockedPacks: string[] = [];
+  if (user) {
+    const ledger = await repo.listLedger(user.uid, 100);
+    for (const entry of ledger) {
+      if (entry.type !== 'dataset_pack_purchase') continue;
+      const prefix = entry.memo.split(':')[0];
+      if (['om1_verified_all', 'kitchen_pour', 'grasp_move', 'zipper_pack'].includes(prefix)) {
+        if (!unlockedPacks.includes(prefix)) unlockedPacks.push(prefix);
+      }
+    }
+  }
+  if (hasFullAccess && !unlockedPacks.includes('om1_verified_all')) {
+    unlockedPacks.push('om1_verified_all');
+  }
+
+  const unlocked =
+    hasKeyAccess ||
+    hasFullAccess ||
+    unlockedPacks.includes('om1_verified_all') ||
+    (category !== 'all' && unlockedPacks.includes(category));
+
+  const clips = await repo.listClips();
+  const allVerified = clips.filter(
     (c) =>
       c.status === 'verified' &&
       c.consentRobotTraining &&
@@ -31,6 +64,17 @@ export const GET = withErrorHandling(async (req) => {
       c.safetyClean !== false &&
       (c.reportCount ?? 0) === 0,
   );
+
+  const categoryCounts = {
+    all: allVerified.length,
+    kitchen_pour: allVerified.filter((c) => classifyDatasetCategory(c.missionTitle) === 'kitchen_pour').length,
+    grasp_move: allVerified.filter((c) => classifyDatasetCategory(c.missionTitle) === 'grasp_move').length,
+    zipper_pack: allVerified.filter((c) => classifyDatasetCategory(c.missionTitle) === 'zipper_pack').length,
+  };
+
+  const verified =
+    category === 'all' ? allVerified : allVerified.filter((c) => classifyDatasetCategory(c.missionTitle) === category);
+
   const targetClips = unlocked ? verified : verified.slice(0, DATASET_PACK.SAMPLE_PREVIEW_LIMIT);
 
   const exportRecords = await Promise.all(
@@ -78,8 +122,11 @@ export const GET = withErrorHandling(async (req) => {
     data: {
       schema: 'onetake.om1.v1',
       compatibleTargets: ['Pi SoloHost', 'Raspberry Pi Edge Node', 'OpenMind OM1', 'RoboPay Pipeline'],
+      category,
+      categoryCounts,
       verifiedCount: verified.length,
       unlocked,
+      unlockedPacks,
       sampleLimit: DATASET_PACK.SAMPLE_PREVIEW_LIMIT,
       records: exportRecords,
     },

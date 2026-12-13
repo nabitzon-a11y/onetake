@@ -32,8 +32,8 @@ const missionMetaSchema = z.object({
 
 const datasetMetaSchema = z.object({
   kind: z.literal('dataset_pack'),
-  packId: z.literal('om1_verified_all'),
-  pricePi: z.literal(DATASET_PACK.PRICE_PI),
+  packId: z.enum(['om1_verified_all', 'kitchen_pour', 'grasp_move', 'zipper_pack']),
+  pricePi: z.number(),
 });
 
 const metadataSchema = z.discriminatedUnion('kind', [proMetaSchema, missionMetaSchema, datasetMetaSchema]);
@@ -51,7 +51,9 @@ function canUseMock(auth: AuthSessionPayload) {
 
 function expectedAmountForMeta(meta: PaymentMetadata): number {
   if (meta.kind === 'pro_pass') return PASS.PRICE_PI;
-  if (meta.kind === 'dataset_pack') return DATASET_PACK.PRICE_PI;
+  if (meta.kind === 'dataset_pack') {
+    return meta.packId === 'om1_verified_all' ? DATASET_PACK.PRICE_PI : DATASET_PACK.CATEGORY_PRICE_PI;
+  }
   return meta.bountyPi;
 }
 
@@ -162,14 +164,16 @@ export async function completeOneTakePayment(auth: AuthSessionPayload, paymentId
           createdAt: now(),
         });
       } else if (record.metadata.kind === 'dataset_pack') {
-        await repo.saveUser({ ...user, datasetAccess: true, updatedAt: now() });
+        if (record.metadata.packId === 'om1_verified_all') {
+          await repo.saveUser({ ...user, datasetAccess: true, updatedAt: now() });
+        }
         await repo.addLedgerEntry({
           id: randomUUID(),
           uid: record.uid,
           type: 'dataset_pack_purchase',
           amountPi: roundPi(-record.amount),
           amountAp: 0,
-          memo: record.memo,
+          memo: `${record.metadata.packId}:${record.memo}`,
           paymentId: record.paymentId,
           txid,
           createdAt: now(),

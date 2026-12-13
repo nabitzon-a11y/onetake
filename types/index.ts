@@ -95,9 +95,11 @@ export interface CustomMissionMetadata {
   bountyPi: number;
 }
 
+export type DatasetPackId = 'om1_verified_all' | 'kitchen_pour' | 'grasp_move' | 'zipper_pack';
+
 export interface DatasetPackMetadata {
   kind: 'dataset_pack';
-  packId: 'om1_verified_all';
+  packId: DatasetPackId;
   pricePi: number;
 }
 

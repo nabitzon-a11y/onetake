@@ -23,7 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { api, getAuthToken, setAuthToken } from '@/lib/apiClient';
-import { DATASET_PACK, DEMO_MODE_ALLOWED, MISSION_BOUNTY, PASS } from '@/lib/constants';
+import { DATASET_PACK, DEMO_MODE_ALLOWED, MISSION_BOUNTY, PASS, type DatasetCategory } from '@/lib/constants';
 import {
   DEFAULT_LOCALE,
   SUPPORTED_LOCALES,
@@ -42,6 +42,7 @@ import {
 import { inspectLocalVideo, type VideoQualityMetrics } from '@/lib/videoClient';
 import type {
   ActionClip,
+  DatasetPackId,
   LedgerEntry,
   Locale,
   MissionKind,
@@ -64,8 +65,11 @@ interface MePayload {
 interface SoloHostPayload {
   schema: string;
   compatibleTargets: string[];
+  category?: DatasetCategory;
+  categoryCounts?: Record<DatasetCategory, number>;
   verifiedCount: number;
   unlocked: boolean;
+  unlockedPacks?: string[];
   sampleLimit: number;
   records: Array<Record<string, unknown>>;
 }
@@ -77,6 +81,8 @@ export default function OneTakeApp() {
   const [tab, setTab] = useState<NavTab>('missions');
   const [missionFilter, setMissionFilter] = useState<'all' | MissionKind>('all');
   const [feedFilter, setFeedFilter] = useState<'all' | 'pending' | 'verified'>('all');
+  const [datasetCategory, setDatasetCategory] = useState<DatasetCategory>('all');
+  const [watchedSecondsByClip, setWatchedSecondsByClip] = useState<Record<string, number>>({});
 
   const [user, setUser] = useState<OneTakeUser | null>(null);
   const [isPro, setIsPro] = useState(false);
@@ -141,7 +147,7 @@ export default function OneTakeApp() {
       const [mRes, cRes, shRes] = await Promise.all([
         api<{ missions: OneTakeMission[] }>('/api/missions'),
         api<{ clips: ActionClip[] }>('/api/clips'),
-        api<SoloHostPayload>('/api/solohost/export'),
+        api<SoloHostPayload>(`/api/solohost/export?category=${datasetCategory}`),
       ]);
       setMissions(mRes.missions);
       setClips(cRes.clips);
@@ -151,7 +157,7 @@ export default function OneTakeApp() {
     } finally {
       setBooting(false);
     }
-  }, []);
+  }, [datasetCategory]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -466,14 +472,14 @@ export default function OneTakeApp() {
     }
   };
 
-  const handleBuyDatasetPack = async () => {
+  const handleBuyDatasetPack = async (packId: DatasetPackId = 'om1_verified_all', pricePi = DATASET_PACK.PRICE_PI) => {
     if (!user) return;
     setBusyPay(true);
     try {
       await executeU2APayment({
-        amount: DATASET_PACK.PRICE_PI,
-        memo: 'OneTake Verified Dataset Access (OM1)',
-        metadata: { kind: 'dataset_pack', packId: 'om1_verified_all', pricePi: DATASET_PACK.PRICE_PI },
+        amount: pricePi,
+        memo: `OneTake Dataset (${packId})`,
+        metadata: { kind: 'dataset_pack', packId, pricePi },
         paymentsMode,
         authMode: user.mode,
       });
@@ -486,10 +492,10 @@ export default function OneTakeApp() {
     }
   };
 
-  const handleDownloadJsonl = async () => {
+  const handleDownloadJsonl = async (category: DatasetCategory = datasetCategory) => {
     try {
       const token = getAuthToken();
-      const res = await fetch('/api/solohost/export?format=jsonl', {
+      const res = await fetch(`/api/solohost/export?format=jsonl&category=${category}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (!res.ok) throw new Error('Export failed');
@@ -497,7 +503,7 @@ export default function OneTakeApp() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = soloHostData?.unlocked ? 'onetake-verified-om1.jsonl' : 'onetake-sample-om1.jsonl';
+      a.download = soloHostData?.unlocked ? `onetake-${category}-om1.jsonl` : 'onetake-sample-om1.jsonl';
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
@@ -550,42 +556,44 @@ export default function OneTakeApp() {
   const soloHostApiUrl =
     typeof window !== 'undefined' ? `${window.location.origin}/api/solohost/export?format=jsonl` : '/api/solohost/export?format=jsonl';
 
-  /* ---------- Pi 로그인 게이트: 로그인 전에는 앱을 사용할 수 없음 ---------- */
+  /* ---------- Pi 로그인 게이트: 깔끔한 밝은 생활형 첫 화면 ---------- */
   if (!user) {
     const inPiBrowser = typeof window !== 'undefined' && detectEnvironment() !== 'web';
     return (
-      <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center bg-canvas px-6 text-center text-ink">
-        <div className="absolute right-4 top-4 flex items-center rounded-lg border border-canvas-line bg-canvas-card px-1.5 py-1">
-          <Globe className="mr-1 h-3 w-3 text-cyan-bright" />
+      <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center bg-[#F5F7FA] px-6 text-center text-[#0F172A]">
+        <div className="absolute right-4 top-4 flex items-center rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 shadow-sm">
+          <Globe className="mr-1.5 h-3.5 w-3.5 text-emerald-600" />
           <select
             aria-label="Language"
             value={locale}
             onChange={(e) => changeLocale(e.target.value as Locale)}
-            className="bg-transparent text-[11px] font-semibold text-ink focus:outline-none"
+            className="bg-transparent text-xs font-bold text-[#0F172A] focus:outline-none"
           >
             {SUPPORTED_LOCALES.map((loc) => (
-              <option key={loc.code} value={loc.code} className="bg-canvas-card text-ink">
+              <option key={loc.code} value={loc.code} className="bg-white text-[#0F172A]">
                 {loc.short}
               </option>
             ))}
           </select>
         </div>
 
-        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan to-emerald text-canvas shadow-lg shadow-cyan/20">
-          <Video className="h-7 w-7" />
+        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-md shadow-emerald-600/20">
+          <Video className="h-8 w-8" />
         </div>
-        <h1 className="mt-4 text-2xl font-extrabold tracking-tight">OneTake</h1>
-        <p className="mt-1 text-xs text-ink-mute">{t.brandTagline}</p>
+        <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#0F172A]">OneTake</h1>
+        <p className="mt-2 text-sm font-medium text-slate-600">{t.loginGateTitle}</p>
 
-        <div className="mt-8 w-full rounded-2xl border border-canvas-line bg-canvas-card p-5 text-left">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-emerald-bright" />
-            <h2 className="text-sm font-extrabold">{t.loginGateTitle}</h2>
-          </div>
-          <p className="mt-2 text-xs leading-relaxed text-ink-soft">{t.loginGateSub}</p>
+        <div className="mt-5 flex flex-wrap justify-center gap-2 text-xs font-semibold text-slate-600">
+          <span className="rounded-full border border-slate-200 bg-white px-3 py-1">10초 촬영</span>
+          <span className="rounded-full border border-slate-200 bg-white px-3 py-1">이웃 검사</span>
+          <span className="rounded-full border border-slate-200 bg-white px-3 py-1">Pi 적립</span>
+        </div>
+
+        <div className="mt-7 w-full rounded-3xl border border-slate-200 bg-white p-6 text-left shadow-sm">
+          <p className="text-sm leading-relaxed text-slate-600">{t.loginGateSub}</p>
 
           {!inPiBrowser && !booting && (
-            <p className="mt-3 rounded-xl border border-amber/40 bg-amber/10 p-2.5 text-[11px] leading-relaxed text-amber">
+            <p className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-medium leading-relaxed text-amber-800">
               {t.openInPiBrowser}
             </p>
           )}
@@ -593,7 +601,7 @@ export default function OneTakeApp() {
           <button
             onClick={() => void handleSignIn(false)}
             disabled={busyAuth || booting}
-            className="mt-4 w-full rounded-xl bg-gradient-to-r from-cyan to-emerald py-3 text-sm font-extrabold text-canvas disabled:opacity-50"
+            className="mt-5 w-full rounded-2xl bg-emerald-600 py-4 text-base font-extrabold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99] disabled:opacity-50"
           >
             {t.signInPi}
           </button>
@@ -602,20 +610,20 @@ export default function OneTakeApp() {
             <button
               onClick={() => void handleSignIn(true)}
               disabled={busyAuth}
-              className="mt-2 w-full rounded-xl border border-canvas-line py-2 text-[11px] font-semibold text-ink-mute"
+              className="mt-2.5 w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 text-xs font-semibold text-slate-600"
             >
               {t.signInDemo} (dev only)
             </button>
           )}
         </div>
 
-        {toast && <p className="mt-4 text-xs font-semibold text-rose">{toast}</p>}
+        {toast && <p className="mt-4 text-sm font-semibold text-rose-600">{toast}</p>}
 
-        <div className="mt-6 flex justify-center gap-4 text-[11px] text-ink-mute">
-          <Link href="/privacy" className="hover:text-ink">
+        <div className="mt-6 flex justify-center gap-5 text-xs font-medium text-slate-500">
+          <Link href="/privacy" className="hover:text-[#0F172A]">
             {t.privacyLink}
           </Link>
-          <Link href="/terms" className="hover:text-ink">
+          <Link href="/terms" className="hover:text-[#0F172A]">
             {t.termsLink}
           </Link>
         </div>
@@ -624,36 +632,31 @@ export default function OneTakeApp() {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col bg-canvas pb-36 text-ink">
+    <div className="mx-auto flex min-h-screen max-w-md flex-col bg-[#F5F7FA] pb-36 text-[#0F172A]">
       {/* Top Header */}
-      <header className="sticky top-0 z-30 border-b border-canvas-line bg-[#0B0F17]/95 px-4 py-3 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-md">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-cyan to-emerald text-canvas shadow-lg shadow-cyan/20">
-              <Video className="h-4 w-4" />
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
+              <Video className="h-4.5 w-4.5" />
             </div>
             <div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-sm font-bold tracking-tight">OneTake</span>
-                <span className="rounded-full bg-cyan/15 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-bright">
-                  π
-                </span>
-              </div>
-              <p className="text-[10px] text-ink-mute line-clamp-1">{t.brandTagline}</p>
+              <span className="text-base font-extrabold tracking-tight text-[#0F172A]">OneTake</span>
+              <p className="text-[11px] font-medium text-slate-500 line-clamp-1">{t.brandTagline}</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <div className="relative flex items-center rounded-lg border border-canvas-line bg-canvas-card px-1.5 py-1">
-              <Globe className="mr-1 h-3 w-3 text-cyan-bright" />
+          <div className="flex items-center gap-2">
+            <div className="relative flex items-center rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5">
+              <Globe className="mr-1 h-3.5 w-3.5 text-emerald-600" />
               <select
                 aria-label="Language"
                 value={locale}
                 onChange={(e) => changeLocale(e.target.value as Locale)}
-                className="bg-transparent text-[11px] font-semibold text-ink focus:outline-none"
+                className="bg-transparent text-xs font-bold text-[#0F172A] focus:outline-none"
               >
                 {SUPPORTED_LOCALES.map((loc) => (
-                  <option key={loc.code} value={loc.code} className="bg-canvas-card text-ink">
+                  <option key={loc.code} value={loc.code} className="bg-white text-[#0F172A]">
                     {loc.short}
                   </option>
                 ))}
@@ -662,7 +665,7 @@ export default function OneTakeApp() {
 
             <button
               onClick={handleSignOut}
-              className="rounded-lg border border-emerald/40 bg-emerald/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-bright"
+              className="rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-700"
             >
               @{user.username}
             </button>
@@ -672,32 +675,28 @@ export default function OneTakeApp() {
 
       {/* Toast */}
       {toast && (
-        <div className="fixed left-1/2 top-16 z-50 -translate-x-1/2 rounded-full border border-cyan/40 bg-canvas-soft px-4 py-1.5 text-xs font-semibold text-cyan-bright shadow-lg">
+        <div className="fixed left-1/2 top-16 z-50 -translate-x-1/2 rounded-full border border-emerald-200 bg-[#0F172A] px-4 py-2 text-xs font-bold text-white shadow-lg">
           {toast}
         </div>
       )}
 
       {/* Main Content */}
       <main className="flex-1 space-y-5 px-4 pt-4">
-        {/* Compact 1-Row User Status Pill Bar */}
-        <section className="flex items-center justify-between gap-2 rounded-2xl border border-canvas-line bg-canvas-card px-3.5 py-2.5 text-xs font-bold">
+        {/* Compact 1-Row User Status Strip (1 Pi 단위 정산 대기 기준) */}
+        <section className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold shadow-sm">
           <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1 text-amber">
+            <span className="inline-flex items-center gap-1 text-amber-600">
               <Flame className="h-4 w-4" />
               {user?.streakDays ?? 0}{t.daysUnit}
             </span>
-            <span className="inline-flex items-center gap-1 text-cyan-bright">
+            <span className="inline-flex items-center gap-1 text-emerald-700">
               <Sparkles className="h-4 w-4" />
-              {user?.apPoints ?? 0} AP
-            </span>
-            <span className="inline-flex items-center gap-1 text-emerald-bright">
-              <CheckCircle2 className="h-4 w-4" />
-              {user?.clipsUploaded ?? 0}
+              {((user?.apPoints ?? 0) / 100).toFixed(2)} Pi ({t.rewardOnVerify})
             </span>
           </div>
           <span
-            className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
-              isPro ? 'bg-pi/20 text-pi-gold' : 'bg-canvas-soft text-ink-soft'
+            className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold ${
+              isPro ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'
             }`}
           >
             {isPro ? t.proActive : `${t.freeTier} · ${dailyFreeLeft}`}
@@ -709,12 +708,12 @@ export default function OneTakeApp() {
           <div className="animate-rise space-y-5">
             {(() => {
               const pendingCount = clips.filter((c) => c.status === 'pending').length;
+              const featured = missions[0];
               return (
-                <div className="rounded-3xl border border-cyan/30 bg-gradient-to-br from-[#131C2E] via-[#121826] to-[#0A2530] p-5 shadow-lg shadow-cyan/5">
+                <div className="rounded-3xl border border-emerald-200 bg-white p-5 shadow-sm">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald/15 px-2.5 py-1 text-xs font-bold text-emerald-bright">
-                      <span className="h-2 w-2 rounded-full bg-emerald-bright" />
-                      {t.zeroWaitBadge}
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-extrabold text-amber-700">
+                      오늘의 추천 · +1.0 Pi 적립
                     </span>
                     <button
                       type="button"
@@ -722,25 +721,27 @@ export default function OneTakeApp() {
                         setFeedFilter(pendingCount > 0 ? 'pending' : 'all');
                         setTab('feed');
                       }}
-                      className="rounded-full border border-emerald/40 bg-emerald/10 px-2.5 py-1 text-xs font-bold text-emerald-bright"
+                      className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-bold text-sky-700"
                     >
                       {t.queueReviewLabel}: {pendingCount} →
                     </button>
                   </div>
 
-                  <h1 className="mt-3 whitespace-pre-line text-xl font-extrabold leading-snug tracking-tight text-ink">
-                    {t.heroTitle}
+                  <h1 className="mt-3 whitespace-pre-line text-[21px] font-extrabold leading-snug tracking-tight text-[#0F172A]">
+                    {featured ? pickLocalized(featured.title, locale) : t.heroTitle}
                   </h1>
-                  <p className="mt-2 text-sm leading-relaxed text-ink-soft">{t.heroSub}</p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                    {featured ? pickLocalized(featured.instruction, locale) : t.heroSub}
+                  </p>
 
-                  {missions[0] && (
+                  {featured && (
                     <button
                       type="button"
-                      onClick={() => openMissionCapture(missions[0])}
-                      className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan to-emerald py-3.5 text-sm font-extrabold text-canvas shadow-lg shadow-cyan/20 transition active:scale-[0.99]"
+                      onClick={() => openMissionCapture(featured)}
+                      className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-4 text-[15px] font-extrabold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99]"
                     >
                       <Play className="h-4 w-4 fill-current" />
-                      {t.recordOneTake}
+                      {t.recordOneTake} →
                     </button>
                   )}
                 </div>
@@ -762,8 +763,8 @@ export default function OneTakeApp() {
                   onClick={() => setMissionFilter(key)}
                   className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold transition ${
                     missionFilter === key
-                      ? 'bg-cyan text-canvas shadow-sm shadow-cyan/30'
-                      : 'border border-canvas-line bg-canvas-card text-ink-soft hover:border-cyan/40'
+                      ? 'bg-emerald-600 text-white shadow-sm'
+                      : 'border border-slate-200 bg-white text-slate-600 hover:border-emerald-300'
                   }`}
                 >
                   {label}
@@ -776,38 +777,40 @@ export default function OneTakeApp() {
               {filteredMissions.map((m) => (
                 <div
                   key={m.id}
-                  className="rounded-3xl border border-canvas-line bg-canvas-card p-5 transition hover:border-cyan/50"
+                  className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-emerald-300"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className={`rounded-full px-2.5 py-1 text-xs font-bold ${
+                      className={`rounded-full px-3 py-1 text-xs font-bold ${
                         m.kind === 'daily_habit'
-                          ? 'bg-emerald/15 text-emerald-bright'
+                          ? 'bg-emerald-50 text-emerald-700'
                           : m.kind === 'robot_edge'
-                            ? 'bg-cyan/15 text-cyan-bright'
-                            : 'bg-pi/15 text-pi-gold'
+                            ? 'bg-sky-50 text-sky-700'
+                            : 'bg-amber-50 text-amber-700'
                       }`}
                     >
                       {formatKind(m.kind, t)}
                     </span>
                     <div className="flex items-center gap-1.5 text-xs font-extrabold">
-                      <span className="text-cyan-bright">+{m.rewardAp} AP</span>
+                      <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700">
+                        +{(m.rewardAp / 100 || 1).toFixed(1)} Pi 적립
+                      </span>
                       {m.bountyPi > 0 && (
-                        <span className="rounded-full bg-pi/20 px-2 py-0.5 text-pi-gold">
-                          {m.bountyPi} π
+                        <span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-700">
+                          의뢰 {m.bountyPi} π
                         </span>
                       )}
                     </div>
                   </div>
 
-                  <h3 className="mt-3 text-base font-extrabold leading-snug text-ink">
+                  <h3 className="mt-3 text-[17px] font-extrabold leading-snug text-[#0F172A]">
                     {pickLocalized(m.title, locale)}
                   </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
                     {pickLocalized(m.instruction, locale)}
                   </p>
 
-                  <div className="mt-3 flex items-center justify-between text-xs text-ink-mute">
+                  <div className="mt-3 flex items-center justify-between text-xs font-medium text-slate-500">
                     <span>{formatViewpoint(m.viewpoint, t)}</span>
                     <span>
                       {m.completedCount} / {m.targetCount} · {t.rewardOnVerify}
@@ -816,7 +819,7 @@ export default function OneTakeApp() {
 
                   <button
                     onClick={() => openMissionCapture(m)}
-                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-cyan/40 bg-cyan/15 py-3 text-sm font-extrabold text-cyan-bright transition hover:bg-cyan hover:text-canvas active:scale-[0.99]"
+                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 py-3.5 text-sm font-extrabold text-emerald-700 transition hover:bg-emerald-600 hover:text-white active:scale-[0.99]"
                   >
                     <Video className="h-4 w-4" />
                     {t.recordOneTake}
@@ -831,8 +834,8 @@ export default function OneTakeApp() {
         {tab === 'feed' && (
           <div className="animate-rise space-y-4">
             <div>
-              <h2 className="text-lg font-extrabold tracking-tight">{t.feedTitle}</h2>
-              <p className="mt-1 text-sm leading-relaxed text-ink-soft">{t.feedSub}</p>
+              <h2 className="text-xl font-extrabold tracking-tight text-[#0F172A]">{t.feedTitle}</h2>
+              <p className="mt-1 text-sm leading-relaxed text-slate-600">{t.feedSub}</p>
             </div>
 
             {(() => {
@@ -848,16 +851,16 @@ export default function OneTakeApp() {
                 : 0;
               const accuracy = settledVotes.length > 0 ? Math.round((matchedVotes / settledVotes.length) * 100) : null;
               return (
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="rounded-xl border border-canvas-line bg-canvas-card px-3 py-2">
-                    <p className="text-[10px] text-ink-mute">{t.reviewAccuracyLabel}</p>
-                    <p className="text-sm font-extrabold text-emerald-bright">
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-sm">
+                    <p className="text-[11px] font-medium text-slate-500">{t.reviewAccuracyLabel}</p>
+                    <p className="text-base font-extrabold text-emerald-600">
                       {accuracy !== null ? `${accuracy}%` : '--'}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-canvas-line bg-canvas-card px-3 py-2">
-                    <p className="text-[10px] text-ink-mute">{t.reviewCountLabel}</p>
-                    <p className="text-sm font-extrabold text-cyan-bright">{user?.reviewsDone ?? 0}</p>
+                  <div className="rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-sm">
+                    <p className="text-[11px] font-medium text-slate-500">{t.reviewCountLabel}</p>
+                    <p className="text-base font-extrabold text-sky-600">{user?.reviewsDone ?? 0}</p>
                   </div>
                 </div>
               );
@@ -876,8 +879,8 @@ export default function OneTakeApp() {
                   onClick={() => setFeedFilter(k)}
                   className={`rounded-full px-4 py-2 text-xs font-bold transition ${
                     feedFilter === k
-                      ? 'bg-emerald text-canvas'
-                      : 'border border-canvas-line bg-canvas-card text-ink-soft'
+                      ? 'bg-emerald-600 text-white shadow-sm'
+                      : 'border border-slate-200 bg-white text-slate-600'
                   }`}
                 >
                   {label}
@@ -886,28 +889,30 @@ export default function OneTakeApp() {
             </div>
 
             {filteredClips.length === 0 ? (
-              <div className="rounded-2xl border border-canvas-line bg-canvas-card p-6 text-center text-xs text-ink-mute">
+              <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
                 {t.emptyClips}
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-4">
                 {filteredClips.map((c) => {
                   const alreadyVoted = Boolean(user && c.votedBy[user.uid]);
                   const isMine = Boolean(user && c.uid === user.uid);
+                  const watchedSec = watchedSecondsByClip[c.id] ?? 0;
+                  const canSubmitReview = !c.videoUrl || watchedSec >= 3;
                   return (
-                    <div key={c.id} className="rounded-2xl border border-canvas-line bg-canvas-card p-4">
+                    <div key={c.id} className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <span className="text-[11px] font-semibold text-ink-mute">@{c.username}</span>
-                          <h3 className="text-sm font-bold text-ink">{c.missionTitle}</h3>
+                          <span className="text-xs font-semibold text-slate-500">@{c.username}</span>
+                          <h3 className="mt-0.5 text-base font-extrabold text-[#0F172A]">{c.missionTitle}</h3>
                         </div>
                         <span
-                          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${
                             c.status === 'verified'
-                              ? 'bg-emerald/15 text-emerald-bright'
+                              ? 'bg-emerald-50 text-emerald-700'
                               : c.status === 'rejected'
-                                ? 'bg-rose/15 text-rose'
-                                : 'bg-amber/15 text-amber'
+                                ? 'bg-rose-50 text-rose-700'
+                                : 'bg-amber-50 text-amber-700'
                           }`}
                         >
                           {c.status === 'verified'
@@ -925,65 +930,50 @@ export default function OneTakeApp() {
                           preload="metadata"
                           poster={c.thumbnailUrl ?? undefined}
                           src={`${c.videoUrl}?token=${encodeURIComponent(getAuthToken() || '')}`}
-                          className="mt-2.5 h-44 w-full rounded-xl border border-canvas-line bg-black object-cover"
+                          onTimeUpdate={(e) => {
+                            const sec = Math.floor(e.currentTarget.currentTime);
+                            if (sec > (watchedSecondsByClip[c.id] ?? 0)) {
+                              setWatchedSecondsByClip((prev) => ({ ...prev, [c.id]: sec }));
+                            }
+                          }}
+                          className="mt-3 h-48 w-full rounded-2xl border border-slate-200 bg-black object-cover"
                         />
                       ) : (
                         c.thumbnailUrl && (
                           <img
                             src={c.thumbnailUrl}
                             alt={c.missionTitle}
-                            className="mt-2.5 h-36 w-full rounded-xl border border-canvas-line object-cover"
+                            className="mt-3 h-40 w-full rounded-2xl border border-slate-200 object-cover"
                           />
                         )
                       )}
 
-                      <div className="mt-2.5 flex flex-wrap gap-1.5 text-[10px]">
-                        <span className="rounded bg-canvas-soft px-2 py-0.5 font-semibold text-cyan-bright">
-                          {t.qualityScore}: {c.aiQualityScore}/100
+                      <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-bold">
+                        <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700">
+                          {t.qualityScore} {c.aiQualityScore}점
                         </span>
-                        <span className="rounded bg-canvas-soft px-2 py-0.5 text-ink-soft">
+                        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">
                           {c.durationSec}s · {formatViewpoint(c.viewpoint, t)}
                         </span>
-                        <span className="rounded bg-canvas-soft px-2 py-0.5 text-emerald-bright">
-                          PII Clean
+                        <span className="rounded-full bg-sky-50 px-2.5 py-1 text-sky-700">
+                          안전 확인
                         </span>
                       </div>
 
-                      {/* Action Trace Visual Timeline */}
-                      <div className="mt-2.5 rounded-xl bg-canvas p-3">
-                        <div className="mb-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-ink-mute">
-                          <span>Action Trace</span>
-                          <span className="text-cyan-bright">{c.actionSegments.length} steps</span>
-                        </div>
-                        <div className="space-y-2 border-l border-cyan/35 pl-3">
-                          {c.actionSegments.map((seg, i) => (
-                            <div key={i} className="relative flex items-center justify-between gap-2 text-[11px]">
-                              <span className="absolute -left-[16px] h-2 w-2 rounded-full bg-cyan-bright ring-2 ring-canvas" />
-                              <span className="truncate font-medium text-ink">
-                                {seg.action.replace(/_/g, ' ')}
-                              </span>
-                              <span className="shrink-0 rounded bg-canvas-soft px-1.5 py-0.5 font-mono text-[10px] text-cyan-bright">
-                                {seg.t}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      <p className="mt-2 text-xs text-ink-soft">
-                        <strong className="text-emerald-bright">{t.coachingTipTitle}:</strong> {c.coachingTip}
+                      <p className="mt-3 rounded-2xl bg-slate-50 px-3.5 py-2.5 text-xs leading-relaxed text-slate-700">
+                        <strong className="text-emerald-700">{t.coachingTipTitle}:</strong> {c.coachingTip}
                       </p>
 
-                      <div className="mt-3 flex items-center justify-between gap-2 border-t border-canvas-line pt-3">
-                        <div className="flex items-center gap-2">
-                          <span className="text-[11px] text-ink-mute">
+                      <div className="mt-3.5 border-t border-slate-100 pt-3.5">
+                        <div className="mb-2.5 flex items-center justify-between text-xs text-slate-500">
+                          <span>
                             {t.consensusStatus}: {c.passVotes} 👍 / {c.rejectVotes} 👎
                           </span>
                           {!isMine && (
                             <button
                               type="button"
                               onClick={() => void handleReportClip(c.id)}
-                              className="rounded border border-rose/30 px-1.5 py-0.5 text-[10px] font-semibold text-rose/90 hover:bg-rose/10"
+                              className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-100"
                             >
                               {t.reportUnsafe}
                             </button>
@@ -991,28 +981,38 @@ export default function OneTakeApp() {
                         </div>
 
                         {isMine ? (
-                          <span className="text-[11px] font-semibold text-ink-mute">
+                          <div className="rounded-xl bg-slate-50 py-2.5 text-center text-xs font-semibold text-slate-500">
                             {t.myClipWaiting}
-                          </span>
+                          </div>
                         ) : alreadyVoted || c.status !== 'pending' ? (
-                          <span className="text-[11px] font-semibold text-emerald-bright">
+                          <div className="rounded-xl bg-emerald-50 py-2.5 text-center text-xs font-bold text-emerald-700">
                             {t.alreadyVoted}
-                          </span>
+                          </div>
                         ) : (
-                          <div className="flex gap-1.5">
-                            <button
-                              onClick={() => void handleVote(c.id, 'pass')}
-                              className="inline-flex items-center gap-1 rounded-lg bg-emerald/15 px-2.5 py-1 text-[11px] font-bold text-emerald-bright"
-                            >
-                              <ThumbsUp className="h-3 w-3" />
-                              {t.votePass}
-                            </button>
-                            <button
-                              onClick={() => void handleVote(c.id, 'reject')}
-                              className="inline-flex items-center gap-1 rounded-lg bg-rose/15 px-2 py-1 text-[11px] font-semibold text-rose"
-                            >
-                              <ThumbsDown className="h-3 w-3" />
-                            </button>
+                          <div className="space-y-1.5">
+                            <div className="grid grid-cols-2 gap-2">
+                              <button
+                                disabled={!canSubmitReview}
+                                onClick={() => void handleVote(c.id, 'pass')}
+                                className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 py-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-500"
+                              >
+                                <ThumbsUp className="h-3.5 w-3.5" />
+                                {t.votePass} (+0.05 Pi)
+                              </button>
+                              <button
+                                disabled={!canSubmitReview}
+                                onClick={() => void handleVote(c.id, 'reject')}
+                                className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-rose-200 bg-rose-50 py-3 text-xs font-bold text-rose-700 transition hover:bg-rose-100 disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400"
+                              >
+                                <ThumbsDown className="h-3.5 w-3.5" />
+                                {t.voteReject}
+                              </button>
+                            </div>
+                            <p className="text-center text-[11px] text-slate-500">
+                              {!canSubmitReview
+                                ? `영상을 3초 이상 재생하면 버튼이 열립니다 (${watchedSec}/3초)`
+                                : '다수 합의와 일치하면 보상이 적립돼요'}
+                            </p>
                           </div>
                         )}
                       </div>
@@ -1024,101 +1024,145 @@ export default function OneTakeApp() {
           </div>
         )}
 
-        {/* TAB 3: SOLOHOST / RASPBERRY PI BRIDGE */}
+        {/* TAB 3: SOLOHOST DATA MARKET */}
         {tab === 'solohost' && (
           <div className="animate-rise space-y-4">
-            <div className="rounded-3xl border border-cyan/30 bg-canvas-card p-5">
-              <div className="flex items-center gap-2 text-cyan-bright">
-                <Cpu className="h-5 w-5" />
-                <h2 className="text-lg font-extrabold">{t.solohostTitle}</h2>
-              </div>
-              <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{t.solohostSub}</p>
+            <div>
+              <h2 className="text-xl font-extrabold tracking-tight text-[#0F172A]">{t.solohostTitle}</h2>
+              <p className="mt-1 text-sm leading-relaxed text-slate-600">{t.solohostSub}</p>
+            </div>
 
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <div className="rounded-xl bg-canvas p-3">
-                  <div className="text-xl font-black text-emerald-bright">
-                    {soloHostData?.verifiedCount ?? 0}
-                  </div>
-                  <div className="text-[10px] text-ink-mute">{t.solohostReadyCount}</div>
-                </div>
-                <div className="rounded-xl bg-canvas p-3">
-                  <div className="text-xs font-bold text-cyan-bright">onetake.om1.v1</div>
-                  <div className="mt-1 text-[10px] text-ink-mute">OpenMind OM1 · RPi Ready</div>
-                </div>
-                {(() => {
-                  const verifiedClips = clips.filter((c) => c.status === 'verified');
-                  const avgQuality = verifiedClips.length
-                    ? Math.round(verifiedClips.reduce((acc, c) => acc + c.aiQualityScore, 0) / verifiedClips.length)
-                    : 0;
-                  const totalTraces = verifiedClips.reduce((acc, c) => acc + c.actionSegments.length, 0);
-                  return (
-                    <>
-                      <div className="rounded-xl bg-canvas p-3">
-                        <div className="text-lg font-black text-cyan-bright">{avgQuality}</div>
-                        <div className="text-[10px] text-ink-mute">{t.solohostAvgQuality}</div>
-                      </div>
-                      <div className="rounded-xl bg-canvas p-3">
-                        <div className="text-lg font-black text-amber">{totalTraces}</div>
-                        <div className="text-[10px] text-ink-mute">{t.solohostTotalTraces}</div>
-                      </div>
-                    </>
-                  );
-                })()}
-              </div>
+            {/* Category Selector Pills */}
+            <div className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
+              {(
+                [
+                  ['all', '전체'],
+                  ['kitchen_pour', '주방·따르기'],
+                  ['grasp_move', '집기·옮기기'],
+                  ['zipper_pack', '포장·지퍼'],
+                ] as const
+              ).map(([cat, label]) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setDatasetCategory(cat)}
+                  className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold transition ${
+                    datasetCategory === cat
+                      ? 'bg-sky-600 text-white shadow-sm'
+                      : 'border border-slate-200 bg-white text-slate-600 hover:border-sky-300'
+                  }`}
+                >
+                  {label} ({soloHostData?.categoryCounts?.[cat] ?? 0})
+                </button>
+              ))}
+            </div>
 
-              <div className="mt-3 flex gap-2">
+            {/* Envato-style Contributor Pool Banner */}
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs font-semibold text-emerald-800">
+              데이터 팩 매출의 50%는 해당 영상 촬영·검수 기여자 보상 풀로 적립됩니다.
+            </div>
+
+            {/* Selected Category Pack Card (1 Pi) */}
+            {datasetCategory !== 'all' && (
+              <div className="rounded-3xl border border-sky-200 bg-white p-5 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-bold text-sky-700">
+                    개별 카테고리 팩 · {soloHostData?.verifiedCount ?? 0}개 영상
+                  </span>
+                  <span className="text-sm font-extrabold text-[#0F172A]">{DATASET_PACK.CATEGORY_PRICE_PI} Pi</span>
+                </div>
+                <h3 className="mt-3 text-lg font-extrabold text-[#0F172A]">
+                  {datasetCategory === 'kitchen_pour'
+                    ? '주방·따르기 동작 팩 (MP4 + JSONL)'
+                    : datasetCategory === 'grasp_move'
+                      ? '집기·옮기기 동작 팩 (MP4 + JSONL)'
+                      : '포장·지퍼 동작 팩 (MP4 + JSONL)'}
+                </h3>
+                <p className="mt-1 text-xs text-slate-500">OpenMind OM1 · SoloHost 즉시 투입 규격</p>
+
+                {soloHostData?.unlocked ? (
+                  <button
+                    type="button"
+                    onClick={() => void handleDownloadJsonl(datasetCategory)}
+                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-sky-600 py-3.5 text-sm font-extrabold text-white shadow-sm hover:bg-sky-700"
+                  >
+                    <Download className="h-4 w-4" />
+                    이 카테고리 팩 JSONL 받기
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busyPay}
+                    onClick={() => void handleBuyDatasetPack(datasetCategory, DATASET_PACK.CATEGORY_PRICE_PI)}
+                    className="mt-4 w-full rounded-2xl bg-sky-600 py-3.5 text-sm font-extrabold text-white shadow-sm hover:bg-sky-700 disabled:opacity-50"
+                  >
+                    {DATASET_PACK.CATEGORY_PRICE_PI} Pi로 이 팩 받기
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* All-in-One Full Pack Card (5 Pi) */}
+            <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="flex items-center justify-between">
+                <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700">
+                  전체 올인원 팩 · {soloHostData?.categoryCounts?.all ?? soloHostData?.verifiedCount ?? 0}개
+                </span>
+                <span className="text-sm font-extrabold text-[#0F172A]">{DATASET_PACK.PRICE_PI} Pi</span>
+              </div>
+              <h3 className="mt-3 text-lg font-extrabold text-[#0F172A]">가정용 로봇 파지 올인원 세트</h3>
+              <p className="mt-1 text-xs text-slate-500">검수 합의가 끝난 전체 10초 영상 + Action Trace JSONL 일괄 다운로드</p>
+
+              <div className="mt-4 flex gap-2">
                 <button
                   onClick={() => {
                     void navigator.clipboard?.writeText(soloHostApiUrl);
                     setCopiedApi(true);
                     setTimeout(() => setCopiedApi(false), 1800);
                   }}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-canvas-line bg-canvas-soft py-2 text-xs font-bold text-ink"
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 py-3 text-xs font-bold text-[#0F172A]"
                 >
-                  <ClipboardCopy className="h-3.5 w-3.5 text-cyan-bright" />
+                  <ClipboardCopy className="h-3.5 w-3.5 text-sky-600" />
                   {copiedApi ? t.solohostCopied : t.solohostCopyApi}
                 </button>
                 <button
                   type="button"
-                  onClick={() => void handleDownloadJsonl()}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan to-emerald py-2 text-xs font-bold text-canvas"
+                  onClick={() => void handleDownloadJsonl(datasetCategory)}
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl border border-emerald-200 bg-emerald-50 py-3 text-xs font-bold text-emerald-700"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  {t.solohostDownloadJsonl}
+                  {soloHostData?.unlocked ? '전체 JSONL 받기' : '샘플 2건 미리받기'}
                 </button>
               </div>
 
               {soloHostData?.unlocked ? (
-                <div className="mt-3 flex items-center gap-2 rounded-xl border border-emerald/40 bg-emerald/10 px-3 py-2 text-xs font-bold text-emerald-bright">
+                <div className="mt-3 flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-700">
                   <ShieldCheck className="h-4 w-4 shrink-0" />
                   <span>{t.datasetUnlocked}</span>
                 </div>
               ) : (
-                <div className="mt-3 space-y-2 rounded-xl border border-amber/30 bg-amber/10 p-3">
-                  <p className="text-[11px] leading-relaxed text-ink-soft">{t.datasetLockedNotice}</p>
-                  <button
-                    type="button"
-                    onClick={() => void handleBuyDatasetPack()}
-                    disabled={busyPay}
-                    className="w-full rounded-xl bg-gradient-to-r from-amber to-pi-gold py-2 text-xs font-extrabold text-canvas disabled:opacity-50"
-                  >
-                    {t.buyDatasetPack}
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleBuyDatasetPack('om1_verified_all', DATASET_PACK.PRICE_PI)}
+                  disabled={busyPay}
+                  className="mt-3 w-full rounded-2xl bg-emerald-600 py-3.5 text-sm font-extrabold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  {t.buyDatasetPack}
+                </button>
               )}
 
               <button
                 type="button"
                 onClick={() => setTab('pass')}
-                className="mt-2.5 w-full rounded-xl border border-cyan/30 bg-canvas py-2 text-[11px] font-bold text-cyan-bright hover:bg-cyan/10"
+                className="mt-2.5 w-full rounded-2xl border border-slate-200 bg-slate-50 py-2.5 text-xs font-bold text-sky-700 hover:bg-sky-50"
               >
                 {t.requestCustomData}
               </button>
             </div>
 
-            <div className="rounded-2xl border border-canvas-line bg-canvas-card p-4">
-              <div className="mb-2 text-xs font-bold text-ink-soft">{t.solohostPreviewTitle}</div>
-              <pre className="max-h-72 overflow-auto rounded-xl bg-canvas p-3 font-mono text-[10px] leading-relaxed text-cyan-bright">
+            <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
+              <div className="mb-2 text-xs font-bold text-slate-600">{t.solohostPreviewTitle} (JSONL)</div>
+              <pre className="max-h-60 overflow-auto rounded-2xl bg-slate-900 p-3 font-mono text-[11px] leading-relaxed text-emerald-300">
                 {JSON.stringify(soloHostData?.records?.slice(0, 2) ?? [], null, 2)}
               </pre>
             </div>
@@ -1128,23 +1172,23 @@ export default function OneTakeApp() {
         {/* TAB 4: PRO PASS & CUSTOM MISSION BOUNTY */}
         {tab === 'pass' && (
           <div className="animate-rise space-y-4">
-            {/* 30-Day Pro Pass Card */}
-            <div className="rounded-3xl border border-pi/40 bg-gradient-to-br from-canvas-card to-amber-soft/25 p-5">
+            {/* 30-Day Plus Pass Card */}
+            <div className="rounded-3xl border border-amber-200 bg-[#FFFBEB] p-5 shadow-sm">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Award className="h-5 w-5 text-pi-gold" />
-                  <h2 className="text-lg font-extrabold">{t.passTitle}</h2>
+                  <Award className="h-5 w-5 text-amber-600" />
+                  <h2 className="text-lg font-extrabold text-[#0F172A]">{t.passTitle}</h2>
                 </div>
-                <span className="rounded-full bg-pi/20 px-3 py-1 text-xs font-extrabold text-pi-gold">
+                <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-800">
                   {t.passPriceBadge}
                 </span>
               </div>
-              <p className="mt-2 text-sm leading-relaxed text-ink-soft">{t.passSub}</p>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">{t.passSub}</p>
 
               <ul className="mt-3.5 space-y-2">
                 {t.passBenefits.map((b, i) => (
-                  <li key={i} className="flex items-center gap-2 text-sm text-ink">
-                    <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-bright" />
+                  <li key={i} className="flex items-center gap-2 text-sm font-medium text-[#0F172A]">
+                    <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
                     <span>{b}</span>
                   </li>
                 ))}
@@ -1153,7 +1197,7 @@ export default function OneTakeApp() {
               <button
                 onClick={() => void handleBuyProPass()}
                 disabled={busyPay}
-                className="mt-5 w-full rounded-2xl bg-gradient-to-r from-amber to-pi-gold py-3.5 text-sm font-extrabold text-canvas shadow-lg shadow-amber/20 disabled:opacity-50"
+                className="mt-5 w-full rounded-2xl bg-[#0F172A] py-4 text-sm font-extrabold text-white shadow-sm transition hover:bg-slate-800 active:scale-[0.99] disabled:opacity-50"
               >
                 {isPro ? t.proExtend : t.buyProPass}
               </button>
@@ -1162,13 +1206,13 @@ export default function OneTakeApp() {
             {/* Commission Custom Mission */}
             <form
               onSubmit={(e) => void handleLaunchBounty(e)}
-              className="rounded-2xl border border-canvas-line bg-canvas-card p-4 space-y-3"
+              className="space-y-3.5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"
             >
               <div className="flex items-center gap-2">
-                <PlusCircle className="h-4 w-4 text-cyan-bright" />
-                <h3 className="text-sm font-extrabold">{t.bountyTitle}</h3>
+                <PlusCircle className="h-5 w-5 text-sky-600" />
+                <h3 className="text-base font-extrabold text-[#0F172A]">{t.bountyTitle}</h3>
               </div>
-              <p className="text-xs text-ink-mute">{t.bountySub}</p>
+              <p className="text-sm text-slate-600">{t.bountySub}</p>
 
               <input
                 type="text"
@@ -1176,7 +1220,7 @@ export default function OneTakeApp() {
                 value={bountyTitle}
                 onChange={(e) => setBountyTitle(e.target.value)}
                 placeholder={t.bountyInputTitle}
-                className="w-full rounded-xl border border-canvas-line bg-canvas px-3 py-2 text-xs text-ink placeholder:text-ink-mute focus:border-cyan focus:outline-none"
+                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none"
               />
               <input
                 type="text"
@@ -1184,7 +1228,7 @@ export default function OneTakeApp() {
                 value={bountyInstr}
                 onChange={(e) => setBountyInstr(e.target.value)}
                 placeholder={t.bountyInputInstr}
-                className="w-full rounded-xl border border-canvas-line bg-canvas px-3 py-2 text-xs text-ink placeholder:text-ink-mute focus:border-cyan focus:outline-none"
+                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none"
               />
 
               <div className="flex gap-2">
@@ -1193,10 +1237,10 @@ export default function OneTakeApp() {
                     type="button"
                     key={vp}
                     onClick={() => setBountyVp(vp)}
-                    className={`flex-1 rounded-xl py-1.5 text-[11px] font-semibold ${
+                    className={`flex-1 rounded-2xl py-2.5 text-xs font-bold transition ${
                       bountyVp === vp
-                        ? 'bg-cyan/20 text-cyan-bright border border-cyan/50'
-                        : 'border border-canvas-line bg-canvas text-ink-mute'
+                        ? 'border border-sky-500 bg-sky-50 text-sky-700'
+                        : 'border border-slate-200 bg-slate-50 text-slate-600'
                     }`}
                   >
                     {formatViewpoint(vp, t)}
@@ -1205,17 +1249,17 @@ export default function OneTakeApp() {
               </div>
 
               <div>
-                <p className="mb-1.5 text-[11px] font-semibold text-ink-soft">{t.bountyBudgetLabel}</p>
-                <div className="grid grid-cols-4 gap-1.5">
+                <p className="mb-1.5 text-xs font-bold text-slate-600">{t.bountyBudgetLabel}</p>
+                <div className="grid grid-cols-4 gap-2">
                   {([1, 2, 5, 10] as const).map((pi) => (
                     <button
                       type="button"
                       key={pi}
                       onClick={() => setBountyPi(pi)}
-                      className={`rounded-xl py-1.5 text-xs font-bold transition ${
+                      className={`rounded-2xl py-2.5 text-xs font-extrabold transition ${
                         bountyPi === pi
-                          ? 'bg-pi/20 text-pi-gold border border-pi/50'
-                          : 'border border-canvas-line bg-canvas text-ink-mute'
+                          ? 'border border-amber-400 bg-amber-50 text-amber-800'
+                          : 'border border-slate-200 bg-slate-50 text-slate-600'
                       }`}
                     >
                       {pi} π
@@ -1227,7 +1271,7 @@ export default function OneTakeApp() {
               <button
                 type="submit"
                 disabled={busyPay}
-                className="w-full rounded-xl bg-canvas-soft border border-cyan/40 py-2 text-xs font-bold text-cyan-bright hover:bg-cyan/10 disabled:opacity-50"
+                className="w-full rounded-2xl bg-emerald-600 py-3.5 text-sm font-extrabold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
               >
                 {t.bountySubmitWithPi(bountyPi)}
               </button>
@@ -1235,14 +1279,14 @@ export default function OneTakeApp() {
 
             {/* Recent Ledger */}
             {ledger.length > 0 && (
-              <div className="rounded-2xl border border-canvas-line bg-canvas-card p-4">
-                <h3 className="mb-2 text-xs font-bold text-ink-soft">{t.ledgerTitle}</h3>
+              <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                <h3 className="mb-2.5 text-xs font-bold text-slate-600">{t.ledgerTitle}</h3>
                 <div className="space-y-2">
                   {ledger.slice(0, 6).map((row) => (
                     <div key={row.id} className="flex items-center justify-between text-xs">
-                      <span className="truncate text-ink-soft">{row.memo}</span>
-                      <span className="shrink-0 font-bold text-cyan-bright">
-                        {row.amountPi !== 0 ? `${row.amountPi} π` : `+${row.amountAp} AP`}
+                      <span className="truncate text-slate-600">{row.memo}</span>
+                      <span className="shrink-0 font-bold text-emerald-700">
+                        {row.amountPi !== 0 ? `${row.amountPi} π` : `+${(row.amountAp / 100).toFixed(2)} Pi`}
                       </span>
                     </div>
                   ))}
@@ -1250,11 +1294,11 @@ export default function OneTakeApp() {
               </div>
             )}
 
-            <div className="flex justify-center gap-4 pt-2 text-[11px] text-ink-mute">
-              <Link href="/privacy" className="hover:text-ink">
+            <div className="flex justify-center gap-5 pt-2 text-xs font-medium text-slate-500">
+              <Link href="/privacy" className="hover:text-[#0F172A]">
                 {t.privacyLink}
               </Link>
-              <Link href="/terms" className="hover:text-ink">
+              <Link href="/terms" className="hover:text-[#0F172A]">
                 {t.termsLink}
               </Link>
             </div>
@@ -1264,57 +1308,51 @@ export default function OneTakeApp() {
 
       {/* Capture / Upload Drawer Modal */}
       {activeMission && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm">
-          <div className="max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-3xl border-t border-canvas-line bg-[#121826] p-5 pb-10">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-sm">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-3xl border-t border-slate-200 bg-white p-5 pb-10 text-[#0F172A] shadow-2xl">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-bright">
+                <span className="text-xs font-bold text-emerald-700">
                   {formatKind(activeMission.kind, t)}
                 </span>
-                <h3 className="text-base font-extrabold">{pickLocalized(activeMission.title, locale)}</h3>
+                <h3 className="text-lg font-extrabold text-[#0F172A]">{pickLocalized(activeMission.title, locale)}</h3>
               </div>
               <button
                 onClick={closeCaptureModal}
-                className="rounded-full bg-canvas-soft p-1.5 text-ink-mute"
+                className="rounded-full bg-slate-100 p-2 text-slate-500 hover:bg-slate-200"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             {!latestClip ? (
-              <div className="mt-4 space-y-3">
+              <div className="mt-4 space-y-3.5">
                 {/* 3-Step Visual Stepper */}
-                <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-canvas p-1.5 text-center text-[10px] font-bold">
-                  <div className="rounded-lg bg-emerald/15 py-1 text-emerald-bright">1. Viewpoint ✓</div>
+                <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-slate-100 p-1.5 text-center text-[11px] font-bold">
+                  <div className="rounded-xl bg-emerald-600 py-1.5 text-white">1. 카메라 ✓</div>
                   <div
-                    className={`rounded-lg py-1 ${
-                      videoSelectedName ? 'bg-emerald/15 text-emerald-bright' : 'bg-cyan/15 text-cyan-bright'
+                    className={`rounded-xl py-1.5 ${
+                      videoSelectedName ? 'bg-emerald-600 text-white' : 'bg-white text-sky-700 shadow-sm'
                     }`}
                   >
-                    2. Clip {videoSelectedName ? '✓' : '•'}
+                    2. 10초 촬영 {videoSelectedName ? '✓' : ''}
                   </div>
                   <div
-                    className={`rounded-lg py-1 ${
-                      videoSelectedName && consentChecked ? 'bg-cyan/15 text-cyan-bright' : 'text-ink-mute'
+                    className={`rounded-xl py-1.5 ${
+                      videoSelectedName && consentChecked ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-400'
                     }`}
                   >
-                    3. Submit
+                    3. 제출
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-canvas-line bg-canvas p-3">
-                  <div className="mb-1.5 text-xs font-bold text-emerald-bright">{t.uploadTitle}</div>
-                  <ul className="space-y-1 text-[11px] text-ink-soft">
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5">
+                  <div className="mb-1.5 text-xs font-extrabold text-emerald-700">{t.uploadTitle}</div>
+                  <ul className="space-y-1 text-xs leading-relaxed text-slate-600">
                     <li>• {t.ruleNoCut}</li>
                     <li>• {t.ruleViewpoint}</li>
                     <li>• {t.rulePrivacy}</li>
                   </ul>
-                  <div className="mt-2 flex flex-wrap gap-1.5 border-t border-canvas-line/70 pt-2 text-[10px] text-cyan-bright">
-                    <span className="rounded bg-canvas-soft px-1.5 py-0.5">4–20s (5–15s rec.)</span>
-                    <span className="rounded bg-canvas-soft px-1.5 py-0.5">Glare &lt;25%</span>
-                    <span className="rounded bg-canvas-soft px-1.5 py-0.5">Shake &lt;48 OK</span>
-                    <span className="rounded bg-canvas-soft px-1.5 py-0.5">Pass 80+</span>
-                  </div>
                 </div>
 
                 <div className="flex gap-2">
@@ -1323,10 +1361,10 @@ export default function OneTakeApp() {
                       type="button"
                       key={vp}
                       onClick={() => setViewpoint(vp)}
-                      className={`flex-1 rounded-xl py-2 text-[11px] font-semibold ${
+                      className={`flex-1 rounded-2xl py-3 text-xs font-bold transition ${
                         viewpoint === vp
-                          ? 'border border-cyan bg-cyan/15 text-cyan-bright'
-                          : 'border border-canvas-line bg-canvas text-ink-mute'
+                          ? 'border-2 border-sky-600 bg-sky-50 text-sky-800'
+                          : 'border border-slate-200 bg-white text-slate-600'
                       }`}
                     >
                       {formatViewpoint(vp, t)}
@@ -1335,7 +1373,7 @@ export default function OneTakeApp() {
                 </div>
 
                 {camOpen && (
-                  <div className="space-y-2 rounded-2xl border border-cyan/40 bg-black p-2.5">
+                  <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-slate-900 p-2.5">
                     <div className="relative overflow-hidden rounded-xl">
                       <video
                         ref={liveVideoRef}
@@ -1344,41 +1382,40 @@ export default function OneTakeApp() {
                         autoPlay
                         className="h-48 w-full bg-black object-cover"
                       />
-                      {/* 촬영 가이드 프레임 */}
-                      <div className="pointer-events-none absolute inset-3 rounded-lg border border-dashed border-cyan/70" />
-                      <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/70 px-2.5 py-0.5 text-[10px] font-semibold text-cyan-bright">
-                        Hands &amp; Object inside box · Avoid glare
+                      <div className="pointer-events-none absolute inset-3 rounded-lg border border-dashed border-emerald-400/80" />
+                      <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/75 px-3 py-1 text-[11px] font-semibold text-white">
+                        손과 물건만 화면 안에 맞춰주세요
                       </div>
                     </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-bold text-cyan-bright">
-                        {recording ? `● REC ${recSec}s / 18s` : 'Ready (5–15s)'}
+                    <div className="flex items-center justify-between gap-2 px-1">
+                      <span className="font-mono text-xs font-bold text-emerald-400">
+                        {recording ? `● REC ${recSec}s / 18s` : '준비 완료 · 5~15초'}
                       </span>
                       <div className="flex gap-1.5">
                         {!recording && (
                           <button
                             type="button"
                             onClick={() => void startInAppCamera(facing === 'environment' ? 'user' : 'environment')}
-                            className="rounded-lg border border-cyan/40 px-2 py-1 text-[11px] font-semibold text-cyan-bright"
+                            className="rounded-xl border border-slate-600 px-2.5 py-1.5 text-xs font-semibold text-white"
                           >
-                            {facing === 'environment' ? 'Front' : 'Back'}
+                            {facing === 'environment' ? '셀카 전환' : '후면 전환'}
                           </button>
                         )}
                         <button
                           type="button"
                           onClick={stopInAppCamera}
-                          className="rounded-lg border border-canvas-line px-2.5 py-1 text-[11px] font-semibold text-ink-mute"
+                          className="rounded-xl border border-slate-600 px-2.5 py-1.5 text-xs font-semibold text-slate-300"
                         >
-                          Cancel
+                          취소
                         </button>
                         <button
                           type="button"
                           onClick={toggleRecording}
-                          className={`rounded-lg px-3 py-1 text-xs font-extrabold ${
-                            recording ? 'bg-rose text-white' : 'bg-emerald text-canvas'
+                          className={`rounded-xl px-3.5 py-1.5 text-xs font-extrabold ${
+                            recording ? 'bg-rose-600 text-white' : 'bg-emerald-500 text-white'
                           }`}
                         >
-                          {recording ? 'Stop (4s+)' : 'Start REC'}
+                          {recording ? '정지 (4초+)' : '촬영 시작'}
                         </button>
                       </div>
                     </div>
@@ -1390,7 +1427,7 @@ export default function OneTakeApp() {
                     <button
                       type="button"
                       onClick={() => void startInAppCamera()}
-                      className="flex items-center justify-center gap-2 rounded-xl bg-cyan/15 border border-cyan/50 py-2.5 text-xs font-bold text-cyan-bright"
+                      className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-3.5 text-sm font-extrabold text-white shadow-sm hover:bg-emerald-700"
                     >
                       <Video className="h-4 w-4" />
                       {t.recordOneTake}
@@ -1398,25 +1435,24 @@ export default function OneTakeApp() {
                   )}
 
                   {/* capture 속성 제거 + sr-only + label 직접 연결 (Pi Browser / Android WebView 호환) */}
-                  <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-cyan/50 bg-cyan/5 py-3 text-xs font-bold text-cyan-bright">
+                  <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 py-3.5 text-xs font-bold text-slate-700 hover:bg-slate-100">
                     <input
                       type="file"
                       accept="video/*"
                       onChange={(e) => void handleVideoPick(e)}
                       className="sr-only"
                     />
-                    <Upload className="h-4 w-4" />
+                    <Upload className="h-4 w-4 text-sky-600" />
                     <span>{videoSelectedName ? `${videoSelectedName} (${durationSec}s)` : t.selectVideo}</span>
                   </label>
 
-                  {/* 샘플 클립은 실제 촬영이 아니므로 로컬 개발에서만 노출 (보상 어뷰징 방지) */}
                   {DEMO_MODE_ALLOWED && (
                     <button
                       type="button"
                       onClick={handleUseSampleClip}
-                      className="flex items-center justify-center gap-1.5 rounded-xl border border-canvas-line bg-canvas-soft py-2 text-[11px] font-semibold text-ink-soft"
+                      className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2 text-xs font-semibold text-slate-600"
                     >
-                      <Film className="h-3.5 w-3.5 text-emerald-bright" />
+                      <Film className="h-3.5 w-3.5 text-emerald-600" />
                       {t.useSampleDemo}
                     </button>
                   )}
@@ -1426,16 +1462,16 @@ export default function OneTakeApp() {
                   <img
                     src={thumbUrl}
                     alt="Preview"
-                    className="h-32 w-full rounded-xl border border-canvas-line object-cover"
+                    className="h-32 w-full rounded-2xl border border-slate-200 object-cover"
                   />
                 )}
 
-                <label className="flex items-start gap-2 text-[11px] text-ink-soft">
+                <label className="flex items-start gap-2 text-xs text-slate-600">
                   <input
                     type="checkbox"
                     checked={consentChecked}
                     onChange={(e) => setConsentChecked(e.target.checked)}
-                    className="mt-0.5 accent-cyan"
+                    className="mt-0.5 accent-emerald-600"
                   />
                   <span>{t.consentLicense}</span>
                 </label>
@@ -1444,7 +1480,7 @@ export default function OneTakeApp() {
                   type="button"
                   onClick={() => void handleSubmitClip()}
                   disabled={analyzing || !videoSelectedName}
-                  className="w-full rounded-xl bg-gradient-to-r from-cyan to-emerald py-3 text-xs font-extrabold text-canvas disabled:opacity-40"
+                  className="w-full rounded-2xl bg-emerald-600 py-3.5 text-sm font-extrabold text-white shadow-sm disabled:bg-slate-200 disabled:text-slate-400"
                 >
                   {analyzing ? t.analyzing : t.analyzeSubmit}
                 </button>
@@ -1452,44 +1488,44 @@ export default function OneTakeApp() {
             ) : (
               <div className="mt-4 space-y-3">
                 <div
-                  className={`flex items-center justify-between rounded-2xl border p-3 ${
-                    latestClip.status === 'rejected' ? 'border-rose/40 bg-rose/10' : 'border-emerald/40 bg-emerald/10'
+                  className={`flex items-center justify-between rounded-2xl border p-3.5 ${
+                    latestClip.status === 'rejected'
+                      ? 'border-rose-200 bg-rose-50'
+                      : 'border-emerald-200 bg-emerald-50'
                   }`}
                 >
                   <div className="flex items-center gap-2">
                     <Activity
-                      className={`h-4 w-4 ${latestClip.status === 'rejected' ? 'text-rose' : 'text-emerald-bright'}`}
+                      className={`h-4 w-4 ${latestClip.status === 'rejected' ? 'text-rose-600' : 'text-emerald-600'}`}
                     />
                     <span
-                      className={`text-xs font-bold ${latestClip.status === 'rejected' ? 'text-rose' : 'text-emerald-bright'}`}
+                      className={`text-xs font-bold ${latestClip.status === 'rejected' ? 'text-rose-700' : 'text-emerald-700'}`}
                     >
                       {t.qualityScore}
                     </span>
                   </div>
                   <span
-                    className={`text-lg font-black ${latestClip.status === 'rejected' ? 'text-rose' : 'text-emerald-bright'}`}
+                    className={`text-lg font-black ${latestClip.status === 'rejected' ? 'text-rose-700' : 'text-emerald-700'}`}
                   >
                     {latestClip.aiQualityScore} / 100
                   </span>
                 </div>
 
                 <p
-                  className={`rounded-xl p-3 text-xs leading-relaxed ${
+                  className={`rounded-2xl p-3.5 text-xs leading-relaxed ${
                     latestClip.status === 'rejected'
-                      ? 'border border-rose/30 bg-rose/5 text-rose'
-                      : 'border border-cyan/30 bg-cyan/5 text-cyan-bright'
+                      ? 'border border-rose-200 bg-rose-50 text-rose-700'
+                      : 'border border-sky-200 bg-sky-50 text-sky-800'
                   }`}
                 >
                   {latestClip.status === 'rejected'
                     ? t.clipRejectedQuality
-                    : t.clipPendingReward.replace('{ap}', String(latestClip.rewardAp ?? 0))}
+                    : t.clipPendingReward.replace('{ap}', `${((latestClip.rewardAp ?? 0) / 100).toFixed(2)} Pi`)}
                 </p>
 
-                <div className="rounded-xl bg-canvas p-3">
-                  <div className="mb-1 text-[10px] font-bold uppercase text-ink-mute">
-                    {t.actionTraceTitle}
-                  </div>
-                  <div className="space-y-1 font-mono text-[11px] text-cyan-bright">
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5">
+                  <div className="mb-1 text-[11px] font-bold text-slate-500">{t.actionTraceTitle}</div>
+                  <div className="space-y-1 font-mono text-xs text-slate-700">
                     {latestClip.actionSegments.map((s, idx) => (
                       <div key={idx} className="flex justify-between">
                         <span>{s.t}</span>
@@ -1499,9 +1535,9 @@ export default function OneTakeApp() {
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-canvas-line bg-canvas-soft p-3 text-xs text-ink">
-                  <div className="font-bold text-emerald-bright">{t.coachingTipTitle}</div>
-                  <p className="mt-1 text-ink-soft">{latestClip.coachingTip}</p>
+                <div className="rounded-2xl border border-slate-200 bg-white p-3.5 text-xs text-slate-700">
+                  <div className="font-bold text-emerald-700">{t.coachingTipTitle}</div>
+                  <p className="mt-1">{latestClip.coachingTip}</p>
                 </div>
 
                 <button
@@ -1509,7 +1545,7 @@ export default function OneTakeApp() {
                     setActiveMission(null);
                     setTab('feed');
                   }}
-                  className="w-full rounded-xl bg-cyan py-2.5 text-xs font-extrabold text-canvas"
+                  className="w-full rounded-2xl bg-emerald-600 py-3.5 text-sm font-extrabold text-white"
                 >
                   {t.navFeed} →
                 </button>
@@ -1519,8 +1555,8 @@ export default function OneTakeApp() {
         </div>
       )}
 
-      {/* Bottom 4-Tab Navigation — 안드로이드 시스템 내비게이션 바 위로 여유 있게 배치 */}
-      <nav className="fixed bottom-0 left-1/2 z-40 w-full max-w-md -translate-x-1/2 border-t border-canvas-line bg-[#0B0F17] px-2 pb-12 pt-2 shadow-[0_-8px_24px_rgba(0,0,0,0.75)]">
+      {/* Bottom 4-Tab Navigation — 밝은 화이트 바 + 안드로이드 시스템 바 안전 여백 */}
+      <nav className="fixed bottom-0 left-1/2 z-40 w-full max-w-md -translate-x-1/2 border-t border-slate-200 bg-white px-2 pb-12 pt-2 shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
         <div className="grid grid-cols-4 gap-1">
           {(
             [
@@ -1535,13 +1571,13 @@ export default function OneTakeApp() {
               <button
                 key={id}
                 onClick={() => setTab(id)}
-                className={`relative flex flex-col items-center justify-center rounded-xl py-1.5 transition ${
-                  active ? 'bg-cyan/15 text-cyan-bright' : 'text-ink-soft/80 hover:text-ink'
+                className={`relative flex flex-col items-center justify-center rounded-2xl py-1.5 transition ${
+                  active ? 'bg-emerald-50 text-emerald-700' : 'text-slate-500 hover:text-[#0F172A]'
                 }`}
               >
-                {active && <span className="mb-0.5 h-0.5 w-6 rounded-full bg-cyan-bright" />}
-                <Icon className="h-4 w-4" />
-                <span className="mt-0.5 text-[10px] font-semibold">{label}</span>
+                {active && <span className="mb-0.5 h-0.5 w-6 rounded-full bg-emerald-600" />}
+                <Icon className="h-4.5 w-4.5" />
+                <span className="mt-0.5 text-[11px] font-bold">{label}</span>
               </button>
             );
           })}
