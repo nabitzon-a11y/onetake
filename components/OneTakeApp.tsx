@@ -1386,13 +1386,16 @@ export default function OneTakeApp() {
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5">
-                  <div className="mb-1.5 text-xs font-extrabold text-emerald-700">{t.uploadTitle}</div>
-                  <ul className="space-y-1 text-xs leading-relaxed text-slate-600">
-                    <li>• {t.ruleNoCut}</li>
-                    <li>• {t.ruleViewpoint}</li>
-                    <li>• {t.rulePrivacy}</li>
+                <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5">
+                  <div className="mb-1.5 text-xs font-extrabold text-amber-900">{t.uploadTitle}</div>
+                  <ul className="space-y-1.5 text-xs font-medium leading-relaxed text-slate-700">
+                    <li>1. {t.ruleNoCut}</li>
+                    <li>2. {t.ruleViewpoint}</li>
+                    <li>3. {t.rulePrivacy}</li>
                   </ul>
+                  <p className="mt-2 border-t border-amber-200/70 pt-2 text-[11px] text-amber-800">
+                    ※ 웰니스·동작 챌린지는 의료적 진단·치료를 대체하지 않는 참고용 기록입니다.
+                  </p>
                 </div>
 
                 <div className="flex gap-2">
