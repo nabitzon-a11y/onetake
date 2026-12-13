@@ -53,7 +53,9 @@ function analyzeCanvasFrame(ctx: CanvasRenderingContext2D, w: number, h: number)
 }
 
 /**
- * 5구간 다중 프레임 추출 및 과노출·흔들림 클라이언트 실측기
+ * 15구간 촘촘한 다중 프레임 흔들림·과노출·암부 클라이언트 실측기
+ * - 로컬 품질 실측은 15프레임(약 0.6초 간격)으로 정밀 측정
+ * - 서버 AI(Gemini) 전송은 대표 5프레임만 인코딩해 네트워크/API 비용 최적화
  * - WebM(Infinity duration) 인앱 녹화 영상도 overrideDurationSec 으로 정확한 길이 반영
  */
 export async function inspectLocalVideo(
@@ -96,7 +98,8 @@ export async function inspectLocalVideo(
     canvas.height = h;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
-    const ratios = [0.1, 0.3, 0.5, 0.7, 0.9];
+    const totalSamples = 15;
+    const aiSampleIndices = new Set([1, 4, 7, 10, 13]);
     const frameSamples: string[] = [];
     let maxBright = 0;
     let maxDark = 0;
@@ -104,10 +107,13 @@ export async function inspectLocalVideo(
     const diffs: number[] = [];
 
     if (ctx) {
-      for (const r of ratios) {
+      for (let idx = 0; idx < totalSamples; idx += 1) {
+        const r = 0.06 + (0.88 * idx) / (totalSamples - 1);
         await seekTo(video, Math.min(durationSec - 0.15, Math.max(0.1, durationSec * r)));
         ctx.drawImage(video, 0, 0, w, h);
-        frameSamples.push(canvas.toDataURL('image/jpeg', 0.68));
+        if (aiSampleIndices.has(idx)) {
+          frameSamples.push(canvas.toDataURL('image/jpeg', 0.68));
+        }
         const stats = analyzeCanvasFrame(ctx, w, h);
         if (stats.brightRatio > maxBright) maxBright = stats.brightRatio;
         if (stats.darkRatio > maxDark) maxDark = stats.darkRatio;
@@ -135,7 +141,7 @@ export async function inspectLocalVideo(
         overexposedRatio: Math.round(maxBright * 100) / 100,
         darkRatio: Math.round(maxDark * 100) / 100,
         shakeScore,
-        sampledFrames: frameSamples.length,
+        sampledFrames: totalSamples,
       },
     };
   } finally {
