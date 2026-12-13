@@ -110,6 +110,24 @@ function buildFallbackSegments(missionTitle: string, durationSec: number): Actio
     ];
   }
 
+  if (lower.includes('dance') || lower.includes('댄스') || lower.includes('안무') || lower.includes('리듬') || lower.includes('instrument') || lower.includes('연주') || lower.includes('기타') || lower.includes('피아노')) {
+    return [
+      { t: `0.0-${t1}s`, action: 'ready_stance_and_tempo', object: 'body_or_instrument' },
+      { t: `${t1}-${t2}s`, action: 'perform_primary_rhythm', object: 'body_or_instrument' },
+      { t: `${t2}-${t3}s`, action: 'execute_peak_sequence', object: 'body_or_instrument' },
+      { t: `${t3}-${tEnd}s`, action: 'finish_pose_idle', object: 'body_or_instrument' },
+    ];
+  }
+
+  if (lower.includes('sign') || lower.includes('수화') || lower.includes('수어') || lower.includes('wellness') || lower.includes('웰니스') || lower.includes('자세') || lower.includes('스쿼트')) {
+    return [
+      { t: `0.0-${t1}s`, action: 'neutral_posture_ready', object: 'hands_and_posture' },
+      { t: `${t1}-${t2}s`, action: 'articulate_key_gesture', object: 'hands_and_posture' },
+      { t: `${t2}-${t3}s`, action: 'hold_and_complete_form', object: 'hands_and_posture' },
+      { t: `${t3}-${tEnd}s`, action: 'return_neutral_idle', object: 'hands_and_posture' },
+    ];
+  }
+
   return [
     { t: `0.0-${t1}s`, action: 'idle_start_buffer', object: 'target_object' },
     { t: `${t1}-${t2}s`, action: 'reach_and_grasp', object: 'target_object' },
@@ -166,14 +184,14 @@ export async function analyzeActionClip(input: AnalyzeClipInput): Promise<Analyz
   try {
     const m = input.metrics;
     const prompt = [
-      `You are the OneTake Physical AI Action Trace & Trust/Safety analyzer.`,
+      `You are the OneTake Action Trace & Trust/Safety analyzer supporting 6 themes: hand-object tricks, dance/rhythm, sports/posture, musical instruments, sign language, and daily wellness.`,
       `Mission: "${input.missionTitle}"`,
       `Viewpoint: ${input.viewpoint}, Duration: ${input.durationSec}s, User Language: ${input.locale}.`,
       m
         ? `Client 5-frame metrics: overexposedRatio=${m.overexposedRatio ?? 0}, darkRatio=${m.darkRatio ?? 0}, shakeScore=${m.shakeScore ?? 0}/100.`
         : '',
       `CRITICAL SAFETY RULE: Inspect ALL frames for nudity, sexual/erotic/voyeuristic content, sexual humiliation, hate symbols/speech, graphic violence, self-harm, or child exploitation. If ANY frame violates safety, set "safetyClean": false and "aiQualityScore": 0.`,
-      `Inspect ALL attached sequential frames (10%, 30%, 50%, 70%, 90%). If any middle frame is washed out / overexposed, too dark, shaky, or shows a face, penalize aiQualityScore below 80 and explain honestly.`,
+      `Inspect ALL attached sequential frames (10%, 30%, 50%, 70%, 90%). Check for jump cuts (cutsDetected), severe overexposure, darkness, or excessive shake. Note: A solo creator's face is allowed in dance/sign-language/instrument/wellness challenges, so only mark piiClean=false if sensitive PII (ID cards, phone numbers, addresses, or unauthorized bystanders) appears.`,
       `Return strict JSON only:`,
       `{"aiQualityScore": number(0-99), "cutsDetected": boolean, "piiClean": boolean, "safetyClean": boolean, "actionSegments": [{"t":"0.0-1.5s","action":"snake_case_verb","object":"noun"}], "coachingTip": "1 concise honest sentence in ${input.locale}"}`,
     ]
