@@ -81,6 +81,7 @@ export default function OneTakeApp() {
   const [tab, setTab] = useState<NavTab>('missions');
   const [missionFilter, setMissionFilter] = useState<'all' | MissionKind>('all');
   const [feedFilter, setFeedFilter] = useState<'all' | 'pending' | 'verified'>('all');
+  const [feedSort, setFeedSort] = useState<'popular' | 'latest'>('popular');
   const [datasetCategory, setDatasetCategory] = useState<DatasetCategory>('all');
   const [watchedSecondsByClip, setWatchedSecondsByClip] = useState<Record<string, number>>({});
 
@@ -548,10 +549,13 @@ export default function OneTakeApp() {
 
   const filteredClips = useMemo(() => {
     const base = feedFilter === 'all' ? clips : clips.filter((c) => c.status === feedFilter);
+    if (feedSort === 'popular') {
+      return [...base].sort((a, b) => b.passVotes - a.passVotes || b.aiQualityScore - a.aiQualityScore);
+    }
     const uid = user?.uid ?? '';
     const canVote = (c: ActionClip) => c.status === 'pending' && Boolean(uid) && c.uid !== uid && !c.votedBy[uid];
     return [...base].sort((a, b) => Number(canVote(b)) - Number(canVote(a)));
-  }, [clips, feedFilter, user?.uid]);
+  }, [clips, feedFilter, feedSort, user?.uid]);
 
   const soloHostApiUrl =
     typeof window !== 'undefined' ? `${window.location.origin}/api/solohost/export?format=jsonl` : '/api/solohost/export?format=jsonl';
@@ -709,11 +713,12 @@ export default function OneTakeApp() {
             {(() => {
               const pendingCount = clips.filter((c) => c.status === 'pending').length;
               const featured = missions[0];
+              const freeMission = missions.find((m) => m.id === 'm-desk-reset') ?? missions[1] ?? featured;
               return (
                 <div className="rounded-3xl border border-emerald-200 bg-white p-5 shadow-sm">
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-extrabold text-amber-700">
-                      오늘의 추천 · +1.0 Pi 적립
+                      오늘의 챌린지 · +1.0 Pi 적립
                     </span>
                     <button
                       type="button"
@@ -735,14 +740,25 @@ export default function OneTakeApp() {
                   </p>
 
                   {featured && (
-                    <button
-                      type="button"
-                      onClick={() => openMissionCapture(featured)}
-                      className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-4 text-[15px] font-extrabold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99]"
-                    >
-                      <Play className="h-4 w-4 fill-current" />
-                      {t.recordOneTake} →
-                    </button>
+                    <div className="mt-4 space-y-2">
+                      <button
+                        type="button"
+                        onClick={() => openMissionCapture(featured)}
+                        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-4 text-[15px] font-extrabold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99]"
+                      >
+                        <Play className="h-4 w-4 fill-current" />
+                        {t.recordOneTake} →
+                      </button>
+                      {freeMission && (
+                        <button
+                          type="button"
+                          onClick={() => openMissionCapture(freeMission)}
+                          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 py-3 text-xs font-extrabold text-[#0F172A] transition hover:bg-slate-100"
+                        >
+                          ✨ 자유 주제 10초 원테이크 바로 올리기
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
               );
@@ -866,26 +882,49 @@ export default function OneTakeApp() {
               );
             })()}
 
-            <div className="flex gap-2">
-              {(
-                [
-                  ['all', t.filterAll],
-                  ['pending', t.filterPending],
-                  ['verified', t.filterVerified],
-                ] as const
-              ).map(([k, label]) => (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex gap-1.5">
+                {(
+                  [
+                    ['all', t.filterAll],
+                    ['pending', t.filterPending],
+                    ['verified', t.filterVerified],
+                  ] as const
+                ).map(([k, label]) => (
+                  <button
+                    key={k}
+                    onClick={() => setFeedFilter(k)}
+                    className={`rounded-full px-3.5 py-2 text-xs font-bold transition ${
+                      feedFilter === k
+                        ? 'bg-emerald-600 text-white shadow-sm'
+                        : 'border border-slate-200 bg-white text-slate-600'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex gap-1 rounded-full border border-slate-200 bg-white p-1">
                 <button
-                  key={k}
-                  onClick={() => setFeedFilter(k)}
-                  className={`rounded-full px-4 py-2 text-xs font-bold transition ${
-                    feedFilter === k
-                      ? 'bg-emerald-600 text-white shadow-sm'
-                      : 'border border-slate-200 bg-white text-slate-600'
+                  type="button"
+                  onClick={() => setFeedSort('popular')}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                    feedSort === 'popular' ? 'bg-amber-50 text-amber-700' : 'text-slate-500'
                   }`}
                 >
-                  {label}
+                  🔥 인기순
                 </button>
-              ))}
+                <button
+                  type="button"
+                  onClick={() => setFeedSort('latest')}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                    feedSort === 'latest' ? 'bg-sky-50 text-sky-700' : 'text-slate-500'
+                  }`}
+                >
+                  검수순
+                </button>
+              </div>
             </div>
 
             {filteredClips.length === 0 ? (
