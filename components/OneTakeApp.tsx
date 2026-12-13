@@ -898,7 +898,8 @@ export default function OneTakeApp() {
                   const alreadyVoted = Boolean(user && c.votedBy[user.uid]);
                   const isMine = Boolean(user && c.uid === user.uid);
                   const watchedSec = watchedSecondsByClip[c.id] ?? 0;
-                  const canSubmitReview = !c.videoUrl || watchedSec >= 3;
+                  const requiredWatchSec = Math.max(3, Math.ceil((c.durationSec || 6) / 2));
+                  const canSubmitReview = !c.videoUrl || watchedSec >= requiredWatchSec;
                   return (
                     <div key={c.id} className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
                       <div className="flex items-start justify-between gap-2">
@@ -1010,7 +1011,7 @@ export default function OneTakeApp() {
                             </div>
                             <p className="text-center text-[11px] text-slate-500">
                               {!canSubmitReview
-                                ? `영상을 3초 이상 재생하면 버튼이 열립니다 (${watchedSec}/3초)`
+                                ? `영상을 절반 이상(${requiredWatchSec}초) 재생하면 버튼이 열립니다 (${watchedSec}/${requiredWatchSec}초)`
                                 : '다수 합의와 일치하면 보상이 적립돼요'}
                             </p>
                           </div>
