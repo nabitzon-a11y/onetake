@@ -984,14 +984,14 @@ export default function OneTakeApp() {
                               setWatchedSecondsByClip((prev) => ({ ...prev, [c.id]: sec }));
                             }
                           }}
-                          className="mt-3 h-48 w-full rounded-2xl border border-slate-200 bg-black object-cover"
+                          className="mt-3 max-h-[440px] min-h-[240px] w-full rounded-2xl border border-slate-200 bg-black object-contain"
                         />
                       ) : (
                         c.thumbnailUrl && (
                           <img
                             src={c.thumbnailUrl}
                             alt={c.missionTitle}
-                            className="mt-3 h-40 w-full rounded-2xl border border-slate-200 object-cover"
+                            className="mt-3 max-h-[360px] w-full rounded-2xl border border-slate-200 bg-slate-900 object-contain"
                           />
                         )
                       )}
@@ -1431,7 +1431,7 @@ export default function OneTakeApp() {
                         playsInline
                         muted
                         autoPlay
-                        className="h-48 w-full bg-black object-cover"
+                        className="h-64 w-full bg-black object-contain"
                       />
                       <div className="pointer-events-none absolute inset-3 rounded-lg border border-dashed border-emerald-400/80" />
                       <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/75 px-3 py-1 text-[11px] font-semibold text-white">
