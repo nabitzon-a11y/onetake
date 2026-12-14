@@ -1018,14 +1018,14 @@ export default function OneTakeApp() {
                               setWatchedSecondsByClip((prev) => ({ ...prev, [c.id]: sec }));
                             }
                           }}
-                          className="mx-auto mt-3 block max-h-[460px] w-auto max-w-full rounded-2xl border border-slate-200 bg-slate-100"
+                          className="mx-auto mt-3 block h-auto max-h-[440px] w-auto max-w-full rounded-2xl border border-slate-200 bg-slate-100"
                         />
                       ) : (
                         c.thumbnailUrl && (
                           <img
                             src={c.thumbnailUrl}
                             alt={c.missionTitle}
-                            className="mx-auto mt-3 block max-h-[360px] w-auto max-w-full rounded-2xl border border-slate-200 bg-slate-100"
+                            className="mx-auto mt-3 block h-auto max-h-[360px] w-auto max-w-full rounded-2xl border border-slate-200 bg-slate-100"
                           />
                         )
                       )}
@@ -1544,7 +1544,7 @@ export default function OneTakeApp() {
                         playsInline
                         muted
                         autoPlay
-                        className="h-80 w-full bg-black object-cover"
+                        className="mx-auto block h-auto max-h-[380px] w-auto max-w-full bg-black object-contain"
                       />
                       {/* 상단 오버레이: 상태 + 전환/닫기 */}
                       <div className="absolute left-2.5 right-2.5 top-2.5 flex items-center justify-between gap-2">
