@@ -911,6 +911,9 @@ export interface UiExtras {
   shareContestBtn: string;
   shareClipBtn: string;
   shareCopied: string;
+  clipTitleLabel: string;
+  clipTitlePlaceholder: string;
+  errClipTitle: string;
   contestEmpty: string;
   contestNextTeaser: string;
 }
@@ -988,6 +991,9 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     shareContestBtn: '🔗 친구에게 공유하고 투표받기',
     shareClipBtn: '공유',
     shareCopied: '공유 링크를 복사했습니다!',
+    clipTitleLabel: '영상 동작 제목 (AI 라벨링용)',
+    clipTitlePlaceholder: '예: 한 손으로 펜 돌리기, 유리컵에 물 따르기',
+    errClipTitle: '무슨 동작인지 짧은 제목(2자 이상)을 입력해 주세요.',
     contestEmpty: '아직 대회 출품작이 없습니다. 첫 번째 문워크 주인공이 되어보세요!',
     contestNextTeaser: '🔜 다음 시즌 예고: 제2회 원샷 펜 돌리기 · 저글링 콘테스트',
   },
@@ -1063,6 +1069,9 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     shareContestBtn: '🔗 Invite Friends & Get Votes',
     shareClipBtn: 'Share',
     shareCopied: 'Invite link copied!',
+    clipTitleLabel: 'Action Title (for AI labeling)',
+    clipTitlePlaceholder: 'e.g. One-handed pen spin, Pour water into cup',
+    errClipTitle: 'Please enter a short action title (2+ chars).',
     contestEmpty: 'No contest entries yet. Be the first to drop a Moonwalk!',
     contestNextTeaser: '🔜 Next Season Teaser: 2nd Pen Spinning & Juggling Contest',
   },
@@ -1138,6 +1147,9 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     shareContestBtn: '🔗 Bagikan ke Teman & Cari Vote',
     shareClipBtn: 'Bagikan',
     shareCopied: 'Tautan undangan disalin!',
+    clipTitleLabel: 'Judul Aksi (untuk label AI)',
+    clipTitlePlaceholder: 'Mis. Putar pena satu tangan, Tuang air ke gelas',
+    errClipTitle: 'Masukkan judul aksi singkat (minimal 2 karakter).',
     contestEmpty: 'Belum ada peserta. Jadilah yang pertama!',
     contestNextTeaser: '🔜 Musim Berikutnya: Kontes Putar Pena & Juggling',
   },
@@ -1213,6 +1225,9 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     shareContestBtn: '🔗 Chia sẻ bạn bè để nhận bình chọn',
     shareClipBtn: 'Chia sẻ',
     shareCopied: 'Đã sao chép liên kết!',
+    clipTitleLabel: 'Tiêu đề hành động (nhãn AI)',
+    clipTitlePlaceholder: 'VD: Xoay bút một tay, Rót nước vào cốc',
+    errClipTitle: 'Vui lòng nhập tiêu đề hành động ngắn (tối thiểu 2 ký tự).',
     contestEmpty: 'Chưa có bài dự thi. Hãy là người đầu tiên!',
     contestNextTeaser: '🔜 Mùa tiếp theo: Cuộc thi Xoay bút & Tung hứng',
   },
@@ -1288,6 +1303,9 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     shareContestBtn: '🔗 Invita amigos y consigue votos',
     shareClipBtn: 'Compartir',
     shareCopied: '¡Enlace copiado!',
+    clipTitleLabel: 'Título de la acción (etiqueta IA)',
+    clipTitlePlaceholder: 'Ej. Girar bolígrafo con una mano, Servir agua',
+    errClipTitle: 'Ingresa un título breve de la acción (mín. 2 caracteres).',
     contestEmpty: 'Aún no hay participantes. ¡Sé el primero!',
     contestNextTeaser: '🔜 Próxima temporada: Concurso de Pen Spinning',
   },
@@ -1363,6 +1381,9 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     shareContestBtn: '🔗 分享给好友拉票',
     shareClipBtn: '分享',
     shareCopied: '已复制分享链接！',
+    clipTitleLabel: '动作标题（用于 AI 数据标注）',
+    clipTitlePlaceholder: '例：单手转笔、往玻璃杯倒水',
+    errClipTitle: '请输入简短的动作标题（至少2个字）。',
     contestEmpty: '暂无参赛作品，快来成为第一位挑战者！',
     contestNextTeaser: '🔜 下季预告：第2届一镜到底转笔·杂耍大赛',
   },
@@ -1438,6 +1459,9 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     shareContestBtn: '🔗 友達にシェアして投票を集める',
     shareClipBtn: '共有',
     shareCopied: '招待リンクをコピーしました！',
+    clipTitleLabel: '動作タイトル（AIラベリング用）',
+    clipTitlePlaceholder: '例：片手でペン回し、コップに水を注ぐ',
+    errClipTitle: '動作の短いタイトル（2文字以上）を入力してください。',
     contestEmpty: 'まだ応募作品がありません。最初のチャレンジャーになろう！',
     contestNextTeaser: '🔜 次回予告：第2回 ペン回し・ジャグリング大会',
   },

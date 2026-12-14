@@ -16,6 +16,7 @@ const LOCALE_CODES = SUPPORTED_LOCALES.map((l) => l.code) as [Locale, ...Locale[
 
 const createClipSchema = z.object({
   missionId: z.string().min(2).max(64),
+  customTitle: z.string().trim().min(2).max(100).optional(),
   viewpoint: z.enum(['egocentric_hand', 'static_third_person']),
   durationSec: z.number().min(CLIP_RULES.MIN_DURATION_SEC).max(CLIP_RULES.MAX_DURATION_SEC),
   locale: z.enum(LOCALE_CODES).default('en'),
@@ -91,8 +92,9 @@ export const POST = withErrorHandling(async (req) => {
       );
     }
 
-    const missionTitle =
+    const defaultTitle =
       typeof mission.title === 'string' ? mission.title : mission.title[body.locale] ?? mission.title.en;
+    const missionTitle = body.customTitle || defaultTitle;
 
     const analysis = await analyzeActionClip({
       missionTitle,

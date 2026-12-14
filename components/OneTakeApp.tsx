@@ -133,6 +133,7 @@ export default function OneTakeApp() {
 
   // Capture Modal State
   const [activeMission, setActiveMission] = useState<OneTakeMission | null>(null);
+  const [clipTitle, setClipTitle] = useState('');
   const [viewpoint, setViewpoint] = useState<ViewpointMode>('egocentric_hand');
   const [durationSec, setDurationSec] = useState<number>(8.5);
   const [thumbUrl, setThumbUrl] = useState<string | null>(null);
@@ -428,6 +429,7 @@ export default function OneTakeApp() {
   const openMissionCapture = (mission: OneTakeMission) => {
     stopInAppCamera();
     setActiveMission(mission);
+    setClipTitle(mission.id === 'm-desk-reset' ? '' : pickLocalized(mission.title, locale));
     setViewpoint(mission.viewpoint);
     setFacing(mission.viewpoint === 'egocentric_hand' ? 'user' : 'environment');
     setMuteAudio(mission.id !== CONTEST.ID);
@@ -469,6 +471,11 @@ export default function OneTakeApp() {
 
   const handleSubmitClip = async () => {
     if (!activeMission || !user) return;
+    if (activeMission.id === 'm-desk-reset' && clipTitle.trim().length < 2) {
+      setSubmitError(u.errClipTitle);
+      showToast(u.errClipTitle);
+      return;
+    }
     if (!consentChecked) {
       showToast(t.errConsent);
       return;
@@ -521,6 +528,7 @@ export default function OneTakeApp() {
           method: 'POST',
           body: JSON.stringify({
             missionId: activeMission.id,
+            customTitle: clipTitle.trim().length >= 2 ? clipTitle.trim() : undefined,
             viewpoint,
             durationSec,
             locale,
@@ -1153,7 +1161,16 @@ export default function OneTakeApp() {
                   const requiredWatchSec = Math.max(3, Math.ceil((c.durationSec || 6) / 2));
                   const canSubmitReview = !c.videoUrl || watchedSec >= requiredWatchSec;
                   const matchedMission = missions.find((m) => m.id === c.missionId);
-                  const displayTitle = matchedMission ? pickLocalized(matchedMission.title, locale) : c.missionTitle;
+                  const isCustomLabel =
+                    matchedMission &&
+                    typeof matchedMission.title !== 'string' &&
+                    c.missionTitle !== matchedMission.title.ko &&
+                    c.missionTitle !== matchedMission.title.en;
+                  const displayTitle = isCustomLabel
+                    ? c.missionTitle
+                    : matchedMission
+                      ? pickLocalized(matchedMission.title, locale)
+                      : c.missionTitle;
                   const displayTip =
                     locale !== 'ko' && /[가-힣]/.test(c.coachingTip)
                       ? 'Steady uncut OneTake with clear motion & lighting.'
@@ -2278,6 +2295,21 @@ export default function OneTakeApp() {
                     />
                   )
                 )}
+
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    {u.clipTitleLabel}
+                    {activeMission.id === 'm-desk-reset' && <span className="ml-1 text-rose-600">*</span>}
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={100}
+                    value={clipTitle}
+                    onChange={(e) => setClipTitle(e.target.value)}
+                    placeholder={u.clipTitlePlaceholder}
+                    className="w-full rounded-none border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none"
+                  />
+                </div>
 
                 <label className="flex items-start gap-2 text-xs text-slate-600">
                   <input
