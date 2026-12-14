@@ -34,6 +34,11 @@ export class JsonFileRepository extends MemoryRepository {
     return res;
   }
 
+  override async deleteClip(id: string) {
+    await super.deleteClip(id);
+    this.persist();
+  }
+
   override async savePayment(record: Parameters<MemoryRepository['savePayment']>[0]) {
     const res = await super.savePayment(record);
     this.persist();

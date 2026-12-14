@@ -1,5 +1,5 @@
 import 'server-only';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'fs';
 import { join, normalize } from 'path';
 
 /**
@@ -104,4 +104,29 @@ export function readLocalClipBuffer(storageKey: string): Buffer | null {
   const full = normalize(join(LOCAL_DIR, safe));
   if (!full.startsWith(LOCAL_DIR) || !existsSync(full)) return null;
   return readFileSync(full);
+}
+
+export async function deleteStoredClip(storageKey?: string | null): Promise<void> {
+  if (!storageKey) return;
+  const safe = sanitizeStorageKey(storageKey);
+  if (!safe) return;
+
+  if (!isSupabaseStorageConfigured()) {
+    const full = normalize(join(LOCAL_DIR, safe));
+    if (full.startsWith(LOCAL_DIR) && existsSync(full)) {
+      try {
+        unlinkSync(full);
+      } catch {
+        /* ignore */
+      }
+    }
+    return;
+  }
+
+  const { url, key } = supabaseConfig();
+  await fetch(`${url}/storage/v1/object/${BUCKET}/${safe}`, {
+    method: 'DELETE',
+    headers: { apikey: key, Authorization: `Bearer ${key}` },
+    cache: 'no-store',
+  }).catch(() => {});
 }

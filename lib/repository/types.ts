@@ -11,6 +11,7 @@ export interface OneTakeRepository {
   listClips(): Promise<ActionClip[]>;
   getClip(id: string): Promise<ActionClip | null>;
   saveClip(clip: ActionClip): Promise<ActionClip>;
+  deleteClip(id: string): Promise<void>;
   countUserClipsToday(uid: string, dateIsoPrefix: string): Promise<number>;
 
   getPayment(paymentId: string): Promise<PaymentRecord | null>;

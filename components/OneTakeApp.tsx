@@ -19,8 +19,11 @@ import {
   Sparkles,
   ThumbsDown,
   ThumbsUp,
+  Trash2,
   Upload,
   Video,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { api, getAuthToken, setAuthToken } from '@/lib/apiClient';
@@ -137,6 +140,8 @@ export default function OneTakeApp() {
   const [latestClip, setLatestClip] = useState<ActionClip | null>(null);
   const [camOpen, setCamOpen] = useState(false);
   const [facing, setFacing] = useState<'environment' | 'user'>('environment');
+  const [muteAudio, setMuteAudio] = useState(true);
+  const [deletingClipId, setDeletingClipId] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
   const [recSec, setRecSec] = useState(0);
   const [countdownSec, setCountdownSec] = useState<number | null>(null);
@@ -290,7 +295,10 @@ export default function OneTakeApp() {
     setSubmitStage('idle');
   };
 
-  const startInAppCamera = async (targetFacing: 'environment' | 'user' = facing) => {
+  const startInAppCamera = async (
+    targetFacing: 'environment' | 'user' = facing,
+    targetMute: boolean = muteAudio,
+  ) => {
     if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
       showToast('Camera unavailable in this browser. Pick a recorded video below.');
       return;
@@ -304,7 +312,7 @@ export default function OneTakeApp() {
       try {
         stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: { ideal: targetFacing }, width: { ideal: 1280 }, height: { ideal: 720 } },
-          audio: true,
+          audio: !targetMute,
         });
       } catch {
         stream = await navigator.mediaDevices.getUserMedia({
@@ -314,6 +322,7 @@ export default function OneTakeApp() {
       }
       streamRef.current = stream;
       setFacing(targetFacing);
+      setMuteAudio(targetMute);
       setCamOpen(true);
       setTimeout(() => {
         if (liveVideoRef.current) {
@@ -545,6 +554,20 @@ export default function OneTakeApp() {
       await loadAll();
     } catch (err) {
       showToast((err as Error).message);
+    }
+  };
+
+  const handleDeleteClip = async (clipId: string) => {
+    if (!user) return;
+    setDeletingClipId(clipId);
+    try {
+      await api(`/api/clips/${clipId}`, { method: 'DELETE' });
+      showToast(locale === 'ko' ? '영상을 삭제했습니다.' : 'Clip deleted.');
+      await loadAll();
+    } catch (err) {
+      showToast((err as Error).message);
+    } finally {
+      setDeletingClipId(null);
     }
   };
 
@@ -1135,8 +1158,19 @@ export default function OneTakeApp() {
                         </div>
 
                         {isMine ? (
-                          <div className="rounded-xl bg-slate-50 py-2.5 text-center text-xs font-semibold text-slate-500">
-                            {t.myClipWaiting}
+                          <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500">
+                            <span>{t.myClipWaiting}</span>
+                            {!c.rewardPaid && (
+                              <button
+                                type="button"
+                                disabled={deletingClipId === c.id}
+                                onClick={() => void handleDeleteClip(c.id)}
+                                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                                {locale === 'ko' ? '삭제' : 'Delete'}
+                              </button>
+                            )}
                           </div>
                         ) : alreadyVoted || c.status !== 'pending' ? (
                           <div className="rounded-xl bg-emerald-50 py-2.5 text-center text-xs font-bold text-emerald-700">
@@ -1710,13 +1744,27 @@ export default function OneTakeApp() {
                       </span>
                       <div className="flex shrink-0 items-center gap-1.5">
                         {!recording && countdownSec === null && (
-                          <button
-                            type="button"
-                            onClick={() => void startInAppCamera(facing === 'environment' ? 'user' : 'environment')}
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => void startInAppCamera(facing, !muteAudio)}
+                              className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-bold ${
+                                muteAudio
+                                  ? 'bg-slate-800 text-emerald-300'
+                                  : 'bg-amber-500/20 text-amber-200'
+                              }`}
+                            >
+                              {muteAudio ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                              {locale === 'ko' ? (muteAudio ? '무음' : '소리') : muteAudio ? 'Mute' : 'Mic'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void startInAppCamera(facing === 'environment' ? 'user' : 'environment')}
                             className="shrink-0 whitespace-nowrap rounded-full bg-slate-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-700"
                           >
                             🔄 {facing === 'environment' ? u.switchSelfie : u.switchRear}
                           </button>
+                          </>
                         )}
                         <button
                           type="button"

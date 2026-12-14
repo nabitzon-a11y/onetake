@@ -223,6 +223,12 @@ export class SupabaseRepository implements OneTakeRepository {
     return clip;
   }
 
+  async deleteClip(id: string): Promise<void> {
+    await this.req(`ot_clips?id=eq.${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+  }
+
   async countUserClipsToday(uid: string, dateIsoPrefix: string): Promise<number> {
     const rows = await this.req<Array<{ id: string }>>(
       `ot_clips?uid=eq.${encodeURIComponent(uid)}&created_at=gte.${encodeURIComponent(dateIsoPrefix)}T00:00:00Z&select=id`,

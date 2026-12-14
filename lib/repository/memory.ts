@@ -336,6 +336,10 @@ export class MemoryRepository implements OneTakeRepository {
     return clip;
   }
 
+  async deleteClip(id: string) {
+    delete this.state.clips[id];
+  }
+
   async countUserClipsToday(uid: string, dateIsoPrefix: string) {
     return Object.values(this.state.clips).filter(
       (c) => c.uid === uid && c.createdAt.startsWith(dateIsoPrefix),
