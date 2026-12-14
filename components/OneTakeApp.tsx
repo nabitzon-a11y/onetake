@@ -599,14 +599,10 @@ export default function OneTakeApp() {
   );
 
   const filteredClips = useMemo(() => {
-    const base = feedFilter === 'all' ? clips : clips.filter((c) => c.status === feedFilter);
+    const playable = clips.filter((c) => Boolean(c.videoUrl));
+    const base = feedFilter === 'all' ? playable : playable.filter((c) => c.status === feedFilter);
     if (feedSort === 'popular') {
-      return [...base].sort(
-        (a, b) =>
-          Number(Boolean(b.videoUrl)) - Number(Boolean(a.videoUrl)) ||
-          b.passVotes - a.passVotes ||
-          b.aiQualityScore - a.aiQualityScore,
-      );
+      return [...base].sort((a, b) => b.passVotes - a.passVotes || b.aiQualityScore - a.aiQualityScore);
     }
     const uid = user?.uid ?? '';
     const canVote = (c: ActionClip) => c.status === 'pending' && Boolean(uid) && c.uid !== uid && !c.votedBy[uid];
