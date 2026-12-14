@@ -106,6 +106,8 @@ export default function OneTakeApp() {
   const [missionFilter, setMissionFilter] = useState<'all' | MissionKind>('all');
   const [feedFilter, setFeedFilter] = useState<'all' | 'pending' | 'verified'>('all');
   const [feedSort, setFeedSort] = useState<'popular' | 'latest'>('popular');
+  const [feedVisibleCount, setFeedVisibleCount] = useState(8);
+  const playingVideoRef = useRef<HTMLVideoElement | null>(null);
   const [datasetCategory, setDatasetCategory] = useState<DatasetCategory>('all');
   const [watchedSecondsByClip, setWatchedSecondsByClip] = useState<Record<string, number>>({});
 
@@ -696,6 +698,10 @@ export default function OneTakeApp() {
     [missions, missionFilter],
   );
 
+  useEffect(() => {
+    setFeedVisibleCount(8);
+  }, [feedFilter, feedSort]);
+
   const filteredClips = useMemo(() => {
     const playable = clips.filter((c) => Boolean(c.videoUrl));
     const base = feedFilter === 'all' ? playable : playable.filter((c) => c.status === feedFilter);
@@ -1075,7 +1081,7 @@ export default function OneTakeApp() {
               </div>
             ) : (
               <div className="space-y-4">
-                {filteredClips.map((c) => {
+                {filteredClips.slice(0, feedVisibleCount).map((c) => {
                   const alreadyVoted = Boolean(user && c.votedBy[user.uid]);
                   const isMine = Boolean(user && c.uid === user.uid);
                   const watchedSec = watchedSecondsByClip[c.id] ?? 0;
@@ -1115,9 +1121,15 @@ export default function OneTakeApp() {
                         <video
                           controls
                           playsInline
-                          preload="metadata"
+                          preload="none"
                           poster={c.thumbnailUrl ?? undefined}
                           src={`${c.videoUrl}?token=${encodeURIComponent(getAuthToken() || '')}`}
+                          onPlay={(e) => {
+                            if (playingVideoRef.current && playingVideoRef.current !== e.currentTarget) {
+                              playingVideoRef.current.pause();
+                            }
+                            playingVideoRef.current = e.currentTarget;
+                          }}
                           onTimeUpdate={(e) => {
                             const sec = Math.floor(e.currentTarget.currentTime);
                             if (sec > (watchedSecondsByClip[c.id] ?? 0)) {
@@ -1218,6 +1230,17 @@ export default function OneTakeApp() {
                     </div>
                   );
                 })}
+                {filteredClips.length > feedVisibleCount && (
+                  <button
+                    type="button"
+                    onClick={() => setFeedVisibleCount((n) => n + 8)}
+                    className="w-full rounded-2xl border border-slate-200 bg-white py-3.5 text-xs font-extrabold text-slate-700 shadow-sm hover:bg-slate-50"
+                  >
+                    {locale === 'ko'
+                      ? `영상 더 보기 (${filteredClips.length - feedVisibleCount}개 남음)`
+                      : `Load more (${filteredClips.length - feedVisibleCount} left)`}
+                  </button>
+                )}
               </div>
             )}
           </div>
