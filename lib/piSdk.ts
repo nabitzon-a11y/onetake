@@ -31,6 +31,21 @@ export function shouldUseDemoMode(): boolean {
 
 let sdkPromise: Promise<PiSdk | null> | null = null;
 let initPromise: Promise<void> | null = null;
+let piPaymentsAuthenticated = false;
+
+async function handleIncompletePayment(incomplete: PiPaymentDTO) {
+  const txid = incomplete.transaction?.txid;
+  if (txid && incomplete.identifier) {
+    try {
+      await api('/api/payments/complete', {
+        method: 'POST',
+        body: JSON.stringify({ paymentId: incomplete.identifier, txid }),
+      });
+    } catch {
+      /* ignore incomplete recovery failure */
+    }
+  }
+}
 
 export function loadPiSdk(): Promise<PiSdk | null> {
   if (typeof window === 'undefined') return Promise.resolve(null);
@@ -78,19 +93,8 @@ async function getInitializedPi(): Promise<PiSdk> {
 
 export async function signInWithPi(): Promise<{ token: string; user: OneTakeUser }> {
   const Pi = await getInitializedPi();
-  const auth: PiAuthResult = await Pi.authenticate(['username', 'payments'], async (incomplete: PiPaymentDTO) => {
-    const txid = incomplete.transaction?.txid;
-    if (txid && incomplete.identifier) {
-      try {
-        await api('/api/payments/complete', {
-          method: 'POST',
-          body: JSON.stringify({ paymentId: incomplete.identifier, txid }),
-        });
-      } catch {
-        /* ignore incomplete recovery failure during signin */
-      }
-    }
-  });
+  const auth: PiAuthResult = await Pi.authenticate(['username', 'payments'], handleIncompletePayment);
+  piPaymentsAuthenticated = true;
 
   const res = await api<{ token: string; user: OneTakeUser }>('/api/auth/signin', {
     method: 'POST',
@@ -134,6 +138,10 @@ export async function executeU2APayment(opts: {
   }
 
   const Pi = await getInitializedPi();
+  if (!piPaymentsAuthenticated) {
+    await Pi.authenticate(['username', 'payments'], handleIncompletePayment);
+    piPaymentsAuthenticated = true;
+  }
   return new Promise((resolve, reject) => {
     Pi.createPayment(
       { amount: opts.amount, memo: opts.memo, metadata: opts.metadata as unknown as Record<string, unknown> },

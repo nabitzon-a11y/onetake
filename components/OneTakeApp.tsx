@@ -725,8 +725,8 @@ export default function OneTakeApp() {
               return (
                 <div className="rounded-3xl border border-emerald-200 bg-white p-5 shadow-sm">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-extrabold text-amber-700">
-                      오늘의 챌린지 · +1.0 Pi 적립
+                    <span className="inline-flex shrink-0 items-center rounded-full bg-amber-50 px-3 py-1 text-xs font-extrabold text-amber-700">
+                      오늘의 챌린지 · +{((featured?.rewardAp ?? 100) / 100).toFixed(1)} Pi
                     </span>
                     <button
                       type="button"
@@ -734,9 +734,9 @@ export default function OneTakeApp() {
                         setFeedFilter(pendingCount > 0 ? 'pending' : 'all');
                         setTab('feed');
                       }}
-                      className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-bold text-sky-700"
+                      className="shrink-0 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-bold text-sky-700"
                     >
-                      {t.queueReviewLabel}: {pendingCount} →
+                      영상 검사 {pendingCount}건 →
                     </button>
                   </div>
 
@@ -1110,6 +1110,31 @@ export default function OneTakeApp() {
               데이터 팩 매출의 50%는 해당 영상 촬영·검수 기여자 보상 풀로 적립됩니다.
             </div>
 
+            {/* Category Packs Overview when 'all' is selected */}
+            {datasetCategory === 'all' && (
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    ['kitchen_pour', '주방·따르기'],
+                    ['grasp_move', '집기·옮기기'],
+                    ['zipper_pack', '포장·지퍼'],
+                  ] as const
+                ).map(([cat, label]) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setDatasetCategory(cat)}
+                    className="rounded-2xl border border-sky-200 bg-white p-2.5 text-left shadow-sm transition hover:border-sky-400"
+                  >
+                    <div className="text-[11px] font-bold text-slate-600">{label}</div>
+                    <div className="mt-1 text-xs font-extrabold text-sky-700">
+                      {DATASET_PACK.CATEGORY_PRICE_PI} Pi 팩 →
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+
             {/* Selected Category Pack Card (1 Pi) */}
             {datasetCategory !== 'all' && (
               <div className="rounded-3xl border border-sky-200 bg-white p-5 shadow-sm">
@@ -1394,17 +1419,23 @@ export default function OneTakeApp() {
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5">
-                  <div className="mb-1.5 text-xs font-extrabold text-amber-900">{t.uploadTitle}</div>
-                  <ul className="space-y-1.5 text-xs font-medium leading-relaxed text-slate-700">
-                    <li>1. {t.ruleNoCut}</li>
-                    <li>2. {t.ruleViewpoint}</li>
-                    <li>3. {t.rulePrivacy}</li>
-                  </ul>
-                  <p className="mt-2 border-t border-amber-200/70 pt-2 text-[11px] text-amber-800">
-                    ※ 웰니스·동작 챌린지는 의료적 진단·치료를 대체하지 않는 참고용 기록입니다.
+                {camOpen ? (
+                  <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-900">
+                    필수: 편집·상업음원 금지 · 본인 단독 · 5~15초 원테이크 (비의료 참고용)
                   </p>
-                </div>
+                ) : (
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5">
+                    <div className="mb-1.5 text-xs font-extrabold text-amber-900">{t.uploadTitle}</div>
+                    <ul className="space-y-1.5 text-xs font-medium leading-relaxed text-slate-700">
+                      <li>1. {t.ruleNoCut}</li>
+                      <li>2. {t.ruleViewpoint}</li>
+                      <li>3. {t.rulePrivacy}</li>
+                    </ul>
+                    <p className="mt-2 border-t border-amber-200/70 pt-2 text-[11px] text-amber-800">
+                      ※ 웰니스·동작 챌린지는 의료적 진단·치료를 대체하지 않는 참고용 기록입니다.
+                    </p>
+                  </div>
+                )}
 
                 <div className="flex gap-2">
                   {(['egocentric_hand', 'static_third_person'] as const).map((vp) => (
@@ -1424,52 +1455,59 @@ export default function OneTakeApp() {
                 </div>
 
                 {camOpen && (
-                  <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-slate-900 p-2.5">
-                    <div className="relative overflow-hidden rounded-xl">
+                  <div className="space-y-2.5 rounded-3xl border border-slate-200 bg-[#0F172A] p-2.5 shadow-lg">
+                    <div className="relative overflow-hidden rounded-2xl bg-black">
                       <video
                         ref={liveVideoRef}
                         playsInline
                         muted
                         autoPlay
-                        className="h-64 w-full bg-black object-contain"
+                        className="h-80 w-full bg-black object-cover"
                       />
-                      <div className="pointer-events-none absolute inset-3 rounded-lg border border-dashed border-emerald-400/80" />
-                      <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/75 px-3 py-1 text-[11px] font-semibold text-white">
-                        손과 물건만 화면 안에 맞춰주세요
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 px-1">
-                      <span className="font-mono text-xs font-bold text-emerald-400">
-                        {recording ? `● REC ${recSec}s / 18s` : '준비 완료 · 5~15초'}
-                      </span>
-                      <div className="flex gap-1.5">
-                        {!recording && (
-                          <button
-                            type="button"
-                            onClick={() => void startInAppCamera(facing === 'environment' ? 'user' : 'environment')}
-                            className="rounded-xl border border-slate-600 px-2.5 py-1.5 text-xs font-semibold text-white"
-                          >
-                            {facing === 'environment' ? '셀카 전환' : '후면 전환'}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={stopInAppCamera}
-                          className="rounded-xl border border-slate-600 px-2.5 py-1.5 text-xs font-semibold text-slate-300"
-                        >
-                          취소
-                        </button>
-                        <button
-                          type="button"
-                          onClick={toggleRecording}
-                          className={`rounded-xl px-3.5 py-1.5 text-xs font-extrabold ${
-                            recording ? 'bg-rose-600 text-white' : 'bg-emerald-500 text-white'
+                      {/* 상단 오버레이: 상태 + 전환/닫기 */}
+                      <div className="absolute left-2.5 right-2.5 top-2.5 flex items-center justify-between gap-2">
+                        <span
+                          className={`rounded-full px-3 py-1 font-mono text-xs font-extrabold shadow ${
+                            recording ? 'bg-rose-600 text-white' : 'bg-black/65 text-emerald-300 backdrop-blur-sm'
                           }`}
                         >
-                          {recording ? '정지 (4초+)' : '촬영 시작'}
-                        </button>
+                          {recording ? `● REC ${recSec}s / 18s` : '준비 완료 · 5~15초'}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          {!recording && (
+                            <button
+                              type="button"
+                              onClick={() => void startInAppCamera(facing === 'environment' ? 'user' : 'environment')}
+                              className="rounded-full bg-black/65 px-3 py-1 text-xs font-bold text-white backdrop-blur-sm"
+                            >
+                              {facing === 'environment' ? '셀카 전환' : '후면 전환'}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={stopInAppCamera}
+                            className="rounded-full bg-black/65 px-3 py-1 text-xs font-bold text-slate-200 backdrop-blur-sm"
+                          >
+                            닫기
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="pointer-events-none absolute inset-4 top-12 rounded-xl border border-dashed border-emerald-400/70" />
+                      <div className="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/70 px-3 py-1 text-[11px] font-semibold text-white">
+                        동작과 사물이 프레임 안에 들어오게 맞춰주세요
                       </div>
                     </div>
+
+                    <button
+                      type="button"
+                      onClick={toggleRecording}
+                      className={`w-full rounded-2xl py-3.5 text-sm font-extrabold shadow-sm transition active:scale-[0.99] ${
+                        recording ? 'bg-rose-600 text-white' : 'bg-emerald-500 text-white hover:bg-emerald-600'
+                      }`}
+                    >
+                      {recording ? `■ 촬영 멈추기 (${recSec}초)` : '● 10초 원테이크 촬영 시작'}
+                    </button>
                   </div>
                 )}
 

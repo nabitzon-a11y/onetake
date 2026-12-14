@@ -123,7 +123,7 @@ export interface Translations {
 
 const DICT: Record<Locale, Translations> = {
   ko: {
-    brandTagline: '10초 일상 손동작 스튜디오',
+    brandTagline: '10초 원테이크 챌린지',
     navMissions: '촬영하기',
     navFeed: '영상 검사',
     navSoloHost: '데이터 마켓',
@@ -194,7 +194,7 @@ const DICT: Record<Locale, Translations> = {
     bountyTitle: '필요한 동작 직접 주문하기',
     bountySub: '원하는 손동작을 올려두면 전 세계 파이오니어가 10초 영상으로 찍어드립니다.',
     bountyInputTitle: '어떤 동작을 찍어드릴까요? (예: 유리컵 옮기기)',
-    bountyInputInstr: '촬영 안내 (예: 후면카메라 고정, 손과 컵만 8초 촬영)',
+    bountyInputInstr: '촬영 안내 (예: 후면 고정, 10초 무편집)',
     bountySubmit: 'Pi로 촬영 미션 올리기',
     ledgerTitle: '최근 적립 · 결제 내역',
     emptyClips: '아직 올라온 영상이 없어요. 첫 10초 영상을 찍어보세요!',
