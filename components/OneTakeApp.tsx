@@ -15,6 +15,7 @@ import {
   Loader2,
   Play,
   PlusCircle,
+  Share2,
   ShieldCheck,
   Sparkles,
   ThumbsDown,
@@ -593,6 +594,24 @@ export default function OneTakeApp() {
       showToast((err as Error).message);
     } finally {
       setDeletingClipId(null);
+    }
+  };
+
+  const handleShareLink = async (title: string, text: string) => {
+    const shareUrl = typeof window !== 'undefined' ? window.location.origin : 'https://onetake2065.pinet.com';
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        await navigator.share({ title, text, url: shareUrl });
+        return;
+      }
+    } catch {
+      /* user cancelled or fallback to clipboard */
+    }
+    try {
+      await navigator.clipboard?.writeText(`${text}\n${shareUrl}`);
+      showToast(u.shareCopied);
+    } catch {
+      showToast(shareUrl);
     }
   };
 
@@ -1228,18 +1247,28 @@ export default function OneTakeApp() {
 
                         {isMine ? (
                           <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500">
-                            <span>{t.myClipWaiting}</span>
-                            {!c.rewardPaid && (
+                            <span className="truncate">{t.myClipWaiting}</span>
+                            <div className="flex shrink-0 items-center gap-1.5">
                               <button
                                 type="button"
-                                disabled={deletingClipId === c.id}
-                                onClick={() => void handleDeleteClip(c.id)}
-                                className="inline-flex shrink-0 items-center gap-1 rounded-none border border-rose-200 bg-white px-2.5 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                                onClick={() => void handleShareLink('OneTake', `${displayTitle} · @${c.username}`)}
+                                className="inline-flex items-center gap-1 rounded-none border border-emerald-200 bg-white px-2.5 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
                               >
-                                <Trash2 className="h-3 w-3" />
-                                {locale === 'ko' ? '삭제' : 'Delete'}
+                                <Share2 className="h-3 w-3" />
+                                {u.shareClipBtn}
                               </button>
-                            )}
+                              {!c.rewardPaid && (
+                                <button
+                                  type="button"
+                                  disabled={deletingClipId === c.id}
+                                  onClick={() => void handleDeleteClip(c.id)}
+                                  className="inline-flex items-center gap-1 rounded-none border border-rose-200 bg-white px-2.5 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                  {locale === 'ko' ? '삭제' : 'Delete'}
+                                </button>
+                              )}
+                            </div>
                           </div>
                         ) : alreadyVoted || c.status !== 'pending' ? (
                           <div className="rounded-xl bg-emerald-50 py-2.5 text-center text-xs font-bold text-emerald-700">
@@ -1364,6 +1393,14 @@ export default function OneTakeApp() {
                     {u.contestShootBtn}
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={() => void handleShareLink(u.contestTitle, `${u.contestTitle} — ${u.contestSub}`)}
+                  className="relative mt-2 flex w-full items-center justify-center gap-1.5 rounded-none border border-white/25 bg-white/10 py-2.5 text-xs font-bold text-white hover:bg-white/15"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  {u.shareContestBtn}
+                </button>
               </div>
 
               {contestClips.length === 0 ? (
@@ -1679,7 +1716,7 @@ export default function OneTakeApp() {
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-xs font-bold text-[#0F172A]">{c.title}</p>
                             <p className="text-[11px] text-slate-500">
-                              {c.durationSec}s · {c.qualityScore}점
+                              {c.durationSec}s · {c.qualityScore}{u.scoreUnit}
                             </p>
                           </div>
                           {c.unlocked ? (
@@ -1829,7 +1866,7 @@ export default function OneTakeApp() {
                   <p className="mt-2.5 border-t border-slate-100 pt-2 text-[11px] leading-relaxed text-slate-500">
                     {u.settlementPolicy}{' '}
                     <Link href="/rewards" className="font-bold text-emerald-700 underline underline-offset-2">
-                      예시 보기 →
+                      {u.seeExampleLink}
                     </Link>
                   </p>
                 </div>

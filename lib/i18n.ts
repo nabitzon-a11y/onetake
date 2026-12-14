@@ -907,6 +907,10 @@ export interface UiExtras {
   contestJoinBtn: string;
   contestShootBtn: string;
   contestPoolLabel: (poolPi: string, entries: number) => string;
+  seeExampleLink: string;
+  shareContestBtn: string;
+  shareClipBtn: string;
+  shareCopied: string;
   contestEmpty: string;
   contestNextTeaser: string;
 }
@@ -980,6 +984,10 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     contestJoinBtn: '🏆 1 Pi 결제하고 대회 출품하기',
     contestShootBtn: '🎬 문워크 촬영하고 참가하기 →',
     contestPoolLabel: (poolPi, entries) => `현재 상금 풀 ${poolPi} π (${entries}명 참가)`,
+    seeExampleLink: '예시 보기 →',
+    shareContestBtn: '🔗 친구에게 공유하고 투표받기',
+    shareClipBtn: '공유',
+    shareCopied: '공유 링크를 복사했습니다!',
     contestEmpty: '아직 대회 출품작이 없습니다. 첫 번째 문워크 주인공이 되어보세요!',
     contestNextTeaser: '🔜 다음 시즌 예고: 제2회 원샷 펜 돌리기 · 저글링 콘테스트',
   },
@@ -1051,6 +1059,10 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     contestJoinBtn: '🏆 Pay 1 Pi & Submit Entry',
     contestShootBtn: '🎬 Record Moonwalk & Enter →',
     contestPoolLabel: (poolPi, entries) => `Live Prize Pool ${poolPi} π (${entries} entries)`,
+    seeExampleLink: 'See examples →',
+    shareContestBtn: '🔗 Invite Friends & Get Votes',
+    shareClipBtn: 'Share',
+    shareCopied: 'Invite link copied!',
     contestEmpty: 'No contest entries yet. Be the first to drop a Moonwalk!',
     contestNextTeaser: '🔜 Next Season Teaser: 2nd Pen Spinning & Juggling Contest',
   },
@@ -1122,6 +1134,10 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     contestJoinBtn: '🏆 Ikut Kontes (1 Pi) →',
     contestShootBtn: '🎬 Rekam & Kirim Moonwalk →',
     contestPoolLabel: (poolPi, entries) => `Pool Hadiah ${poolPi} π (${entries} peserta)`,
+    seeExampleLink: 'Lihat contoh →',
+    shareContestBtn: '🔗 Bagikan ke Teman & Cari Vote',
+    shareClipBtn: 'Bagikan',
+    shareCopied: 'Tautan undangan disalin!',
     contestEmpty: 'Belum ada peserta. Jadilah yang pertama!',
     contestNextTeaser: '🔜 Musim Berikutnya: Kontes Putar Pena & Juggling',
   },
@@ -1193,6 +1209,10 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     contestJoinBtn: '🏆 Tham gia ngay (1 Pi) →',
     contestShootBtn: '🎬 Quay & Nộp bài Moonwalk →',
     contestPoolLabel: (poolPi, entries) => `Quỹ thưởng ${poolPi} π (${entries} bài)`,
+    seeExampleLink: 'Xem ví dụ →',
+    shareContestBtn: '🔗 Chia sẻ bạn bè để nhận bình chọn',
+    shareClipBtn: 'Chia sẻ',
+    shareCopied: 'Đã sao chép liên kết!',
     contestEmpty: 'Chưa có bài dự thi. Hãy là người đầu tiên!',
     contestNextTeaser: '🔜 Mùa tiếp theo: Cuộc thi Xoay bút & Tung hứng',
   },
@@ -1264,6 +1284,10 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     contestJoinBtn: '🏆 Participar (1 Pi) →',
     contestShootBtn: '🎬 Grabar y Enviar Moonwalk →',
     contestPoolLabel: (poolPi, entries) => `Pozo Actual ${poolPi} π (${entries} entradas)`,
+    seeExampleLink: 'Ver ejemplos →',
+    shareContestBtn: '🔗 Invita amigos y consigue votos',
+    shareClipBtn: 'Compartir',
+    shareCopied: '¡Enlace copiado!',
     contestEmpty: 'Aún no hay participantes. ¡Sé el primero!',
     contestNextTeaser: '🔜 Próxima temporada: Concurso de Pen Spinning',
   },
@@ -1335,6 +1359,10 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     contestJoinBtn: '🏆 支付 1 Pi 参加大赛 →',
     contestShootBtn: '🎬 拍摄并提交太空步 →',
     contestPoolLabel: (poolPi, entries) => `当前奖池 ${poolPi} π（${entries}人参赛）`,
+    seeExampleLink: '查看示例 →',
+    shareContestBtn: '🔗 分享给好友拉票',
+    shareClipBtn: '分享',
+    shareCopied: '已复制分享链接！',
     contestEmpty: '暂无参赛作品，快来成为第一位挑战者！',
     contestNextTeaser: '🔜 下季预告：第2届一镜到底转笔·杂耍大赛',
   },
@@ -1406,6 +1434,10 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     contestJoinBtn: '🏆 1 Pi で大会に参加 →',
     contestShootBtn: '🎬 ムーンウォーク撮影・提出 →',
     contestPoolLabel: (poolPi, entries) => `現在の賞金プール ${poolPi} π (${entries}名参加)`,
+    seeExampleLink: '例を見る →',
+    shareContestBtn: '🔗 友達にシェアして投票を集める',
+    shareClipBtn: '共有',
+    shareCopied: '招待リンクをコピーしました！',
     contestEmpty: 'まだ応募作品がありません。最初のチャレンジャーになろう！',
     contestNextTeaser: '🔜 次回予告：第2回 ペン回し・ジャグリング大会',
   },

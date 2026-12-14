@@ -50,10 +50,7 @@ export class SupabaseRepository implements OneTakeRepository {
     }
   }
 
-  async getUser(uid: string): Promise<OneTakeUser | null> {
-    const rows = await this.req<Array<Record<string, unknown>>>(`ot_users?uid=eq.${encodeURIComponent(uid)}&limit=1`);
-    const r = rows[0];
-    if (!r) return null;
+  private mapUser(r: Record<string, unknown>): OneTakeUser {
     return {
       uid: String(r.uid),
       username: String(r.username),
@@ -68,6 +65,17 @@ export class SupabaseRepository implements OneTakeRepository {
       createdAt: String(r.created_at),
       updatedAt: String(r.updated_at),
     };
+  }
+
+  async listUsers(): Promise<OneTakeUser[]> {
+    const rows = await this.req<Array<Record<string, unknown>>>('ot_users?select=*');
+    return rows.map((r) => this.mapUser(r));
+  }
+
+  async getUser(uid: string): Promise<OneTakeUser | null> {
+    const rows = await this.req<Array<Record<string, unknown>>>(`ot_users?uid=eq.${encodeURIComponent(uid)}&limit=1`);
+    const r = rows[0];
+    return r ? this.mapUser(r) : null;
   }
 
   async saveUser(user: OneTakeUser): Promise<OneTakeUser> {

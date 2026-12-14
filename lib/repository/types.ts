@@ -1,6 +1,7 @@
 import type { ActionClip, LedgerEntry, OneTakeMission, OneTakeUser, PaymentRecord } from '@/types';
 
 export interface OneTakeRepository {
+  listUsers(): Promise<OneTakeUser[]>;
   getUser(uid: string): Promise<OneTakeUser | null>;
   saveUser(user: OneTakeUser): Promise<OneTakeUser>;
 

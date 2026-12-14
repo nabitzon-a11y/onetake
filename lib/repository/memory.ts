@@ -333,6 +333,10 @@ export function createSeedState(): StoreState {
 export class MemoryRepository implements OneTakeRepository {
   constructor(protected state: StoreState = createSeedState()) {}
 
+  async listUsers() {
+    return Object.values(this.state.users);
+  }
+
   async getUser(uid: string) {
     return this.state.users[uid] ?? null;
   }
