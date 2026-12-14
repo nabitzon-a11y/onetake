@@ -111,6 +111,7 @@ export default function OneTakeApp() {
   const [feedVisibleCount, setFeedVisibleCount] = useState(8);
   const playingVideoRef = useRef<HTMLVideoElement | null>(null);
   const [datasetCategory, setDatasetCategory] = useState<DatasetCategory>('all');
+  const [marketSubTab, setMarketSubTab] = useState<'packs' | 'single' | 'api'>('packs');
   const [watchedSecondsByClip, setWatchedSecondsByClip] = useState<Record<string, number>>({});
 
   const [user, setUser] = useState<OneTakeUser | null>(null);
@@ -1490,207 +1491,264 @@ export default function OneTakeApp() {
               <p className="mt-1 text-sm leading-relaxed text-slate-600">{t.solohostSub}</p>
             </div>
 
-            {/* Category Selector Pills */}
-            <div className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
+            {/* 3-Tab Sub-Menu: 팩 구매 · 단건 구매 · API·개발자 */}
+            <div className="grid grid-cols-3 gap-1 border border-slate-200 bg-white p-1 shadow-sm">
               {(
                 [
-                  ['all', u.catAll],
-                  ['kitchen_pour', u.catKitchen],
-                  ['grasp_move', u.catGrasp],
-                  ['zipper_pack', u.catZipper],
+                  ['packs', locale === 'ko' ? '📦 팩 구매' : '📦 Packs'],
+                  ['single', locale === 'ko' ? '🎬 단건 구매' : '🎬 Single'],
+                  ['api', locale === 'ko' ? '⚙️ API·샘플' : '⚙️ API'],
                 ] as const
-              ).map(([cat, label]) => (
+              ).map(([id, label]) => (
                 <button
-                  key={cat}
+                  key={id}
                   type="button"
-                  onClick={() => setDatasetCategory(cat)}
-                  className={`shrink-0 rounded-none px-4 py-2 text-xs font-bold transition ${
-                    datasetCategory === cat
-                      ? 'bg-sky-600 text-white shadow-sm'
-                      : 'border border-slate-200 bg-white text-slate-600 hover:border-sky-300'
+                  onClick={() => setMarketSubTab(id)}
+                  className={`rounded-none py-2 text-xs font-extrabold transition ${
+                    marketSubTab === id
+                      ? 'bg-emerald-600 btn-reflect-green text-white shadow-sm'
+                      : 'text-slate-600 hover:bg-slate-100'
                   }`}
                 >
-                  {label} ({soloHostData?.categoryCounts?.[cat] ?? 0})
+                  {label}
                 </button>
               ))}
             </div>
 
-            {/* Envato-style Contributor Pool Banner */}
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs font-semibold text-emerald-800">
-              {u.poolBanner}
-            </div>
-
-            {/* Category Packs Overview when 'all' is selected */}
-            {datasetCategory === 'all' && (
-              <div className="grid grid-cols-3 gap-2">
-                {(
-                  [
-                    ['kitchen_pour', u.catKitchen],
-                    ['grasp_move', u.catGrasp],
-                    ['zipper_pack', u.catZipper],
-                  ] as const
-                ).map(([cat, label]) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setDatasetCategory(cat)}
-                    className="rounded-none border border-sky-200 bg-white p-2.5 text-left shadow-sm transition hover:border-sky-400"
-                  >
-                    <div className="text-[11px] font-bold text-slate-600">{label}</div>
-                    <div className="mt-1 text-xs font-extrabold text-sky-700">
-                      {u.packSuffix(DATASET_PACK.CATEGORY_PRICE_PI)}
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {/* Selected Category Pack Card (1 Pi) */}
-            {datasetCategory !== 'all' && (
-              <div className="rounded-3xl border border-sky-200 bg-white p-5 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-bold text-sky-700">
-                    {u.catPackBadge(soloHostData?.verifiedCount ?? 0)}
-                  </span>
-                  <span className="text-sm font-extrabold text-[#0F172A]">{DATASET_PACK.CATEGORY_PRICE_PI} Pi</span>
+            {marketSubTab === 'packs' && (
+              <div className="space-y-4">
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs font-semibold text-emerald-800">
+                  {u.poolBanner}
                 </div>
-                <h3 className="mt-3 text-lg font-extrabold text-[#0F172A]">
-                  {u.catPackTitle(datasetCategory)}
-                </h3>
-                <p className="mt-1 text-xs text-slate-500">{u.catPackSub}</p>
 
-                {soloHostData?.unlocked ? (
-                  <button
-                    type="button"
-                    onClick={() => void handleDownloadJsonl(datasetCategory)}
-                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-none bg-sky-600 py-3.5 text-sm font-extrabold text-white shadow-sm hover:bg-sky-700"
-                  >
-                    <Download className="h-4 w-4" />
-                    {u.downloadCatPack}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={busyPay}
-                    onClick={() => void handleBuyDatasetPack(datasetCategory, DATASET_PACK.CATEGORY_PRICE_PI)}
-                    className="mt-4 w-full rounded-none bg-sky-600 py-3.5 text-sm font-extrabold text-white shadow-sm hover:bg-sky-700 disabled:opacity-50"
-                  >
-                    {u.buyCatPack(DATASET_PACK.CATEGORY_PRICE_PI)}
-                  </button>
-                )}
-              </div>
-            )}
+                {/* Category Selector for 4 Pi Pack */}
+                <div className="rounded-3xl border border-sky-200 bg-white p-5 shadow-sm">
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(
+                      [
+                        ['kitchen_pour', u.catKitchen],
+                        ['grasp_move', u.catGrasp],
+                        ['zipper_pack', u.catZipper],
+                      ] as const
+                    ).map(([cat, label]) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setDatasetCategory(cat)}
+                        className={`rounded-none px-2 py-2 text-[11px] font-bold transition ${
+                          datasetCategory === cat
+                            ? 'bg-sky-600 text-white shadow-sm'
+                            : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-sky-300'
+                        }`}
+                      >
+                        {label} ({soloHostData?.categoryCounts?.[cat] ?? 0})
+                      </button>
+                    ))}
+                  </div>
 
-            {/* All-in-One Full Pack Card (5 Pi) */}
-            <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="flex items-center justify-between">
-                <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700">
-                  {u.allPackBadge(soloHostData?.categoryCounts?.all ?? soloHostData?.verifiedCount ?? 0)}
-                </span>
-                <span className="text-sm font-extrabold text-[#0F172A]">{DATASET_PACK.PRICE_PI} Pi</span>
-              </div>
-              <h3 className="mt-3 text-lg font-extrabold text-[#0F172A]">{u.allPackTitle}</h3>
-              <p className="mt-1 text-xs text-slate-500">{u.allPackSub}</p>
-
-              <div className="mt-4 flex gap-2">
-                <button
-                  onClick={() => {
-                    void navigator.clipboard?.writeText(soloHostApiUrl);
-                    setCopiedApi(true);
-                    setTimeout(() => setCopiedApi(false), 1800);
-                  }}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-none border border-slate-200 bg-slate-50 py-3 text-xs font-bold text-[#0F172A]"
-                >
-                  <ClipboardCopy className="h-3.5 w-3.5 text-sky-600" />
-                  {copiedApi ? t.solohostCopied : t.solohostCopyApi}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleDownloadJsonl(datasetCategory)}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-none border border-emerald-200 bg-emerald-50 py-3 text-xs font-bold text-emerald-700"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  {soloHostData?.unlocked ? u.downloadAllJsonl : u.downloadSample2}
-                </button>
-              </div>
-
-              {soloHostData?.unlocked ? (
-                <div className="mt-3 flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-700">
-                  <ShieldCheck className="h-4 w-4 shrink-0" />
-                  <span>{t.datasetUnlocked}</span>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => void handleBuyDatasetPack('om1_verified_all', DATASET_PACK.PRICE_PI)}
-                  disabled={busyPay}
-                  className="mt-3 w-full rounded-none bg-emerald-600 btn-reflect-green py-3.5 text-sm font-extrabold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
-                >
-                  {t.buyDatasetPack}
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setTab('pass')}
-                className="mt-2.5 w-full rounded-none border border-slate-200 bg-slate-50 py-2.5 text-xs font-bold text-sky-700 hover:bg-sky-50"
-              >
-                {t.requestCustomData}
-              </button>
-            </div>
-
-            {/* Individual Clip Purchase (0.3 Pi per clip) */}
-            {(soloHostData?.clipCatalog?.length ?? 0) > 0 && (
-              <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-extrabold text-[#0F172A]">{u.singleClipTitle}</h3>
-                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-extrabold text-emerald-700">
-                    {DATASET_PACK.SINGLE_CLIP_PRICE_PI} π / 1
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-slate-500">{u.singleClipSub(DATASET_PACK.SINGLE_CLIP_PRICE_PI)}</p>
-                <div className="mt-3 space-y-2">
-                  {soloHostData?.clipCatalog?.slice(0, 6).map((c) => (
-                    <div
-                      key={c.id}
-                      className="flex items-center justify-between gap-2 rounded-2xl border border-slate-100 bg-slate-50 px-3 py-2.5"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-bold text-[#0F172A]">{c.title}</p>
-                        <p className="text-[11px] text-slate-500">
-                          {c.durationSec}s · {c.qualityScore}점
-                        </p>
+                  {datasetCategory !== 'all' ? (
+                    <div className="mt-4">
+                      <div className="flex items-center justify-between">
+                        <span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-bold text-sky-700">
+                          {u.catPackBadge(soloHostData?.verifiedCount ?? 0)}
+                        </span>
+                        <span className="text-sm font-extrabold text-[#0F172A]">
+                          {DATASET_PACK.CATEGORY_PRICE_PI} Pi
+                        </span>
                       </div>
-                      {c.unlocked ? (
+                      <h3 className="mt-3 text-lg font-extrabold text-[#0F172A]">
+                        {u.catPackTitle(datasetCategory)}
+                      </h3>
+                      <p className="mt-1 text-xs text-slate-500">{u.catPackSub}</p>
+
+                      {soloHostData?.unlocked ? (
                         <button
                           type="button"
-                          onClick={() => void handleDownloadJsonl(datasetCategory, c.id)}
-                          className="shrink-0 rounded-none bg-emerald-600 btn-reflect-green px-3 py-1.5 text-xs font-extrabold text-white hover:bg-emerald-700"
+                          onClick={() => void handleDownloadJsonl(datasetCategory)}
+                          className="mt-4 flex w-full items-center justify-center gap-2 rounded-none bg-sky-600 py-3.5 text-sm font-extrabold text-white shadow-sm hover:bg-sky-700"
                         >
-                          {u.downloadSingleClip}
+                          <Download className="h-4 w-4" />
+                          {u.downloadCatPack}
                         </button>
                       ) : (
                         <button
                           type="button"
                           disabled={busyPay}
-                          onClick={() => void handleBuySingleClip(c.id)}
-                          className="shrink-0 rounded-none border border-sky-300 bg-white px-3 py-1.5 text-xs font-extrabold text-sky-700 hover:bg-sky-50 disabled:opacity-50"
+                          onClick={() => void handleBuyDatasetPack(datasetCategory, DATASET_PACK.CATEGORY_PRICE_PI)}
+                          className="mt-4 w-full rounded-none bg-sky-600 py-3.5 text-sm font-extrabold text-white shadow-sm hover:bg-sky-700 disabled:opacity-50"
                         >
-                          {u.buySingleClip(DATASET_PACK.SINGLE_CLIP_PRICE_PI)}
+                          {u.buyCatPack(DATASET_PACK.CATEGORY_PRICE_PI)}
                         </button>
                       )}
                     </div>
-                  ))}
+                  ) : (
+                    <p className="mt-3 text-center text-xs font-semibold text-slate-500">
+                      {locale === 'ko'
+                        ? '위에서 원하는 카테고리를 선택하면 4 Pi 팩을 바로 구매할 수 있습니다.'
+                        : 'Select a category above to unlock a 4 Pi pack.'}
+                    </p>
+                  )}
+                </div>
+
+                {/* All-in-One Full Pack Card (10 Pi) */}
+                <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700">
+                      {u.allPackBadge(soloHostData?.categoryCounts?.all ?? soloHostData?.verifiedCount ?? 0)}
+                    </span>
+                    <span className="text-sm font-extrabold text-[#0F172A]">{DATASET_PACK.PRICE_PI} Pi</span>
+                  </div>
+                  <h3 className="mt-3 text-lg font-extrabold text-[#0F172A]">{u.allPackTitle}</h3>
+                  <p className="mt-1 text-xs text-slate-500">{u.allPackSub}</p>
+
+                  {soloHostData?.unlocked ? (
+                    <div className="mt-3 space-y-2">
+                      <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-700">
+                        <ShieldCheck className="h-4 w-4 shrink-0" />
+                        <span>{t.datasetUnlocked}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void handleDownloadJsonl('all')}
+                        className="flex w-full items-center justify-center gap-1.5 rounded-none bg-emerald-600 btn-reflect-green py-3.5 text-sm font-extrabold text-white"
+                      >
+                        <Download className="h-4 w-4" />
+                        {u.downloadAllJsonl}
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => void handleBuyDatasetPack('om1_verified_all', DATASET_PACK.PRICE_PI)}
+                      disabled={busyPay}
+                      className="mt-4 w-full rounded-none bg-emerald-600 btn-reflect-green py-3.5 text-sm font-extrabold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+                    >
+                      {t.buyDatasetPack}
+                    </button>
+                  )}
                 </div>
               </div>
             )}
 
-            <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
-              <div className="mb-2 text-xs font-bold text-slate-600">{t.solohostPreviewTitle} (JSONL)</div>
-              <pre className="max-h-60 overflow-auto rounded-2xl bg-slate-900 p-3 font-mono text-[11px] leading-relaxed text-emerald-300">
-                {JSON.stringify(soloHostData?.records?.slice(0, 2) ?? [], null, 2)}
-              </pre>
-            </div>
+            {marketSubTab === 'single' && (
+              <div className="space-y-4">
+                <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                  {(
+                    [
+                      ['all', u.catAll],
+                      ['kitchen_pour', u.catKitchen],
+                      ['grasp_move', u.catGrasp],
+                      ['zipper_pack', u.catZipper],
+                    ] as const
+                  ).map(([cat, label]) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setDatasetCategory(cat)}
+                      className={`shrink-0 rounded-none px-3.5 py-2 text-xs font-bold transition ${
+                        datasetCategory === cat
+                          ? 'bg-sky-600 text-white shadow-sm'
+                          : 'border border-slate-200 bg-white text-slate-600 hover:border-sky-300'
+                      }`}
+                    >
+                      {label} ({soloHostData?.categoryCounts?.[cat] ?? 0})
+                    </button>
+                  ))}
+                </div>
+
+                <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-extrabold text-[#0F172A]">{u.singleClipTitle}</h3>
+                    <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-extrabold text-emerald-700">
+                      {DATASET_PACK.SINGLE_CLIP_PRICE_PI} π / 1
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500">{u.singleClipSub(DATASET_PACK.SINGLE_CLIP_PRICE_PI)}</p>
+                  {(soloHostData?.clipCatalog?.length ?? 0) === 0 ? (
+                    <p className="mt-4 rounded-xl bg-slate-50 py-6 text-center text-xs font-medium text-slate-500">
+                      {t.emptyClips}
+                    </p>
+                  ) : (
+                    <div className="mt-3 space-y-2">
+                      {soloHostData?.clipCatalog?.slice(0, 10).map((c) => (
+                        <div
+                          key={c.id}
+                          className="flex items-center justify-between gap-2 rounded-2xl border border-slate-100 bg-slate-50 px-3 py-2.5"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-bold text-[#0F172A]">{c.title}</p>
+                            <p className="text-[11px] text-slate-500">
+                              {c.durationSec}s · {c.qualityScore}점
+                            </p>
+                          </div>
+                          {c.unlocked ? (
+                            <button
+                              type="button"
+                              onClick={() => void handleDownloadJsonl(datasetCategory, c.id)}
+                              className="shrink-0 rounded-none bg-emerald-600 btn-reflect-green px-3 py-1.5 text-xs font-extrabold text-white hover:bg-emerald-700"
+                            >
+                              {u.downloadSingleClip}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={busyPay}
+                              onClick={() => void handleBuySingleClip(c.id)}
+                              className="shrink-0 rounded-none border border-sky-300 bg-white px-3 py-1.5 text-xs font-extrabold text-sky-700 hover:bg-sky-50 disabled:opacity-50"
+                            >
+                              {u.buySingleClip(DATASET_PACK.SINGLE_CLIP_PRICE_PI)}
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {marketSubTab === 'api' && (
+              <div className="space-y-4">
+                <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <h3 className="text-sm font-extrabold text-[#0F172A]">OpenMind OM1 / Pi SoloHost</h3>
+                  <div className="mt-3 flex gap-2">
+                    <button
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(soloHostApiUrl);
+                        setCopiedApi(true);
+                        setTimeout(() => setCopiedApi(false), 1800);
+                      }}
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-none border border-slate-200 bg-slate-50 py-3 text-xs font-bold text-[#0F172A]"
+                    >
+                      <ClipboardCopy className="h-3.5 w-3.5 text-sky-600" />
+                      {copiedApi ? t.solohostCopied : t.solohostCopyApi}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDownloadJsonl(datasetCategory)}
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-none border border-emerald-200 bg-emerald-50 py-3 text-xs font-bold text-emerald-700"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      {soloHostData?.unlocked ? u.downloadAllJsonl : u.downloadSample2}
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setTab('pass')}
+                    className="mt-2.5 w-full rounded-none border border-slate-200 bg-slate-50 py-2.5 text-xs font-bold text-sky-700 hover:bg-sky-50"
+                  >
+                    {t.requestCustomData}
+                  </button>
+                </div>
+
+                <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <div className="mb-2 text-xs font-bold text-slate-600">{t.solohostPreviewTitle} (JSONL)</div>
+                  <pre className="max-h-60 overflow-auto rounded-2xl bg-slate-900 p-3 font-mono text-[11px] leading-relaxed text-emerald-300">
+                    {JSON.stringify(soloHostData?.records?.slice(0, 2) ?? [], null, 2)}
+                  </pre>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
