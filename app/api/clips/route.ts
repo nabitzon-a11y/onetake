@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto';
 import { z } from 'zod';
 import { analyzeActionClip } from '@/lib/analyzer';
 import { requireUser } from '@/lib/auth';
-import { CLIP_RULES, PASS } from '@/lib/constants';
+import { CLIP_RULES, CONTEST, PASS } from '@/lib/constants';
 import { HttpError, ok, parseBody, withErrorHandling } from '@/lib/http';
 import { SUPPORTED_LOCALES } from '@/lib/i18n';
 import { withLock } from '@/lib/lock';
@@ -67,6 +67,14 @@ export const POST = withErrorHandling(async (req) => {
   const repo = getRepository();
   const mission = await repo.getMission(body.missionId);
   if (!mission) throw new HttpError(404, 'Mission not found.', 'MISSION_NOT_FOUND');
+
+  if (mission.id === CONTEST.ID) {
+    const ledger = await repo.listLedger(user.uid, 100);
+    const hasEntry = ledger.some((entry) => entry.memo.startsWith(`contest:${CONTEST.ID}:`));
+    if (!hasEntry) {
+      throw new HttpError(402, `Contest entry fee (${CONTEST.ENTRY_FEE_PI} Pi) required first.`, 'CONTEST_ENTRY_REQUIRED');
+    }
+  }
 
   return withLock(`upload:${user.uid}`, async () => {
     const today = new Date().toISOString().slice(0, 10);

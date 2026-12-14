@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { api, getAuthToken, setAuthToken } from '@/lib/apiClient';
 import {
+  CONTEST,
   DATASET_PACK,
   DEMO_MODE_ALLOWED,
   MISSION_BOUNTY,
@@ -612,6 +613,27 @@ export default function OneTakeApp() {
       });
       showToast(t.datasetUnlocked);
       await loadAll();
+    } catch (err) {
+      showToast((err as Error).message);
+    } finally {
+      setBusyPay(false);
+    }
+  };
+
+  const handleEnterContest = async (contestMission: OneTakeMission) => {
+    if (!user) return;
+    setBusyPay(true);
+    try {
+      await executeU2APayment({
+        amount: CONTEST.ENTRY_FEE_PI,
+        memo: `OneTake Contest (${contestMission.id})`,
+        metadata: { kind: 'contest_entry', contestId: contestMission.id, entryFeePi: CONTEST.ENTRY_FEE_PI },
+        paymentsMode,
+        authMode: user.mode,
+      });
+      showToast(locale === 'ko' ? '대회 참가권 결제 완료! 지금 촬영하세요.' : 'Contest entry unlocked!');
+      await loadAll();
+      openMissionCapture(contestMission);
     } catch (err) {
       showToast((err as Error).message);
     } finally {
@@ -1250,15 +1272,18 @@ export default function OneTakeApp() {
 
         {/* TAB: SPECIAL CONTEST ARENA */}
         {tab === 'contest' && (() => {
-          const contestMission = missions.find((m) => m.id === 'm-contest-moonwalk');
+          const contestMission = missions.find((m) => m.id === CONTEST.ID);
+          const contestEntered = ledger.some((e) => e.memo.startsWith(`contest:${CONTEST.ID}:`));
           const contestClips = clips
-            .filter((c) => c.missionId === 'm-contest-moonwalk' && Boolean(c.videoUrl))
+            .filter((c) => c.missionId === CONTEST.ID && Boolean(c.videoUrl))
             .sort(
               (a, b) =>
                 b.passVotes - a.passVotes ||
                 b.aiQualityScore - a.aiQualityScore ||
                 b.createdAt.localeCompare(a.createdAt),
             );
+          const entryCount = Math.max(contestMission?.completedCount ?? 0, contestClips.length);
+          const contestPoolPi = (entryCount * CONTEST.ENTRY_FEE_PI * CONTEST.POOL_RATIO).toFixed(1);
           const rankMedals = ['🥇 1', '🥈 2', '🥉 3'];
           return (
             <div className="animate-rise space-y-4">
@@ -1295,21 +1320,31 @@ export default function OneTakeApp() {
                   </div>
                 </div>
 
-                <div className="relative mt-4 grid grid-cols-4 gap-1.5 rounded-2xl border border-white/10 bg-white/5 p-2 text-center text-[11px] font-extrabold">
+                <div className="relative mt-3 flex items-center justify-between rounded-xl border border-amber-300/25 bg-amber-400/10 px-3 py-2 text-xs font-extrabold text-amber-200">
+                  <span>{u.contestPoolLabel(contestPoolPi, entryCount)}</span>
+                  <span className="text-emerald-300">+100 TK</span>
+                </div>
+
+                <div className="relative mt-2.5 grid grid-cols-4 gap-1.5 rounded-2xl border border-white/10 bg-white/5 p-2 text-center text-[11px] font-extrabold">
                   <div className="rounded-xl bg-emerald-500/20 py-1.5 text-emerald-200">+100 TK</div>
-                  <div className="rounded-xl bg-amber-400/20 py-1.5 text-amber-200">🥇 +500</div>
-                  <div className="rounded-xl bg-slate-400/20 py-1.5 text-slate-200">🥈 +300</div>
-                  <div className="rounded-xl bg-orange-400/20 py-1.5 text-orange-200">🥉 +150</div>
+                  <div className="rounded-xl bg-amber-400/20 py-1.5 text-amber-200">🥇 50% π</div>
+                  <div className="rounded-xl bg-slate-400/20 py-1.5 text-slate-200">🥈 30% π</div>
+                  <div className="rounded-xl bg-orange-400/20 py-1.5 text-orange-200">🥉 20% π</div>
                 </div>
 
                 {contestMission && (
                   <button
                     type="button"
-                    onClick={() => openMissionCapture(contestMission)}
-                    className="relative mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 to-emerald-400 py-3.5 text-sm font-extrabold text-[#0F172A] shadow-md transition hover:brightness-105 active:scale-[0.99]"
+                    disabled={busyPay}
+                    onClick={() =>
+                      contestEntered
+                        ? openMissionCapture(contestMission)
+                        : void handleEnterContest(contestMission)
+                    }
+                    className="relative mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 to-emerald-400 py-3.5 text-sm font-extrabold text-[#0F172A] shadow-md transition hover:brightness-105 active:scale-[0.99] disabled:opacity-50"
                   >
                     <Trophy className="h-4 w-4" />
-                    {u.contestJoinBtn}
+                    {contestEntered ? u.contestShootBtn : u.contestJoinBtn}
                   </button>
                 )}
               </div>

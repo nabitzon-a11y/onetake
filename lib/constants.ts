@@ -60,6 +60,13 @@ export const CAPTURE_THRESHOLDS = {
   SHAKE_SEVERE: 68,
 };
 
+export const CONTEST = {
+  ID: 'm-contest-moonwalk' as const,
+  ENTRY_FEE_PI: 1,
+  POOL_RATIO: 0.8, // 참가비의 80% 콘테스트 상금 풀 적립 (20% 플랫폼 수수료)
+  PRIZE_SPLIT: { first: 0.5, second: 0.3, third: 0.2 },
+};
+
 export const DATASET_PACK = {
   PRICE_PI: 10, // 전체 데이터셋 팩 (최대 30건)
   CATEGORY_PRICE_PI: 4, // 개별 카테고리 팩 (최대 10건)

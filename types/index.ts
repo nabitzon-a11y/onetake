@@ -109,7 +109,18 @@ export interface SingleClipMetadata {
   pricePi: number;
 }
 
-export type PaymentMetadata = ProPassMetadata | CustomMissionMetadata | DatasetPackMetadata | SingleClipMetadata;
+export interface ContestEntryMetadata {
+  kind: 'contest_entry';
+  contestId: string;
+  entryFeePi: number;
+}
+
+export type PaymentMetadata =
+  | ProPassMetadata
+  | CustomMissionMetadata
+  | DatasetPackMetadata
+  | SingleClipMetadata
+  | ContestEntryMetadata;
 
 export interface PaymentRecord {
   paymentId: string;

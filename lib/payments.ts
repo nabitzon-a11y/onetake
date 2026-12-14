@@ -8,7 +8,7 @@ import type {
   PaymentsMode,
   PiPaymentDTO,
 } from '@/types';
-import { DATASET_PACK, getMissionBountyTier, MISSION_BOUNTY, PASS, roundPi } from './constants';
+import { CONTEST, DATASET_PACK, getMissionBountyTier, MISSION_BOUNTY, PASS, roundPi } from './constants';
 import { HttpError } from './http';
 import { withLock } from './lock';
 import * as pi from './piPlatform';
@@ -42,11 +42,18 @@ const singleClipMetaSchema = z.object({
   pricePi: z.number(),
 });
 
+const contestEntryMetaSchema = z.object({
+  kind: z.literal('contest_entry'),
+  contestId: z.string().min(4).max(80),
+  entryFeePi: z.number(),
+});
+
 const metadataSchema = z.discriminatedUnion('kind', [
   proMetaSchema,
   missionMetaSchema,
   datasetMetaSchema,
   singleClipMetaSchema,
+  contestEntryMetaSchema,
 ]);
 
 const now = () => new Date().toISOString();
@@ -67,6 +74,9 @@ function expectedAmountForMeta(meta: PaymentMetadata): number {
   }
   if (meta.kind === 'single_clip') {
     return DATASET_PACK.SINGLE_CLIP_PRICE_PI;
+  }
+  if (meta.kind === 'contest_entry') {
+    return CONTEST.ENTRY_FEE_PI;
   }
   return meta.bountyPi;
 }
@@ -200,6 +210,18 @@ export async function completeOneTakePayment(auth: AuthSessionPayload, paymentId
           amountPi: roundPi(-record.amount),
           amountAp: 0,
           memo: `clip:${record.metadata.clipId}:${record.memo}`,
+          paymentId: record.paymentId,
+          txid,
+          createdAt: now(),
+        });
+      } else if (record.metadata.kind === 'contest_entry') {
+        await repo.addLedgerEntry({
+          id: randomUUID(),
+          uid: record.uid,
+          type: 'mission_bounty_purchase',
+          amountPi: roundPi(-record.amount),
+          amountAp: 0,
+          memo: `contest:${record.metadata.contestId}:${record.memo}`,
           paymentId: record.paymentId,
           txid,
           createdAt: now(),
