@@ -129,6 +129,7 @@ export default function OneTakeApp() {
   const [videoMetrics, setVideoMetrics] = useState<VideoQualityMetrics | null>(null);
   const [videoSelectedName, setVideoSelectedName] = useState<string | null>(null);
   const [selectedVideoFile, setSelectedVideoFile] = useState<File | null>(null);
+  const [previewVideoUrl, setPreviewVideoUrl] = useState<string | null>(null);
   const [consentChecked, setConsentChecked] = useState(true);
   const [analyzing, setAnalyzing] = useState(false);
   const [submitStage, setSubmitStage] = useState<'idle' | 'uploading' | 'analyzing'>('idle');
@@ -242,6 +243,18 @@ export default function OneTakeApp() {
     setIsPro(false);
     setLedger([]);
   };
+
+  useEffect(() => {
+    if (!selectedVideoFile) {
+      setPreviewVideoUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(selectedVideoFile);
+    setPreviewVideoUrl(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [selectedVideoFile]);
 
   const stopInAppCamera = useCallback(() => {
     if (countdownTimerRef.current) {
@@ -1077,7 +1090,7 @@ export default function OneTakeApp() {
                               setWatchedSecondsByClip((prev) => ({ ...prev, [c.id]: sec }));
                             }
                           }}
-                          className="mx-auto mt-3 block h-auto max-h-[440px] w-full rounded-2xl border border-slate-200 bg-slate-100 object-contain"
+                          className="mx-auto mt-3 block h-auto max-h-[440px] w-auto max-w-full rounded-2xl border border-slate-200 bg-black"
                         />
                       ) : (
                         c.thumbnailUrl && (
@@ -1796,12 +1809,23 @@ export default function OneTakeApp() {
                   )}
                 </div>
 
-                {thumbUrl && (
-                  <img
-                    src={thumbUrl}
-                    alt="Preview"
-                    className="h-32 w-full rounded-2xl border border-slate-200 object-cover"
+                {previewVideoUrl ? (
+                  <video
+                    controls
+                    playsInline
+                    preload="metadata"
+                    poster={thumbUrl ?? undefined}
+                    src={previewVideoUrl}
+                    className="mx-auto block h-auto max-h-[280px] w-auto max-w-full rounded-2xl border border-slate-200 bg-black"
                   />
+                ) : (
+                  thumbUrl && (
+                    <img
+                      src={thumbUrl}
+                      alt="Preview"
+                      className="mx-auto block h-auto max-h-[280px] w-auto max-w-full rounded-2xl border border-slate-200 bg-slate-100"
+                    />
+                  )
                 )}
 
                 <label className="flex items-start gap-2 text-xs text-slate-600">
