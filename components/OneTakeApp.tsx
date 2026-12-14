@@ -115,10 +115,12 @@ export default function OneTakeApp() {
   const [facing, setFacing] = useState<'environment' | 'user'>('environment');
   const [recording, setRecording] = useState(false);
   const [recSec, setRecSec] = useState(0);
+  const [countdownSec, setCountdownSec] = useState<number | null>(null);
   const liveVideoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const recTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const countdownTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // SoloHost copy state
   const [copiedApi, setCopiedApi] = useState(false);
@@ -219,6 +221,11 @@ export default function OneTakeApp() {
   };
 
   const stopInAppCamera = useCallback(() => {
+    if (countdownTimerRef.current) {
+      clearInterval(countdownTimerRef.current);
+      countdownTimerRef.current = null;
+    }
+    setCountdownSec(null);
     if (recTimerRef.current) {
       clearInterval(recTimerRef.current);
       recTimerRef.current = null;
@@ -281,12 +288,8 @@ export default function OneTakeApp() {
     }
   };
 
-  const toggleRecording = () => {
+  const startRecordingNow = () => {
     if (!streamRef.current) return;
-    if (recording && recorderRef.current) {
-      recorderRef.current.stop();
-      return;
-    }
     const chunks: BlobPart[] = [];
     const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8')
       ? 'video/webm;codecs=vp8'
@@ -328,10 +331,42 @@ export default function OneTakeApp() {
     recTimerRef.current = setInterval(() => {
       const elapsed = Math.floor((Date.now() - startedAt) / 1000);
       setRecSec(elapsed);
-      if (elapsed >= 18 && mr.state === 'recording') {
+      // 핸즈프리 10초 자동 정지
+      if (elapsed >= 10 && mr.state === 'recording') {
         mr.stop();
       }
     }, 250);
+  };
+
+  const toggleRecording = () => {
+    if (!streamRef.current) return;
+    if (recording && recorderRef.current) {
+      recorderRef.current.stop();
+      return;
+    }
+    if (countdownSec !== null) {
+      if (countdownTimerRef.current) {
+        clearInterval(countdownTimerRef.current);
+        countdownTimerRef.current = null;
+      }
+      setCountdownSec(null);
+      return;
+    }
+    let left = 3;
+    setCountdownSec(left);
+    countdownTimerRef.current = setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        if (countdownTimerRef.current) {
+          clearInterval(countdownTimerRef.current);
+          countdownTimerRef.current = null;
+        }
+        setCountdownSec(null);
+        startRecordingNow();
+      } else {
+        setCountdownSec(left);
+      }
+    }, 1000);
   };
 
   const openMissionCapture = (mission: OneTakeMission) => {
@@ -1515,13 +1550,21 @@ export default function OneTakeApp() {
                       <div className="absolute left-2.5 right-2.5 top-2.5 flex items-center justify-between gap-2">
                         <span
                           className={`rounded-full px-3 py-1 font-mono text-xs font-extrabold shadow ${
-                            recording ? 'bg-rose-600 text-white' : 'bg-black/65 text-emerald-300 backdrop-blur-sm'
+                            recording
+                              ? 'bg-rose-600 text-white'
+                              : countdownSec !== null
+                                ? 'bg-amber-500 text-white'
+                                : 'bg-black/65 text-emerald-300 backdrop-blur-sm'
                           }`}
                         >
-                          {recording ? `● REC ${recSec}s / 18s` : '준비 완료 · 5~15초'}
+                          {recording
+                            ? `● REC ${recSec}s / 10s`
+                            : countdownSec !== null
+                              ? `${countdownSec}초 뒤 시작!`
+                              : '핸즈프리 · 3초 후 10초 녹화'}
                         </span>
                         <div className="flex items-center gap-1.5">
-                          {!recording && (
+                          {!recording && countdownSec === null && (
                             <button
                               type="button"
                               onClick={() => void startInAppCamera(facing === 'environment' ? 'user' : 'environment')}
@@ -1540,6 +1583,15 @@ export default function OneTakeApp() {
                         </div>
                       </div>
 
+                      {countdownSec !== null && (
+                        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-black/45">
+                          <span className="text-6xl font-black text-white drop-shadow-lg">{countdownSec}</span>
+                          <span className="mt-2 rounded-full bg-black/70 px-3 py-1 text-xs font-bold text-emerald-300">
+                            폰을 세우고 자세를 잡으세요!
+                          </span>
+                        </div>
+                      )}
+
                       <div className="pointer-events-none absolute inset-4 top-12 rounded-xl border border-dashed border-emerald-400/70" />
                       <div className="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/70 px-3 py-1 text-[11px] font-semibold text-white">
                         동작과 사물이 프레임 안에 들어오게 맞춰주세요
@@ -1550,10 +1602,18 @@ export default function OneTakeApp() {
                       type="button"
                       onClick={toggleRecording}
                       className={`w-full rounded-2xl py-3.5 text-sm font-extrabold shadow-sm transition active:scale-[0.99] ${
-                        recording ? 'bg-rose-600 text-white' : 'bg-emerald-500 text-white hover:bg-emerald-600'
+                        recording
+                          ? 'bg-rose-600 text-white'
+                          : countdownSec !== null
+                            ? 'bg-amber-500 text-white'
+                            : 'bg-emerald-500 text-white hover:bg-emerald-600'
                       }`}
                     >
-                      {recording ? `■ 촬영 멈추기 (${recSec}초)` : '● 원샷 원테이크 촬영 시작'}
+                      {recording
+                        ? `■ 촬영 멈추기 (${recSec}초 / 10초 자동 종료)`
+                        : countdownSec !== null
+                          ? `준비 중 (${countdownSec}초) · 탭하면 취소`
+                          : '● 핸즈프리 시작 (3초 후 10초 자동 녹화)'}
                     </button>
                   </div>
                 )}
