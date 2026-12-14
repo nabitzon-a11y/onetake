@@ -1,10 +1,12 @@
 import { randomUUID } from 'crypto';
 import { z } from 'zod';
 import { requireUser } from '@/lib/auth';
-import { CLIP_RULES } from '@/lib/constants';
+import { CLIP_RULES, PASS } from '@/lib/constants';
 import { HttpError, ok, parseBody, withErrorHandling } from '@/lib/http';
 import { withLock } from '@/lib/lock';
+import { assertRateLimit } from '@/lib/rateLimit';
 import { getRepository } from '@/lib/repository';
+import { isProActive } from '@/lib/subscription';
 import type { ClipStatus } from '@/types';
 
 const voteSchema = z.object({
@@ -26,6 +28,10 @@ export const POST = withErrorHandling(async (req) => {
 
   const body = await parseBody(req, voteSchema);
   const repo = getRepository();
+  const isPro = isProActive(user.proExpiresAt);
+  const dailyReviewLimit = isPro ? PASS.PRO_DAILY_REVIEWS : PASS.FREE_DAILY_REVIEWS;
+  const today = new Date().toISOString().slice(0, 10);
+  assertRateLimit(`vote-daily:${user.uid}:${today}`, dailyReviewLimit, 86_400_000);
 
   return withLock(`vote:${clipId}`, async () => {
     const clip = await repo.getClip(clipId);

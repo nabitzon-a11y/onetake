@@ -22,7 +22,8 @@ export const GET = withErrorHandling(async (req) => {
 
   const usedToday = await repo.countUserClipsToday(user.uid, today);
   const isPro = isProActive(user.proExpiresAt);
-  const dailyFreeLeft = isPro ? 999 : Math.max(0, PASS.FREE_DAILY_CLIPS - usedToday);
+  const dailyLimit = isPro ? PASS.PRO_DAILY_CLIPS : PASS.FREE_DAILY_CLIPS;
+  const dailyFreeLeft = Math.max(0, dailyLimit - usedToday);
   const ledger = await repo.listLedger(user.uid, 15);
 
   return ok({

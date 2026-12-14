@@ -65,8 +65,15 @@ export const POST = withErrorHandling(async (req) => {
     const today = new Date().toISOString().slice(0, 10);
     const isPro = isProActive(user.proExpiresAt);
     const usedToday = await repo.countUserClipsToday(user.uid, today);
-    if (!isPro && usedToday >= PASS.FREE_DAILY_CLIPS) {
-      throw new HttpError(429, 'Daily free analysis quota reached. Upgrade to Pro Pass!', 'QUOTA_EXCEEDED');
+    const dailyLimit = isPro ? PASS.PRO_DAILY_CLIPS : PASS.FREE_DAILY_CLIPS;
+    if (usedToday >= dailyLimit) {
+      throw new HttpError(
+        429,
+        isPro
+          ? `Daily safety limit reached (${PASS.PRO_DAILY_CLIPS} clips/day).`
+          : 'Daily free limit reached (3/day). Upgrade to Plus Pass for up to 20/day!',
+        'QUOTA_EXCEEDED',
+      );
     }
 
     const missionTitle =
