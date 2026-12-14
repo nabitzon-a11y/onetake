@@ -138,21 +138,29 @@ export default function OneTakeApp() {
   const loadAll = useCallback(async () => {
     try {
       const meRes = await api<MePayload>('/api/me');
-      setUser(meRes.user);
-      setIsPro(meRes.isPro);
-      setDailyFreeLeft(meRes.dailyFreeLeft);
-      setPaymentsMode(meRes.paymentsMode);
-      setLedger(meRes.ledger);
-      if (!meRes.user) return; // Pi 로그인 전에는 앱 데이터를 불러오지 않음
+      if (!meRes.user) {
+        setUser(null);
+        setIsPro(meRes.isPro);
+        setDailyFreeLeft(meRes.dailyFreeLeft);
+        setPaymentsMode(meRes.paymentsMode);
+        setLedger(meRes.ledger);
+        return;
+      }
 
       const [mRes, cRes, shRes] = await Promise.all([
         api<{ missions: OneTakeMission[] }>('/api/missions'),
         api<{ clips: ActionClip[] }>('/api/clips'),
         api<SoloHostPayload>(`/api/solohost/export?category=${datasetCategory}`),
       ]);
+      // 모든 초기 데이터가 준비된 뒤 한 번에 상태를 반영해 2번 화면 전환(깜빡임) 방지
       setMissions(mRes.missions);
       setClips(cRes.clips);
       setSoloHostData(shRes);
+      setUser(meRes.user);
+      setIsPro(meRes.isPro);
+      setDailyFreeLeft(meRes.dailyFreeLeft);
+      setPaymentsMode(meRes.paymentsMode);
+      setLedger(meRes.ledger);
     } catch {
       /* best-effort */
     } finally {
@@ -567,6 +575,19 @@ export default function OneTakeApp() {
 
   const soloHostApiUrl =
     typeof window !== 'undefined' ? `${window.location.origin}/api/solohost/export?format=jsonl` : '/api/solohost/export?format=jsonl';
+
+  /* ---------- 초기 로딩 스플래시: 로그인/빈 화면 깜빡임 없이 단번에 전환 ---------- */
+  if (booting && !user) {
+    return (
+      <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center bg-[#F5F7FA] px-6 text-center text-[#0F172A]">
+        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-md shadow-emerald-600/20">
+          <Video className="h-8 w-8" />
+        </div>
+        <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-[#0F172A]">OneTake</h1>
+        <p className="mt-2 text-xs font-medium text-slate-500">불러오는 중...</p>
+      </div>
+    );
+  }
 
   /* ---------- Pi 로그인 게이트: 깔끔한 밝은 생활형 첫 화면 ---------- */
   if (!user) {
