@@ -322,6 +322,7 @@ export default function OneTakeApp() {
       }
       streamRef.current = stream;
       setFacing(targetFacing);
+      setViewpoint(targetFacing === 'user' ? 'egocentric_hand' : 'static_third_person');
       setMuteAudio(targetMute);
       setCamOpen(true);
       setTimeout(() => {
@@ -420,6 +421,7 @@ export default function OneTakeApp() {
     stopInAppCamera();
     setActiveMission(mission);
     setViewpoint(mission.viewpoint);
+    setFacing(mission.viewpoint === 'egocentric_hand' ? 'user' : 'environment');
     setDurationSec(mission.durationHintSec);
     setThumbUrl(null);
     setFrameSamples([]);
@@ -1713,7 +1715,10 @@ export default function OneTakeApp() {
                       <button
                         type="button"
                         key={vp}
-                        onClick={() => setViewpoint(vp)}
+                        onClick={() => {
+                          setViewpoint(vp);
+                          setFacing(vp === 'egocentric_hand' ? 'user' : 'environment');
+                        }}
                         className={`flex-1 rounded-2xl py-3 text-xs font-bold transition ${
                           viewpoint === vp
                             ? 'border-2 border-sky-600 bg-sky-50 text-sky-800'
