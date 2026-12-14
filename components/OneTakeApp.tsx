@@ -1513,69 +1513,73 @@ export default function OneTakeApp() {
                   </div>
                 )}
 
-                <div className="flex gap-2">
-                  {(['egocentric_hand', 'static_third_person'] as const).map((vp) => (
-                    <button
-                      type="button"
-                      key={vp}
-                      onClick={() => setViewpoint(vp)}
-                      className={`flex-1 rounded-2xl py-3 text-xs font-bold transition ${
-                        viewpoint === vp
-                          ? 'border-2 border-sky-600 bg-sky-50 text-sky-800'
-                          : 'border border-slate-200 bg-white text-slate-600'
-                      }`}
-                    >
-                      {formatViewpoint(vp, t)}
-                    </button>
-                  ))}
-                </div>
+                {!camOpen && (
+                  <div className="flex gap-2">
+                    {(['egocentric_hand', 'static_third_person'] as const).map((vp) => (
+                      <button
+                        type="button"
+                        key={vp}
+                        onClick={() => setViewpoint(vp)}
+                        className={`flex-1 rounded-2xl py-3 text-xs font-bold transition ${
+                          viewpoint === vp
+                            ? 'border-2 border-sky-600 bg-sky-50 text-sky-800'
+                            : 'border border-slate-200 bg-white text-slate-600'
+                        }`}
+                      >
+                        {formatViewpoint(vp, t)}
+                      </button>
+                    ))}
+                  </div>
+                )}
 
                 {camOpen && (
-                  <div className="space-y-2.5 rounded-3xl border border-slate-200 bg-[#0F172A] p-2.5 shadow-lg">
+                  <div className="space-y-3 rounded-3xl bg-[#0F172A] p-3 shadow-lg">
+                    {/* 상단 전용 컨트롤 바: 영상 안 가리고 절대 2줄 안 꺾임 */}
+                    <div className="flex items-center justify-between gap-2 px-1">
+                      <span
+                        className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 font-mono text-xs font-extrabold ${
+                          recording
+                            ? 'bg-rose-600 text-white'
+                            : countdownSec !== null
+                              ? 'bg-amber-500 text-white'
+                              : 'bg-slate-800 text-emerald-300'
+                        }`}
+                      >
+                        {recording
+                          ? `● REC ${recSec}s / 10s`
+                          : countdownSec !== null
+                            ? u.countdownStartsIn(countdownSec)
+                            : '3s → 10s'}
+                      </span>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {!recording && countdownSec === null && (
+                          <button
+                            type="button"
+                            onClick={() => void startInAppCamera(facing === 'environment' ? 'user' : 'environment')}
+                            className="shrink-0 whitespace-nowrap rounded-full bg-slate-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-700"
+                          >
+                            🔄 {facing === 'environment' ? u.switchSelfie : u.switchRear}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={stopInAppCamera}
+                          className="shrink-0 whitespace-nowrap rounded-full bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-slate-700"
+                        >
+                          ✕ {u.closeCam}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* 꽉 찬 뷰파인더 (검은 여백 없음) */}
                     <div className="relative overflow-hidden rounded-2xl bg-black">
                       <video
                         ref={liveVideoRef}
                         playsInline
                         muted
                         autoPlay
-                        className="mx-auto block h-auto max-h-[380px] w-full bg-black object-contain"
+                        className="block h-[380px] w-full bg-black object-cover"
                       />
-                      {/* 상단 오버레이: 상태 + 전환/닫기 */}
-                      <div className="absolute left-2.5 right-2.5 top-2.5 flex items-center justify-between gap-2">
-                        <span
-                          className={`rounded-full px-3 py-1 font-mono text-xs font-extrabold shadow ${
-                            recording
-                              ? 'bg-rose-600 text-white'
-                              : countdownSec !== null
-                                ? 'bg-amber-500 text-white'
-                                : 'bg-black/65 text-emerald-300 backdrop-blur-sm'
-                          }`}
-                        >
-                          {recording
-                            ? `● REC ${recSec}s / 10s`
-                            : countdownSec !== null
-                              ? u.countdownStartsIn(countdownSec)
-                              : u.handsFreeBadge}
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          {!recording && countdownSec === null && (
-                            <button
-                              type="button"
-                              onClick={() => void startInAppCamera(facing === 'environment' ? 'user' : 'environment')}
-                              className="rounded-full bg-black/65 px-3 py-1 text-xs font-bold text-white backdrop-blur-sm"
-                            >
-                              {facing === 'environment' ? u.switchSelfie : u.switchRear}
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={stopInAppCamera}
-                            className="rounded-full bg-black/65 px-3 py-1 text-xs font-bold text-slate-200 backdrop-blur-sm"
-                          >
-                            {u.closeCam}
-                          </button>
-                        </div>
-                      </div>
 
                       {countdownSec !== null && (
                         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-black/45">
@@ -1586,7 +1590,7 @@ export default function OneTakeApp() {
                         </div>
                       )}
 
-                      <div className="pointer-events-none absolute inset-4 top-12 rounded-xl border border-dashed border-emerald-400/70" />
+                      <div className="pointer-events-none absolute inset-3 rounded-xl border border-dashed border-emerald-400/70" />
                       <div className="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/70 px-3 py-1 text-[11px] font-semibold text-white">
                         {u.frameGuide}
                       </div>
