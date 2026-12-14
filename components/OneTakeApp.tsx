@@ -596,9 +596,9 @@ export default function OneTakeApp() {
         <p className="mt-2 text-sm font-medium text-slate-600">{t.loginGateTitle}</p>
 
         <div className="mt-5 flex flex-wrap justify-center gap-2 text-xs font-semibold text-slate-600">
-          <span className="rounded-full border border-slate-200 bg-white px-3 py-1">10초 촬영</span>
-          <span className="rounded-full border border-slate-200 bg-white px-3 py-1">이웃 검사</span>
-          <span className="rounded-full border border-slate-200 bg-white px-3 py-1">Pi 적립</span>
+          <span className="rounded-full border border-slate-200 bg-white px-3 py-1">무편집 챌린지</span>
+          <span className="rounded-full border border-slate-200 bg-white px-3 py-1">5~15초 숏폼</span>
+          <span className="rounded-full border border-slate-200 bg-white px-3 py-1">Pi 보상</span>
         </div>
 
         <div className="mt-7 w-full rounded-3xl border border-slate-200 bg-white p-6 text-left shadow-sm">
@@ -763,7 +763,7 @@ export default function OneTakeApp() {
                           onClick={() => openMissionCapture(freeMission)}
                           className="flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 py-3 text-xs font-extrabold text-[#0F172A] transition hover:bg-slate-100"
                         >
-                          ✨ 자유 주제 10초 원테이크 바로 올리기
+                          ✨ 자유 주제 원샷 원테이크 올리기
                         </button>
                       )}
                     </div>
@@ -884,7 +884,7 @@ export default function OneTakeApp() {
                     onClick={() => openMissionCapture(featured)}
                     className="shrink-0 rounded-2xl bg-emerald-600 px-4 py-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98]"
                   >
-                    10초 촬영 →
+                    원샷 촬영 →
                   </button>
                 </div>
               );
@@ -1539,7 +1539,7 @@ export default function OneTakeApp() {
                         recording ? 'bg-rose-600 text-white' : 'bg-emerald-500 text-white hover:bg-emerald-600'
                       }`}
                     >
-                      {recording ? `■ 촬영 멈추기 (${recSec}초)` : '● 10초 원테이크 촬영 시작'}
+                      {recording ? `■ 촬영 멈추기 (${recSec}초)` : '● 원샷 원테이크 촬영 시작'}
                     </button>
                   </div>
                 )}
