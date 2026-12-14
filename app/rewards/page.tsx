@@ -45,29 +45,29 @@ export default function RewardsGuidePage() {
         </div>
 
         <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-base font-extrabold text-[#0F172A]">2. 쉬운 정산 예시 (상금 저금통 방식)</h2>
+          <h2 className="text-base font-extrabold text-[#0F172A]">2. 쉬운 정산 예시 (상금 저금통 나누기)</h2>
           <p className="mt-1 text-xs leading-relaxed text-slate-600">
-            <strong>OT는 상금 저금통(풀)을 나누는 ‘티켓’</strong>입니다. 예를 들어 이번 주 상금 저금통에{' '}
-            <strong>100 Pi</strong>가 모이고, 내가 <strong>100 OT</strong>를 모았다면:
+            이번 주 상금 저금통에 <strong>100 Pi</strong>가 모여 있고, 내가 <strong>100 OT (티켓 1장)</strong>를
+            모았다고 가정해 볼게요:
           </p>
 
           <div className="mt-3 space-y-2.5 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 text-xs leading-relaxed text-slate-700">
             <p>
-              • <strong>기준 상황 (전체 10,000 OT)</strong>: 100 Pi ÷ 10,000 OT = 100 OT당{' '}
-              <strong className="text-emerald-700">딱 1.0 Pi!</strong>
+              • <strong>딱 100명이 티켓 1장씩 모았을 때</strong> →{' '}
+              <strong className="text-emerald-700">1인당 딱 1 Pi!</strong> (기본 기준)
             </p>
             <p>
-              • <strong>참여자가 적을 때 (전체 5,000 OT)</strong>: 상금을 덜 나누니 내 100 OT가{' '}
-              <strong className="text-sky-700">2.0 Pi! (보너스)</strong>
+              • <strong>참여자가 적어서 50명만 모였을 때</strong> →{' '}
+              <strong className="text-sky-700">1인당 2 Pi!</strong> (남는 상금 보너스)
             </p>
             <p>
-              • <strong>참여자가 몰릴 때 (전체 20,000 OT)</strong>: 더 많은 사람과 나누니 내 100 OT가{' '}
-              <strong className="text-amber-700">0.5 Pi!</strong>
+              • <strong>사람이 몰려서 200명이 모였을 때</strong> →{' '}
+              <strong className="text-amber-700">1인당 0.5 Pi!</strong>
             </p>
           </div>
           <p className="mt-2.5 text-[11px] leading-relaxed text-slate-500">
-            ※ 즉, 기본 기준은 <strong>100 OT ≈ 1 Pi</strong>이지만, 상금 저금통 크기와 참여자 수에 따라 실제 받는
-            Pi가 유연하게 정해집니다.
+            ※ 즉, 저금통(상금 풀)에 모인 Pi를 티켓(OT) 가진 사람들끼리 나누는 방식이라, 상금 풀이 커질수록 내가
+            받는 Pi도 늘어납니다.
           </p>
         </div>
 
