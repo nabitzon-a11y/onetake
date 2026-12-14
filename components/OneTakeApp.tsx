@@ -139,7 +139,7 @@ export default function OneTakeApp() {
   const [previewVideoUrl, setPreviewVideoUrl] = useState<string | null>(null);
   const [consentChecked, setConsentChecked] = useState(true);
   const [analyzing, setAnalyzing] = useState(false);
-  const [submitStage, setSubmitStage] = useState<'idle' | 'uploading' | 'analyzing'>('idle');
+  const [submitStage, setSubmitStage] = useState<'idle' | 'paying' | 'uploading' | 'analyzing'>('idle');
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [latestClip, setLatestClip] = useState<ActionClip | null>(null);
   const [camOpen, setCamOpen] = useState(false);
@@ -426,6 +426,7 @@ export default function OneTakeApp() {
     setActiveMission(mission);
     setViewpoint(mission.viewpoint);
     setFacing(mission.viewpoint === 'egocentric_hand' ? 'user' : 'environment');
+    setMuteAudio(mission.id !== CONTEST.ID);
     setDurationSec(mission.durationHintSec);
     setThumbUrl(null);
     setFrameSamples([]);
@@ -468,10 +469,22 @@ export default function OneTakeApp() {
       showToast(t.errConsent);
       return;
     }
+    const needsContestPay =
+      activeMission.id === CONTEST.ID && !ledger.some((e) => e.memo.startsWith(`contest:${CONTEST.ID}:`));
     setAnalyzing(true);
     setSubmitError(null);
-    setSubmitStage(selectedVideoFile ? 'uploading' : 'analyzing');
+    setSubmitStage(needsContestPay ? 'paying' : selectedVideoFile ? 'uploading' : 'analyzing');
     try {
+      if (needsContestPay) {
+        await executeU2APayment({
+          amount: CONTEST.ENTRY_FEE_PI,
+          memo: `OneTake Contest (${activeMission.id})`,
+          metadata: { kind: 'contest_entry', contestId: activeMission.id, entryFeePi: CONTEST.ENTRY_FEE_PI },
+          paymentsMode,
+          authMode: user.mode,
+        });
+      }
+      setSubmitStage(selectedVideoFile ? 'uploading' : 'analyzing');
       let storageKey: string | null = null;
       if (selectedVideoFile) {
         const target = await api<{ mode: 'supabase' | 'local'; uploadUrl: string; storageKey: string }>(
@@ -1336,15 +1349,11 @@ export default function OneTakeApp() {
                   <button
                     type="button"
                     disabled={busyPay}
-                    onClick={() =>
-                      contestEntered
-                        ? openMissionCapture(contestMission)
-                        : void handleEnterContest(contestMission)
-                    }
+                    onClick={() => openMissionCapture(contestMission)}
                     className="relative mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 to-emerald-400 py-3.5 text-sm font-extrabold text-[#0F172A] shadow-md transition hover:brightness-105 active:scale-[0.99] disabled:opacity-50"
                   >
                     <Trophy className="h-4 w-4" />
-                    {contestEntered ? u.contestShootBtn : u.contestJoinBtn}
+                    {u.contestShootBtn}
                   </button>
                 )}
               </div>
@@ -1924,13 +1933,17 @@ export default function OneTakeApp() {
                   <div className="flex items-center gap-2.5 rounded-2xl border border-emerald-300 bg-emerald-50 px-3.5 py-3 text-xs font-extrabold text-emerald-800">
                     <Loader2 className="h-4 w-4 shrink-0 animate-spin text-emerald-600" />
                     <span>
-                      {submitStage === 'uploading'
+                      {submitStage === 'paying'
                         ? locale === 'ko'
-                          ? '1/2 영상 파일 업로드 중...'
-                          : '1/2 Uploading video...'
-                        : locale === 'ko'
-                          ? '2/2 AI 동작 분석 및 제출 중... (약 3~8초)'
-                          : '2/2 Analyzing motion & submitting...'}
+                          ? '1/3 대회 참가비 1 Pi 결제 중...'
+                          : '1/3 Paying 1 Pi entry fee...'
+                        : submitStage === 'uploading'
+                          ? locale === 'ko'
+                            ? '영상 파일 업로드 중...'
+                            : 'Uploading video...'
+                          : locale === 'ko'
+                            ? 'AI 동작 분석 및 제출 중... (약 3~8초)'
+                            : 'Analyzing motion & submitting...'}
                     </span>
                   </div>
                 )}
@@ -2156,12 +2169,19 @@ export default function OneTakeApp() {
                 >
                   {analyzing && <Loader2 className="h-4 w-4 animate-spin" />}
                   {analyzing
-                    ? submitStage === 'uploading'
+                    ? submitStage === 'paying'
                       ? locale === 'ko'
-                        ? '1/2 영상 업로드 중...'
-                        : '1/2 Uploading...'
-                      : t.analyzing
-                    : t.analyzeSubmit}
+                        ? '1 Pi 결제 진행 중...'
+                        : 'Paying 1 Pi...'
+                      : submitStage === 'uploading'
+                        ? locale === 'ko'
+                          ? '영상 업로드 중...'
+                          : 'Uploading...'
+                        : t.analyzing
+                    : activeMission.id === CONTEST.ID &&
+                        !ledger.some((e) => e.memo.startsWith(`contest:${CONTEST.ID}:`))
+                      ? u.contestJoinBtn
+                      : t.analyzeSubmit}
                 </button>
               </div>
             ) : (
