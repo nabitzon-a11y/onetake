@@ -899,6 +899,14 @@ export interface UiExtras {
   cancelCountdownBtn: (s: number) => string;
   startHandsFreeBtn: string;
   settlementPolicy: string;
+  navContest: string;
+  contestBadge: string;
+  contestTitle: string;
+  contestSub: string;
+  contestPeriod: string;
+  contestJoinBtn: string;
+  contestEmpty: string;
+  contestNextTeaser: string;
 }
 
 const UI_EXTRAS: Record<Locale, UiExtras> = {
@@ -962,6 +970,14 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     cancelCountdownBtn: (s) => `준비 중 (${s}초) · 탭하면 취소`,
     startHandsFreeBtn: '● 핸즈프리 시작 (3초 후 10초 자동 녹화)',
     settlementPolicy: '※ 기준: 100 TK ≈ 1 Pi 상당 · 실제 정산은 전체 상금 풀과 TK 비율에 따라 주간(매주 월요일) 변동 지급됩니다.',
+    navContest: '콘테스트',
+    contestBadge: '🔥 기간제 스페셜 · D-14',
+    contestTitle: '제1회 원샷 문워크 콘테스트',
+    contestSub: '편집 없는 10초 문워크 원테이크! 통과 시 기본 +100 TK와 함께 추천(👍) Top 3에게는 대회 특별 상금 TK를 추가로 드립니다.',
+    contestPeriod: '2026.12.14 ~ 12.28 · 10초 무편집',
+    contestJoinBtn: '🏆 문워크 콘테스트 참가하기 →',
+    contestEmpty: '아직 대회 출품작이 없습니다. 첫 번째 문워크 주인공이 되어보세요!',
+    contestNextTeaser: '🔜 다음 시즌 예고: 제2회 원샷 펜 돌리기 · 저글링 콘테스트',
   },
   en: {
     loading: 'Loading...',
@@ -1023,6 +1039,14 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     cancelCountdownBtn: (s) => `Ready in ${s}s · Tap to cancel`,
     startHandsFreeBtn: '● Start Hands-Free (3s prep → 10s rec)',
     settlementPolicy: '※ Ref: 100 TK ≈ 1 Pi · Actual weekly payouts (every Monday) scale with the reward pool and TK share.',
+    navContest: 'Contest',
+    contestBadge: '🔥 Special Event · D-14',
+    contestTitle: '1st OneTake Moonwalk Contest',
+    contestSub: 'Show your smoothest uncut 10s Moonwalk! Earn +100 TK on pass plus bonus TK prizes for the Top 3 most-voted clips.',
+    contestPeriod: 'Dec 14 – Dec 28, 2026 · 10s Uncut',
+    contestJoinBtn: '🏆 Enter Moonwalk Contest →',
+    contestEmpty: 'No contest entries yet. Be the first to drop a Moonwalk!',
+    contestNextTeaser: '🔜 Next Season Teaser: 2nd Pen Spinning & Juggling Contest',
   },
   id: {
     loading: 'Memuat...',
@@ -1084,6 +1108,14 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     cancelCountdownBtn: (s) => `Siap dalam ${s}d · Ketuk batal`,
     startHandsFreeBtn: '● Mulai Hands-Free (3d siap → 10d)',
     settlementPolicy: '※ Hadiah testnet dikonversi ke Pi saat Mainnet dibuka berdasarkan nilai pool, lalu dibayarkan mingguan (setiap Senin).',
+    navContest: 'Kontes',
+    contestBadge: '🔥 Acara Spesial · D-14',
+    contestTitle: 'Kontes Moonwalk OneTake ke-1',
+    contestSub: 'Tunjukkan Moonwalk 10d tanpa edit! Raih +100 TK saat lolos plus bonus TK untuk 3 video teratas.',
+    contestPeriod: '14–28 Des 2026 · 10d Tanpa Edit',
+    contestJoinBtn: '🏆 Ikut Kontes Moonwalk →',
+    contestEmpty: 'Belum ada peserta. Jadilah yang pertama!',
+    contestNextTeaser: '🔜 Musim Berikutnya: Kontes Putar Pena & Juggling',
   },
   vi: {
     loading: 'Đang tải...',
@@ -1145,6 +1177,14 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     cancelCountdownBtn: (s) => `Chuẩn bị (${s}s) · Chạm để hủy`,
     startHandsFreeBtn: '● Bắt đầu rảnh tay (3s → 10s)',
     settlementPolicy: '※ Phần thưởng testnet sẽ quy đổi sang Pi khi mở Mainnet theo giá trị quỹ, sau đó chi trả hàng tuần (thứ Hai).',
+    navContest: 'Cuộc thi',
+    contestBadge: '🔥 Sự kiện Đặc biệt · D-14',
+    contestTitle: 'Cuộc thi Moonwalk OneTake lần 1',
+    contestSub: 'Quay 10s Moonwalk không cắt ghép! Nhận +100 TK khi đạt chuẩn cùng thưởng TK cho Top 3 bình chọn.',
+    contestPeriod: '14–28/12/2026 · 10s Nguyên bản',
+    contestJoinBtn: '🏆 Tham gia Thi Moonwalk →',
+    contestEmpty: 'Chưa có bài dự thi. Hãy là người đầu tiên!',
+    contestNextTeaser: '🔜 Mùa tiếp theo: Cuộc thi Xoay bút & Tung hứng',
   },
   es: {
     loading: 'Cargando...',
@@ -1206,6 +1246,14 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     cancelCountdownBtn: (s) => `En ${s}s · Toca para cancelar`,
     startHandsFreeBtn: '● Iniciar Manos Libres (3s → 10s)',
     settlementPolicy: '※ Las recompensas de testnet se convertirán a Pi al abrir Mainnet según el valor del fondo, con pagos semanales (cada lunes).',
+    navContest: 'Concurso',
+    contestBadge: '🔥 Evento Especial · D-14',
+    contestTitle: '1.º Concurso Moonwalk OneTake',
+    contestSub: '¡Muestra tu mejor Moonwalk de 10s sin cortes! Gana +100 TK al aprobar y premios extra para el Top 3.',
+    contestPeriod: '14–28 Dic 2026 · 10s Sin Cortes',
+    contestJoinBtn: '🏆 Participar en Moonwalk →',
+    contestEmpty: 'Aún no hay participantes. ¡Sé el primero!',
+    contestNextTeaser: '🔜 Próxima temporada: Concurso de Pen Spinning',
   },
   zh: {
     loading: '加载中...',
@@ -1267,6 +1315,14 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     cancelCountdownBtn: (s) => `准备中 (${s}秒) · 点击取消`,
     startHandsFreeBtn: '● 免手持开拍 (3秒倒计时 → 录10秒)',
     settlementPolicy: '※ 测试网奖励将在主网上线时按生态价值与奖池比例折算为 Pi 结算，此后按周（每周一）发放。',
+    navContest: '大赛',
+    contestBadge: '🔥 限时特别赛 · D-14',
+    contestTitle: '第1届 OneTake 太空步大赛',
+    contestSub: '10秒一镜到底丝滑太空步！通过审核即得 +100 TK，点赞排名前3名另获特别 TK 奖金。',
+    contestPeriod: '2026.12.14 ~ 12.28 · 10秒无剪辑',
+    contestJoinBtn: '🏆 参加太空步大赛 →',
+    contestEmpty: '暂无参赛作品，快来成为第一位挑战者！',
+    contestNextTeaser: '🔜 下季预告：第2届一镜到底转笔·杂耍大赛',
   },
   ja: {
     loading: '読み込み中...',
@@ -1328,6 +1384,14 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     cancelCountdownBtn: (s) => `準備中 (${s}秒) · タップで中止`,
     startHandsFreeBtn: '● ハンズフリー開始 (3秒後10秒自動録画)',
     settlementPolicy: '※ テストネット報酬はメインネット公開時に価値・プール基準でPi換算精算され、その後は週次（毎週月曜）で支給されます。',
+    navContest: 'コンテスト',
+    contestBadge: '🔥 期間限定スペシャル · D-14',
+    contestTitle: '第1回 OneTake ムーンウォーク大会',
+    contestSub: 'ノーカット10秒ムーンウォークに挑戦！合格で +100 TK、さらに投票 Top 3 には特別ボーナス TK 進呈。',
+    contestPeriod: '2026.12.14 ~ 12.28 · 10秒一発撮り',
+    contestJoinBtn: '🏆 ムーンウォーク大会に参加 →',
+    contestEmpty: 'まだ応募作品がありません。最初のチャレンジャーになろう！',
+    contestNextTeaser: '🔜 次回予告：第2回 ペン回し・ジャグリング大会',
   },
 };
 

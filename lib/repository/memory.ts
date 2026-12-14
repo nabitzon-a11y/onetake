@@ -14,6 +14,38 @@ export function createSeedState(): StoreState {
   const now = new Date().toISOString();
 
   const missions: Record<string, OneTakeMission> = {
+    'm-contest-moonwalk': {
+      id: 'm-contest-moonwalk',
+      kind: 'daily_habit',
+      title: {
+        ko: '🏆 [제1회 콘테스트] 10초 원샷 문워크 대회',
+        en: '🏆 [Contest #1] 10s One-Shot Moonwalk Contest',
+        id: '🏆 [Kontes #1] Kontes Moonwalk 10d One-Shot',
+        vi: '🏆 [Cuộc thi #1] Thi Moonwalk 10s One-Shot',
+        es: '🏆 [Concurso #1] Concurso Moonwalk 10s One-Shot',
+        zh: '🏆 [第1届大赛] 10秒一镜到底太空步大赛',
+        ja: '🏆 [第1回コンテスト] 10秒ワンショット・ムーンウォーク大会',
+      },
+      instruction: {
+        ko: '고정 거치(후면) 또는 전신/하체가 잘 보이게 편집 없는 10초 문워크 원테이크!',
+        en: 'Fixed rear camera showing smooth, uncut 10s Moonwalk footwork!',
+        id: 'Kamera belakang tetap menampilkan gerakan Moonwalk 10d tanpa edit!',
+        vi: 'Camera sau cố định quay trọn 10s bước nhảy Moonwalk không cắt ghép!',
+        es: 'Cámara trasera fija mostrando 10s de Moonwalk fluido sin cortes!',
+        zh: '固定机位拍摄清晰脚步，10秒无剪辑流畅太空步挑战！',
+        ja: '固定カメラで足元がはっきり映るノーカット10秒ムーンウォーク！',
+      },
+      viewpoint: 'static_third_person',
+      durationHintSec: 10,
+      rewardAp: 100,
+      bountyPi: 0,
+      targetCount: 100,
+      completedCount: 0,
+      creatorUid: 'system',
+      creatorName: 'OneTake Contest',
+      status: 'active',
+      createdAt: now,
+    },
     'm-bottle-cap': {
       id: 'm-bottle-cap',
       kind: 'daily_habit',

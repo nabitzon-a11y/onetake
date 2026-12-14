@@ -20,6 +20,7 @@ import {
   ThumbsDown,
   ThumbsUp,
   Trash2,
+  Trophy,
   Upload,
   Video,
   Volume2,
@@ -64,7 +65,7 @@ import type {
   ViewpointMode,
 } from '@/types';
 
-type NavTab = 'missions' | 'feed' | 'solohost' | 'pass';
+type NavTab = 'missions' | 'feed' | 'contest' | 'solohost' | 'pass';
 
 interface MePayload {
   user: OneTakeUser | null;
@@ -851,13 +852,14 @@ export default function OneTakeApp() {
           </div>
         </div>
 
-        {/* 고정 4대 핵심 메뉴 (상단 배치) */}
-        <nav className="grid grid-cols-4 gap-1 border-t border-slate-100 px-3 py-1.5">
+        {/* 고정 5대 핵심 메뉴 (상단 배치) */}
+        <nav className="grid grid-cols-5 gap-1 border-t border-slate-100 px-2 py-1.5">
           {(
             [
               ['feed', t.navFeed, CheckCircle2],
+              ['contest', u.navContest, Trophy],
               ['missions', t.navMissions, Video],
-              ['solohost', t.navSoloHost, Cpu],
+              ['solohost', locale === 'ko' ? '마켓' : locale === 'en' ? 'Market' : t.navSoloHost, Cpu],
               ['pass', t.navPass, Award],
             ] as const
           ).map(([id, label, Icon]) => {
@@ -866,7 +868,7 @@ export default function OneTakeApp() {
               <button
                 key={id}
                 onClick={() => setTab(id)}
-                className={`flex items-center justify-center gap-1 rounded-xl py-2 text-xs font-extrabold transition ${
+                className={`flex items-center justify-center gap-1 rounded-xl px-1 py-2 text-[11px] font-extrabold transition ${
                   active ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
@@ -893,7 +895,7 @@ export default function OneTakeApp() {
           <div className="animate-rise space-y-5">
             {(() => {
               const pendingCount = clips.filter((c) => c.status === 'pending').length;
-              const featured = missions[0];
+              const featured = missions.find((m) => m.id !== 'm-contest-moonwalk') ?? missions[0];
               const freeMission = missions.find((m) => m.id === 'm-desk-reset') ?? missions[1] ?? featured;
               return (
                 <div className="rounded-3xl border border-emerald-200 bg-white p-5 shadow-sm">
@@ -971,7 +973,7 @@ export default function OneTakeApp() {
 
             {/* Mission Cards — 크고 시원한 폰트 & 전폭 촬영 버튼 */}
             <div className="space-y-4">
-              {filteredMissions.map((m) => (
+              {filteredMissions.filter((m) => m.id !== 'm-contest-moonwalk').map((m) => (
                 <div
                   key={m.id}
                   className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-emerald-300"
@@ -1245,6 +1247,167 @@ export default function OneTakeApp() {
             )}
           </div>
         )}
+
+        {/* TAB: SPECIAL CONTEST ARENA */}
+        {tab === 'contest' && (() => {
+          const contestMission = missions.find((m) => m.id === 'm-contest-moonwalk');
+          const contestClips = clips
+            .filter((c) => c.missionId === 'm-contest-moonwalk' && Boolean(c.videoUrl))
+            .sort(
+              (a, b) =>
+                b.passVotes - a.passVotes ||
+                b.aiQualityScore - a.aiQualityScore ||
+                b.createdAt.localeCompare(a.createdAt),
+            );
+          const rankMedals = ['🥇 1', '🥈 2', '🥉 3'];
+          return (
+            <div className="animate-rise space-y-4">
+              <div className="rounded-3xl border border-amber-300 bg-gradient-to-br from-amber-50 via-white to-emerald-50 p-5 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center rounded-full bg-amber-500 px-3 py-1 text-xs font-extrabold text-white">
+                    {u.contestBadge}
+                  </span>
+                  <span className="text-[11px] font-bold text-slate-500">{u.contestPeriod}</span>
+                </div>
+                <h2 className="mt-3 text-xl font-extrabold leading-snug text-[#0F172A]">{u.contestTitle}</h2>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{u.contestSub}</p>
+
+                <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-extrabold">
+                  <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-emerald-800">+100 TK</span>
+                  <span className="rounded-full bg-amber-100 px-2.5 py-1 text-amber-800">🥇 +500 TK</span>
+                  <span className="rounded-full bg-slate-200 px-2.5 py-1 text-slate-700">🥈 +300 TK</span>
+                  <span className="rounded-full bg-orange-100 px-2.5 py-1 text-orange-800">🥉 +150 TK</span>
+                </div>
+
+                {contestMission && (
+                  <button
+                    type="button"
+                    onClick={() => openMissionCapture(contestMission)}
+                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-4 text-sm font-extrabold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99]"
+                  >
+                    <Trophy className="h-4 w-4" />
+                    {u.contestJoinBtn}
+                  </button>
+                )}
+              </div>
+
+              {contestClips.length === 0 ? (
+                <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center text-sm font-medium text-slate-500 shadow-sm">
+                  {u.contestEmpty}
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {contestClips.map((c, idx) => {
+                    const alreadyVoted = Boolean(user && c.votedBy[user.uid]);
+                    const isMine = Boolean(user && c.uid === user.uid);
+                    const watchedSec = watchedSecondsByClip[c.id] ?? 0;
+                    const requiredWatchSec = Math.max(3, Math.ceil((c.durationSec || 6) / 2));
+                    const canSubmitReview = !c.videoUrl || watchedSec >= requiredWatchSec;
+                    return (
+                      <div key={c.id} className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            {idx < 3 && (
+                              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-extrabold text-amber-800">
+                                {rankMedals[idx]}
+                              </span>
+                            )}
+                            <span className="text-xs font-bold text-slate-600">@{c.username}</span>
+                          </div>
+                          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
+                            {t.qualityScore} {c.aiQualityScore}{u.scoreUnit}
+                          </span>
+                        </div>
+
+                        {c.videoUrl && (
+                          <video
+                            controls
+                            playsInline
+                            preload="none"
+                            poster={c.thumbnailUrl ?? undefined}
+                            src={`${c.videoUrl}?token=${encodeURIComponent(getAuthToken() || '')}`}
+                            onPlay={(e) => {
+                              if (playingVideoRef.current && playingVideoRef.current !== e.currentTarget) {
+                                playingVideoRef.current.pause();
+                              }
+                              playingVideoRef.current = e.currentTarget;
+                            }}
+                            onTimeUpdate={(e) => {
+                              const sec = Math.floor(e.currentTarget.currentTime);
+                              if (sec > (watchedSecondsByClip[c.id] ?? 0)) {
+                                setWatchedSecondsByClip((prev) => ({ ...prev, [c.id]: sec }));
+                              }
+                            }}
+                            className="mx-auto mt-3 block h-auto max-h-[440px] w-auto max-w-full rounded-2xl border border-slate-200 bg-black"
+                          />
+                        )}
+
+                        <div className="mt-3.5 border-t border-slate-100 pt-3.5">
+                          <div className="mb-2.5 flex items-center justify-between text-xs text-slate-500">
+                            <span>
+                              {t.consensusStatus}: {c.passVotes} 👍 / {c.rejectVotes} 👎
+                            </span>
+                            {isMine && !c.rewardPaid && (
+                              <button
+                                type="button"
+                                disabled={deletingClipId === c.id}
+                                onClick={() => void handleDeleteClip(c.id)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                                {locale === 'ko' ? '삭제' : 'Delete'}
+                              </button>
+                            )}
+                          </div>
+
+                          {isMine ? (
+                            <div className="rounded-xl bg-slate-50 py-2 text-center text-xs font-semibold text-slate-500">
+                              {t.myClipWaiting}
+                            </div>
+                          ) : alreadyVoted || c.status !== 'pending' ? (
+                            <div className="rounded-xl bg-emerald-50 py-2 text-center text-xs font-bold text-emerald-700">
+                              {t.alreadyVoted}
+                            </div>
+                          ) : (
+                            <div className="space-y-1.5">
+                              <div className="grid grid-cols-2 gap-2">
+                                <button
+                                  disabled={!canSubmitReview}
+                                  onClick={() => void handleVote(c.id, 'pass')}
+                                  className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 py-3 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-500"
+                                >
+                                  <ThumbsUp className="h-3.5 w-3.5" />
+                                  {t.votePass} (+5 TK)
+                                </button>
+                                <button
+                                  disabled={!canSubmitReview}
+                                  onClick={() => void handleVote(c.id, 'reject')}
+                                  className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-rose-200 bg-rose-50 py-3 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400"
+                                >
+                                  <ThumbsDown className="h-3.5 w-3.5" />
+                                  {t.voteReject}
+                                </button>
+                              </div>
+                              <p className="text-center text-[11px] text-slate-500">
+                                {!canSubmitReview
+                                  ? u.watchHalfPrompt(watchedSec, requiredWatchSec)
+                                  : u.consensusHint}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-center text-xs font-bold text-slate-600">
+                {u.contestNextTeaser}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* TAB 3: SOLOHOST DATA MARKET */}
         {tab === 'solohost' && (

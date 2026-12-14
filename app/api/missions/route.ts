@@ -5,8 +5,15 @@ import { createSeedState } from '@/lib/repository/memory';
 
 export const GET = withErrorHandling(async (req) => {
   await requireUser(req);
-  const rawMissions = await getRepository().listMissions();
+  const repo = getRepository();
+  const rawMissions = await repo.listMissions();
   const latestSeeds = createSeedState().missions;
+
+  // 스페셜 콘테스트 미션이 DB에 없으면 자동 시드
+  if (!rawMissions.some((m) => m.id === 'm-contest-moonwalk') && latestSeeds['m-contest-moonwalk']) {
+    const seededContest = await repo.saveMission(latestSeeds['m-contest-moonwalk']);
+    rawMissions.unshift(seededContest);
+  }
 
   // 모든 기본 미션 보상을 100 OT(1.0 Pi 기준)로 통일하고 최신 놀이터 챌린지 동기화
   const missions = rawMissions.map((m) => {
