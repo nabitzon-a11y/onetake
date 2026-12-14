@@ -45,19 +45,29 @@ export default function RewardsGuidePage() {
         </div>
 
         <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-base font-extrabold text-[#0F172A]">2. Pi 정산 기준</h2>
+          <h2 className="text-base font-extrabold text-[#0F172A]">2. Pi 정산 기준 및 계산 예시</h2>
           <div className="mt-3 space-y-2 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 text-xs leading-relaxed text-slate-700">
             <p>
-              • 기본 기준 목표는 <strong className="text-emerald-700">100 OT ≈ 1 Pi</strong>입니다.
+              • <strong className="text-emerald-700">100 OT ≈ 1 Pi</strong>로 환산하여 보상 정산을 위한 기준으로
+              삼습니다. 실제 보상은 <strong>전체 상금 풀(Pi)</strong>을 참여자들의 <strong>OT 비율</strong>대로
+              나누어 정산됩니다.
             </p>
-            <p>
-              • 실제 정산 시에는 <strong>전체 상금 풀(Pi)</strong>을 참여자들이 모은 <strong>OT 비율</strong>대로
-              나누어 지급합니다.
-            </p>
-            <p>
-              • 예를 들어 상금 풀 규모와 참여자 수가 기준과 같으면 <strong>100 OT당 1 Pi</strong>, 상금 풀이 더
-              크면 그 이상, 참여자가 더 많으면 비율에 따라 조정되어 지급됩니다.
-            </p>
+            <div className="mt-2 rounded-xl border border-emerald-200/70 bg-white p-3 space-y-1">
+              <p>
+                <strong>예시)</strong> 전체 상금 풀 <strong>60 Pi</strong> · 전체 유저 총 활동점수{' '}
+                <strong>6,000 OT</strong>
+              </p>
+              <p>
+                • 내 활동점수 <strong>600 OT</strong> (내 지분 <strong>10%</strong>)
+              </p>
+              <p>
+                • 계산: 60 Pi × 10% (600 OT ÷ 6,000 OT) ={' '}
+                <strong className="text-emerald-700">6.0 Pi 정산!</strong>
+              </p>
+              <p className="pt-1 text-[11px] text-slate-500">
+                ※ 참여자가 2배로 늘어 전체가 12,000 OT가 되면 내 지분은 5%가 되어 3.0 Pi로 조정됩니다.
+              </p>
+            </div>
           </div>
         </div>
 
