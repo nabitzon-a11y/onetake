@@ -28,18 +28,20 @@ export const DELETE = withErrorHandling(async (req) => {
       throw new HttpError(400, 'Verified & settled clips cannot be deleted.', 'ALREADY_SETTLED');
     }
 
-    await repo.deleteClip(clip.id);
-    await deleteStoredClip(clip.storageKey);
-
-    if (clip.status !== 'rejected') {
-      const mission = await repo.getMission(clip.missionId);
-      if (mission && mission.completedCount > 0) {
-        await repo.saveMission({
-          ...mission,
-          completedCount: Math.max(0, mission.completedCount - 1),
-        });
-      }
-    }
+    await Promise.all([
+      repo.deleteClip(clip.id),
+      deleteStoredClip(clip.storageKey),
+      clip.status !== 'rejected'
+        ? repo.getMission(clip.missionId).then((mission) =>
+            mission && mission.completedCount > 0
+              ? repo.saveMission({
+                  ...mission,
+                  completedCount: Math.max(0, mission.completedCount - 1),
+                })
+              : null,
+          )
+        : Promise.resolve(null),
+    ]);
 
     return ok({ deletedId: clip.id });
   });

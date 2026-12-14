@@ -559,12 +559,15 @@ export default function OneTakeApp() {
 
   const handleDeleteClip = async (clipId: string) => {
     if (!user) return;
+    const snapshot = clips;
     setDeletingClipId(clipId);
+    setClips((prev) => prev.filter((item) => item.id !== clipId));
     try {
       await api(`/api/clips/${clipId}`, { method: 'DELETE' });
       showToast(locale === 'ko' ? '영상을 삭제했습니다.' : 'Clip deleted.');
-      await loadAll();
+      void loadAll();
     } catch (err) {
+      setClips(snapshot);
       showToast((err as Error).message);
     } finally {
       setDeletingClipId(null);
