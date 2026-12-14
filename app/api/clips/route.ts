@@ -43,6 +43,13 @@ export const GET = withErrorHandling(async (req) => {
   const safeClips = clips.filter((c) => c.safetyClean !== false && (c.reportCount ?? 0) === 0);
   const filtered =
     filter === 'pending' || filter === 'verified' ? safeClips.filter((c) => c.status === filter) : safeClips;
+  if (filter === 'pending') {
+    filtered.sort(
+      (a, b) =>
+        Number((b.rewardAp ?? 100) >= 120) - Number((a.rewardAp ?? 100) >= 120) ||
+        b.createdAt.localeCompare(a.createdAt),
+    );
+  }
   return ok({ clips: filtered });
 });
 
@@ -71,7 +78,7 @@ export const POST = withErrorHandling(async (req) => {
         429,
         isPro
           ? `Daily safety limit reached (${PASS.PRO_DAILY_CLIPS} clips/day).`
-          : 'Daily free limit reached (3/day). Upgrade to Plus Pass for up to 20/day!',
+          : `Daily free limit reached (${PASS.FREE_DAILY_CLIPS}/day). Upgrade to Plus Pass for up to ${PASS.PRO_DAILY_CLIPS}/day!`,
         'QUOTA_EXCEEDED',
       );
     }

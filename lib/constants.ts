@@ -1,13 +1,13 @@
 export const APP_NAME = 'OneTake';
 
 export const PASS = {
-  PRICE_PI: 1,
+  PRICE_PI: 3,
   PERIOD_DAYS: 30,
   PLAN_ID: 'pro_30d' as const,
   FREE_DAILY_CLIPS: 3,
-  PRO_DAILY_CLIPS: 20, // 플러스 일일 제출 안전 상한
-  FREE_DAILY_REVIEWS: 20, // 무료 일일 검수 상한
-  PRO_DAILY_REVIEWS: 50, // 플러스 일일 검수 상한
+  PRO_DAILY_CLIPS: 10, // 플러스 일일 제출 안전 상한
+  FREE_DAILY_REVIEWS: 10, // 무료 일일 검수 상한
+  PRO_DAILY_REVIEWS: 40, // 플러스 일일 검수 상한
   PRO_AP_MULTIPLIER: 1.2, // 플러스 혜택: 보상 20% 추가
 };
 

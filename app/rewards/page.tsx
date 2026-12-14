@@ -38,7 +38,7 @@ export default function RewardsGuidePage() {
               <span className="shrink-0 font-extrabold text-sky-700">+5 TK</span>
             </li>
             <li className="flex items-start justify-between gap-2 rounded-2xl bg-amber-50 px-3.5 py-2.5">
-              <span>👑 <strong>OneTake 플러스 혜택</strong> (30일 / 1 Pi)</span>
+              <span>👑 <strong>OneTake 플러스 혜택</strong> (30일 / 3 Pi)</span>
               <span className="shrink-0 font-extrabold text-amber-800">+20 TK 추가 (총 120 TK)</span>
             </li>
           </ul>

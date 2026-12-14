@@ -704,7 +704,13 @@ export default function OneTakeApp() {
     }
     const uid = user?.uid ?? '';
     const canVote = (c: ActionClip) => c.status === 'pending' && Boolean(uid) && c.uid !== uid && !c.votedBy[uid];
-    return [...base].sort((a, b) => Number(canVote(b)) - Number(canVote(a)));
+    const isPlusClip = (c: ActionClip) => c.status === 'pending' && (c.rewardAp ?? 100) >= 120;
+    return [...base].sort(
+      (a, b) =>
+        Number(canVote(b)) - Number(canVote(a)) ||
+        Number(isPlusClip(b)) - Number(isPlusClip(a)) ||
+        b.createdAt.localeCompare(a.createdAt),
+    );
   }, [clips, feedFilter, feedSort, user?.uid]);
 
   const soloHostApiUrl =
