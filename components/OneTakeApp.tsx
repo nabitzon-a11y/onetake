@@ -1262,28 +1262,51 @@ export default function OneTakeApp() {
           const rankMedals = ['🥇 1', '🥈 2', '🥉 3'];
           return (
             <div className="animate-rise space-y-4">
-              <div className="rounded-3xl border border-amber-300 bg-gradient-to-br from-amber-50 via-white to-emerald-50 p-5 shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center rounded-full bg-amber-500 px-3 py-1 text-xs font-extrabold text-white">
+              <div className="relative overflow-hidden rounded-3xl border border-amber-400/50 bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#064E3B] p-5 text-white shadow-xl">
+                <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-amber-400/15 blur-2xl" />
+                <div className="pointer-events-none absolute -bottom-12 -left-10 h-36 w-36 rounded-full bg-emerald-400/15 blur-2xl" />
+
+                <div className="relative flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+                  <span className="inline-flex items-center rounded-full bg-amber-400 px-3 py-1 text-[11px] font-extrabold text-[#0F172A] shadow-sm">
                     {u.contestBadge}
                   </span>
-                  <span className="text-[11px] font-bold text-slate-500">{u.contestPeriod}</span>
+                  <span className="font-mono text-[11px] font-bold tracking-wide text-amber-200">
+                    {u.contestPeriod}
+                  </span>
                 </div>
-                <h2 className="mt-3 text-xl font-extrabold leading-snug text-[#0F172A]">{u.contestTitle}</h2>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{u.contestSub}</p>
 
-                <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-extrabold">
-                  <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-emerald-800">+100 TK</span>
-                  <span className="rounded-full bg-amber-100 px-2.5 py-1 text-amber-800">🥇 +500 TK</span>
-                  <span className="rounded-full bg-slate-200 px-2.5 py-1 text-slate-700">🥈 +300 TK</span>
-                  <span className="rounded-full bg-orange-100 px-2.5 py-1 text-orange-800">🥉 +150 TK</span>
+                <div className="relative mt-4 flex items-center gap-3.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-amber-300">
+                      ONETAKE SPECIAL EVENT
+                    </p>
+                    <h2 className="mt-1 text-xl font-extrabold leading-tight tracking-tight text-white">
+                      {u.contestTitle}
+                    </h2>
+                    <p className="mt-2 text-xs leading-relaxed text-slate-300">{u.contestSub}</p>
+                  </div>
+
+                  <div className="w-24 shrink-0 overflow-hidden rounded-2xl border-2 border-amber-300/70 bg-white p-0.5 shadow-lg sm:w-28">
+                    <img
+                      src="/images/moonwalk-poster.jpg"
+                      alt={u.contestTitle}
+                      className="aspect-[3/4] w-full rounded-xl object-cover"
+                    />
+                  </div>
+                </div>
+
+                <div className="relative mt-4 grid grid-cols-4 gap-1.5 rounded-2xl border border-white/10 bg-white/5 p-2 text-center text-[11px] font-extrabold">
+                  <div className="rounded-xl bg-emerald-500/20 py-1.5 text-emerald-200">+100 TK</div>
+                  <div className="rounded-xl bg-amber-400/20 py-1.5 text-amber-200">🥇 +500</div>
+                  <div className="rounded-xl bg-slate-400/20 py-1.5 text-slate-200">🥈 +300</div>
+                  <div className="rounded-xl bg-orange-400/20 py-1.5 text-orange-200">🥉 +150</div>
                 </div>
 
                 {contestMission && (
                   <button
                     type="button"
                     onClick={() => openMissionCapture(contestMission)}
-                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-4 text-sm font-extrabold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99]"
+                    className="relative mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 to-emerald-400 py-3.5 text-sm font-extrabold text-[#0F172A] shadow-md transition hover:brightness-105 active:scale-[0.99]"
                   >
                     <Trophy className="h-4 w-4" />
                     {u.contestJoinBtn}
