@@ -30,6 +30,7 @@ import {
   formatKind,
   formatViewpoint,
   getDict,
+  getUiExtras,
   pickLocalized,
 } from '@/lib/i18n';
 import {
@@ -77,6 +78,7 @@ interface SoloHostPayload {
 export default function OneTakeApp() {
   const [locale, setLocale] = useState<Locale>(DEFAULT_LOCALE);
   const t = useMemo(() => getDict(locale), [locale]);
+  const u = useMemo(() => getUiExtras(locale), [locale]);
 
   const [tab, setTab] = useState<NavTab>('feed');
   const [missionFilter, setMissionFilter] = useState<'all' | MissionKind>('all');
@@ -620,7 +622,7 @@ export default function OneTakeApp() {
           <Video className="h-8 w-8" />
         </div>
         <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-[#0F172A]">OneTake</h1>
-        <p className="mt-2 text-xs font-medium text-slate-500">불러오는 중...</p>
+        <p className="mt-2 text-xs font-medium text-slate-500">{u.loading}</p>
       </div>
     );
   }
@@ -653,9 +655,9 @@ export default function OneTakeApp() {
         <p className="mt-2 text-sm font-medium text-slate-600">{t.loginGateTitle}</p>
 
         <div className="mt-5 flex flex-wrap justify-center gap-2 text-xs font-semibold text-slate-600">
-          <span className="rounded-full border border-slate-200 bg-white px-3 py-1">무편집 챌린지</span>
-          <span className="rounded-full border border-slate-200 bg-white px-3 py-1">5~15초 숏폼</span>
-          <span className="rounded-full border border-slate-200 bg-white px-3 py-1">Pi 보상</span>
+          <span className="rounded-full border border-slate-200 bg-white px-3 py-1">{u.chipUncut}</span>
+          <span className="rounded-full border border-slate-200 bg-white px-3 py-1">{u.chipShort}</span>
+          <span className="rounded-full border border-slate-200 bg-white px-3 py-1">{u.chipReward}</span>
         </div>
 
         <div className="mt-7 w-full rounded-3xl border border-slate-200 bg-white p-6 text-left shadow-sm">
@@ -789,7 +791,7 @@ export default function OneTakeApp() {
                 <div className="rounded-3xl border border-emerald-200 bg-white p-5 shadow-sm">
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex shrink-0 items-center rounded-full bg-amber-50 px-3 py-1 text-xs font-extrabold text-amber-700">
-                      오늘의 챌린지 · +{((featured?.rewardAp ?? 100) / 100).toFixed(1)} Pi
+                      {u.todayChallenge} · +{((featured?.rewardAp ?? 100) / 100).toFixed(1)} Pi
                     </span>
                     <button
                       type="button"
@@ -799,7 +801,7 @@ export default function OneTakeApp() {
                       }}
                       className="shrink-0 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-bold text-sky-700"
                     >
-                      영상 검사 {pendingCount}건 →
+                      {u.reviewCountBtn(pendingCount)}
                     </button>
                   </div>
 
@@ -826,7 +828,7 @@ export default function OneTakeApp() {
                           onClick={() => openMissionCapture(freeMission)}
                           className="flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 py-3 text-xs font-extrabold text-[#0F172A] transition hover:bg-slate-100"
                         >
-                          ✨ 자유 주제 원샷 원테이크 올리기
+                          {u.freeChallengeBtn}
                         </button>
                       )}
                     </div>
@@ -880,11 +882,11 @@ export default function OneTakeApp() {
                     </span>
                     <div className="flex items-center gap-1.5 text-xs font-extrabold">
                       <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700">
-                        +{(m.rewardAp / 100 || 1).toFixed(1)} Pi 적립
+                        {u.earnPiSuffix((m.rewardAp / 100 || 1).toFixed(1))}
                       </span>
                       {m.bountyPi > 0 && (
                         <span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-700">
-                          의뢰 {m.bountyPi} π
+                          {u.bountyLabel(m.bountyPi)}
                         </span>
                       )}
                     </div>
@@ -935,7 +937,7 @@ export default function OneTakeApp() {
                       : 'border border-slate-200 bg-white text-slate-600'
                   }`}
                 >
-                  🔥 Top 인기
+                  {u.filterTop}
                 </button>
                 <button
                   type="button"
@@ -949,7 +951,7 @@ export default function OneTakeApp() {
                       : 'border border-slate-200 bg-white text-slate-600'
                   }`}
                 >
-                  검수 대기
+                  {u.filterPendingShort}
                 </button>
                 <button
                   type="button"
@@ -960,7 +962,7 @@ export default function OneTakeApp() {
                       : 'border border-slate-200 bg-white text-slate-600'
                   }`}
                 >
-                  합의 완료
+                  {u.filterDoneShort}
                 </button>
               </div>
             </div>
@@ -1014,7 +1016,7 @@ export default function OneTakeApp() {
                               setWatchedSecondsByClip((prev) => ({ ...prev, [c.id]: sec }));
                             }
                           }}
-                          className="mx-auto mt-3 block h-auto max-h-[440px] w-auto max-w-full rounded-2xl border border-slate-200 bg-slate-100"
+                          className="mx-auto mt-3 block h-auto max-h-[440px] w-full rounded-2xl border border-slate-200 bg-slate-100 object-contain"
                         />
                       ) : (
                         c.thumbnailUrl && (
@@ -1028,13 +1030,13 @@ export default function OneTakeApp() {
 
                       <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-bold">
                         <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700">
-                          {t.qualityScore} {c.aiQualityScore}점
+                          {t.qualityScore} {c.aiQualityScore}{u.scoreUnit}
                         </span>
                         <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">
                           {c.durationSec}s · {formatViewpoint(c.viewpoint, t)}
                         </span>
                         <span className="rounded-full bg-sky-50 px-2.5 py-1 text-sky-700">
-                          안전 확인
+                          {u.safetyVerified}
                         </span>
                       </div>
 
@@ -1088,8 +1090,8 @@ export default function OneTakeApp() {
                             </div>
                             <p className="text-center text-[11px] text-slate-500">
                               {!canSubmitReview
-                                ? `영상을 절반 이상(${requiredWatchSec}초) 재생하면 버튼이 열립니다 (${watchedSec}/${requiredWatchSec}초)`
-                                : '다수 합의와 일치하면 보상이 적립돼요'}
+                                ? u.watchHalfPrompt(watchedSec, requiredWatchSec)
+                                : u.consensusHint}
                             </p>
                           </div>
                         )}
@@ -1114,10 +1116,10 @@ export default function OneTakeApp() {
             <div className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
               {(
                 [
-                  ['all', '전체'],
-                  ['kitchen_pour', '주방·따르기'],
-                  ['grasp_move', '집기·옮기기'],
-                  ['zipper_pack', '포장·지퍼'],
+                  ['all', u.catAll],
+                  ['kitchen_pour', u.catKitchen],
+                  ['grasp_move', u.catGrasp],
+                  ['zipper_pack', u.catZipper],
                 ] as const
               ).map(([cat, label]) => (
                 <button
@@ -1137,7 +1139,7 @@ export default function OneTakeApp() {
 
             {/* Envato-style Contributor Pool Banner */}
             <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs font-semibold text-emerald-800">
-              데이터 팩 매출의 50%는 해당 영상 촬영·검수 기여자 보상 풀로 적립됩니다.
+              {u.poolBanner}
             </div>
 
             {/* Category Packs Overview when 'all' is selected */}
@@ -1145,9 +1147,9 @@ export default function OneTakeApp() {
               <div className="grid grid-cols-3 gap-2">
                 {(
                   [
-                    ['kitchen_pour', '주방·따르기'],
-                    ['grasp_move', '집기·옮기기'],
-                    ['zipper_pack', '포장·지퍼'],
+                    ['kitchen_pour', u.catKitchen],
+                    ['grasp_move', u.catGrasp],
+                    ['zipper_pack', u.catZipper],
                   ] as const
                 ).map(([cat, label]) => (
                   <button
@@ -1158,7 +1160,7 @@ export default function OneTakeApp() {
                   >
                     <div className="text-[11px] font-bold text-slate-600">{label}</div>
                     <div className="mt-1 text-xs font-extrabold text-sky-700">
-                      {DATASET_PACK.CATEGORY_PRICE_PI} Pi 팩 →
+                      {u.packSuffix(DATASET_PACK.CATEGORY_PRICE_PI)}
                     </div>
                   </button>
                 ))}
@@ -1170,18 +1172,14 @@ export default function OneTakeApp() {
               <div className="rounded-3xl border border-sky-200 bg-white p-5 shadow-sm">
                 <div className="flex items-center justify-between">
                   <span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-bold text-sky-700">
-                    개별 카테고리 팩 · {soloHostData?.verifiedCount ?? 0}개 영상
+                    {u.catPackBadge(soloHostData?.verifiedCount ?? 0)}
                   </span>
                   <span className="text-sm font-extrabold text-[#0F172A]">{DATASET_PACK.CATEGORY_PRICE_PI} Pi</span>
                 </div>
                 <h3 className="mt-3 text-lg font-extrabold text-[#0F172A]">
-                  {datasetCategory === 'kitchen_pour'
-                    ? '주방·따르기 동작 팩 (MP4 + JSONL)'
-                    : datasetCategory === 'grasp_move'
-                      ? '집기·옮기기 동작 팩 (MP4 + JSONL)'
-                      : '포장·지퍼 동작 팩 (MP4 + JSONL)'}
+                  {u.catPackTitle(datasetCategory)}
                 </h3>
-                <p className="mt-1 text-xs text-slate-500">OpenMind OM1 · SoloHost 즉시 투입 규격</p>
+                <p className="mt-1 text-xs text-slate-500">{u.catPackSub}</p>
 
                 {soloHostData?.unlocked ? (
                   <button
@@ -1190,7 +1188,7 @@ export default function OneTakeApp() {
                     className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-sky-600 py-3.5 text-sm font-extrabold text-white shadow-sm hover:bg-sky-700"
                   >
                     <Download className="h-4 w-4" />
-                    이 카테고리 팩 JSONL 받기
+                    {u.downloadCatPack}
                   </button>
                 ) : (
                   <button
@@ -1199,7 +1197,7 @@ export default function OneTakeApp() {
                     onClick={() => void handleBuyDatasetPack(datasetCategory, DATASET_PACK.CATEGORY_PRICE_PI)}
                     className="mt-4 w-full rounded-2xl bg-sky-600 py-3.5 text-sm font-extrabold text-white shadow-sm hover:bg-sky-700 disabled:opacity-50"
                   >
-                    {DATASET_PACK.CATEGORY_PRICE_PI} Pi로 이 팩 받기
+                    {u.buyCatPack(DATASET_PACK.CATEGORY_PRICE_PI)}
                   </button>
                 )}
               </div>
@@ -1209,12 +1207,12 @@ export default function OneTakeApp() {
             <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between">
                 <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700">
-                  전체 올인원 팩 · {soloHostData?.categoryCounts?.all ?? soloHostData?.verifiedCount ?? 0}개
+                  {u.allPackBadge(soloHostData?.categoryCounts?.all ?? soloHostData?.verifiedCount ?? 0)}
                 </span>
                 <span className="text-sm font-extrabold text-[#0F172A]">{DATASET_PACK.PRICE_PI} Pi</span>
               </div>
-              <h3 className="mt-3 text-lg font-extrabold text-[#0F172A]">가정용 로봇 파지 올인원 세트</h3>
-              <p className="mt-1 text-xs text-slate-500">검수 합의가 끝난 전체 10초 영상 + Action Trace JSONL 일괄 다운로드</p>
+              <h3 className="mt-3 text-lg font-extrabold text-[#0F172A]">{u.allPackTitle}</h3>
+              <p className="mt-1 text-xs text-slate-500">{u.allPackSub}</p>
 
               <div className="mt-4 flex gap-2">
                 <button
@@ -1234,7 +1232,7 @@ export default function OneTakeApp() {
                   className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl border border-emerald-200 bg-emerald-50 py-3 text-xs font-bold text-emerald-700"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  {soloHostData?.unlocked ? '전체 JSONL 받기' : '샘플 2건 미리받기'}
+                  {soloHostData?.unlocked ? u.downloadAllJsonl : u.downloadSample2}
                 </button>
               </div>
 
@@ -1480,26 +1478,26 @@ export default function OneTakeApp() {
               <div className="mt-4 space-y-3.5">
                 {/* 3-Step Visual Stepper */}
                 <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-slate-100 p-1.5 text-center text-[11px] font-bold">
-                  <div className="rounded-xl bg-emerald-600 py-1.5 text-white">1. 카메라 ✓</div>
+                  <div className="rounded-xl bg-emerald-600 py-1.5 text-white">{u.stepCam}</div>
                   <div
                     className={`rounded-xl py-1.5 ${
                       videoSelectedName ? 'bg-emerald-600 text-white' : 'bg-white text-sky-700 shadow-sm'
                     }`}
                   >
-                    2. 10초 촬영 {videoSelectedName ? '✓' : ''}
+                    {u.stepShoot} {videoSelectedName ? '✓' : ''}
                   </div>
                   <div
                     className={`rounded-xl py-1.5 ${
                       videoSelectedName && consentChecked ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-400'
                     }`}
                   >
-                    3. 제출
+                    {u.stepSubmit}
                   </div>
                 </div>
 
                 {camOpen ? (
                   <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-900">
-                    필수: 편집·상업음원 금지 · 본인 단독 · 5~15초 원테이크 (비의료 참고용)
+                    {u.camRuleShort}
                   </p>
                 ) : (
                   <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5">
@@ -1510,7 +1508,7 @@ export default function OneTakeApp() {
                       <li>3. {t.rulePrivacy}</li>
                     </ul>
                     <p className="mt-2 border-t border-amber-200/70 pt-2 text-[11px] text-amber-800">
-                      ※ 웰니스·동작 챌린지는 의료적 진단·치료를 대체하지 않는 참고용 기록입니다.
+                      {u.nonMedicalNotice}
                     </p>
                   </div>
                 )}
@@ -1540,7 +1538,7 @@ export default function OneTakeApp() {
                         playsInline
                         muted
                         autoPlay
-                        className="mx-auto block h-auto max-h-[380px] w-auto max-w-full bg-black object-contain"
+                        className="mx-auto block h-auto max-h-[380px] w-full bg-black object-contain"
                       />
                       {/* 상단 오버레이: 상태 + 전환/닫기 */}
                       <div className="absolute left-2.5 right-2.5 top-2.5 flex items-center justify-between gap-2">
@@ -1556,8 +1554,8 @@ export default function OneTakeApp() {
                           {recording
                             ? `● REC ${recSec}s / 10s`
                             : countdownSec !== null
-                              ? `${countdownSec}초 뒤 시작!`
-                              : '핸즈프리 · 3초 후 10초 녹화'}
+                              ? u.countdownStartsIn(countdownSec)
+                              : u.handsFreeBadge}
                         </span>
                         <div className="flex items-center gap-1.5">
                           {!recording && countdownSec === null && (
@@ -1566,7 +1564,7 @@ export default function OneTakeApp() {
                               onClick={() => void startInAppCamera(facing === 'environment' ? 'user' : 'environment')}
                               className="rounded-full bg-black/65 px-3 py-1 text-xs font-bold text-white backdrop-blur-sm"
                             >
-                              {facing === 'environment' ? '셀카 전환' : '후면 전환'}
+                              {facing === 'environment' ? u.switchSelfie : u.switchRear}
                             </button>
                           )}
                           <button
@@ -1574,7 +1572,7 @@ export default function OneTakeApp() {
                             onClick={stopInAppCamera}
                             className="rounded-full bg-black/65 px-3 py-1 text-xs font-bold text-slate-200 backdrop-blur-sm"
                           >
-                            닫기
+                            {u.closeCam}
                           </button>
                         </div>
                       </div>
@@ -1583,14 +1581,14 @@ export default function OneTakeApp() {
                         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-black/45">
                           <span className="text-6xl font-black text-white drop-shadow-lg">{countdownSec}</span>
                           <span className="mt-2 rounded-full bg-black/70 px-3 py-1 text-xs font-bold text-emerald-300">
-                            폰을 세우고 자세를 잡으세요!
+                            {u.countdownPose}
                           </span>
                         </div>
                       )}
 
                       <div className="pointer-events-none absolute inset-4 top-12 rounded-xl border border-dashed border-emerald-400/70" />
                       <div className="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/70 px-3 py-1 text-[11px] font-semibold text-white">
-                        동작과 사물이 프레임 안에 들어오게 맞춰주세요
+                        {u.frameGuide}
                       </div>
                     </div>
 
@@ -1606,10 +1604,10 @@ export default function OneTakeApp() {
                       }`}
                     >
                       {recording
-                        ? `■ 촬영 멈추기 (${recSec}초 / 10초 자동 종료)`
+                        ? u.stopRecBtn(recSec)
                         : countdownSec !== null
-                          ? `준비 중 (${countdownSec}초) · 탭하면 취소`
-                          : '● 핸즈프리 시작 (3초 후 10초 자동 녹화)'}
+                          ? u.cancelCountdownBtn(countdownSec)
+                          : u.startHandsFreeBtn}
                     </button>
                   </div>
                 )}

@@ -845,6 +845,441 @@ const DICT: Record<Locale, Translations> = {
   },
 };
 
+export interface UiExtras {
+  loading: string;
+  chipUncut: string;
+  chipShort: string;
+  chipReward: string;
+  todayChallenge: string;
+  reviewCountBtn: (n: number) => string;
+  freeChallengeBtn: string;
+  earnPiSuffix: (pi: string) => string;
+  bountyLabel: (pi: number) => string;
+  filterTop: string;
+  filterPendingShort: string;
+  filterDoneShort: string;
+  scoreUnit: string;
+  safetyVerified: string;
+  watchHalfPrompt: (watched: number, req: number) => string;
+  consensusHint: string;
+  catAll: string;
+  catKitchen: string;
+  catGrasp: string;
+  catZipper: string;
+  poolBanner: string;
+  packSuffix: (pi: number) => string;
+  catPackBadge: (n: number) => string;
+  catPackTitle: (cat: 'kitchen_pour' | 'grasp_move' | 'zipper_pack') => string;
+  catPackSub: string;
+  downloadCatPack: string;
+  buyCatPack: (pi: number) => string;
+  allPackBadge: (n: number) => string;
+  allPackTitle: string;
+  allPackSub: string;
+  downloadAllJsonl: string;
+  downloadSample2: string;
+  stepCam: string;
+  stepShoot: string;
+  stepSubmit: string;
+  camRuleShort: string;
+  nonMedicalNotice: string;
+  countdownStartsIn: (s: number) => string;
+  handsFreeBadge: string;
+  switchSelfie: string;
+  switchRear: string;
+  closeCam: string;
+  countdownPose: string;
+  frameGuide: string;
+  stopRecBtn: (s: number) => string;
+  cancelCountdownBtn: (s: number) => string;
+  startHandsFreeBtn: string;
+}
+
+const UI_EXTRAS: Record<Locale, UiExtras> = {
+  ko: {
+    loading: '불러오는 중...',
+    chipUncut: '무편집 챌린지',
+    chipShort: '5~15초 숏폼',
+    chipReward: 'Pi 보상',
+    todayChallenge: '오늘의 챌린지',
+    reviewCountBtn: (n) => `영상 검사 ${n}건 →`,
+    freeChallengeBtn: '✨ 자유 주제 원샷 원테이크 올리기',
+    earnPiSuffix: (pi) => `+${pi} Pi 적립`,
+    bountyLabel: (pi) => `의뢰 ${pi} π`,
+    filterTop: '🔥 Top 인기',
+    filterPendingShort: '검수 대기',
+    filterDoneShort: '합의 완료',
+    scoreUnit: '점',
+    safetyVerified: '안전 확인',
+    watchHalfPrompt: (w, r) => `영상을 절반 이상(${r}초) 재생하면 버튼이 열립니다 (${w}/${r}초)`,
+    consensusHint: '다수 합의와 일치하면 보상이 적립돼요',
+    catAll: '전체',
+    catKitchen: '주방·따르기',
+    catGrasp: '집기·옮기기',
+    catZipper: '포장·지퍼',
+    poolBanner: '데이터 팩 매출의 50%는 해당 영상 촬영·검수 기여자 보상 풀로 적립됩니다.',
+    packSuffix: (pi) => `${pi} Pi 팩 →`,
+    catPackBadge: (n) => `개별 카테고리 팩 · ${n}개 영상`,
+    catPackTitle: (cat) =>
+      cat === 'kitchen_pour'
+        ? '주방·따르기 동작 팩 (MP4 + JSONL)'
+        : cat === 'grasp_move'
+          ? '집기·옮기기 동작 팩 (MP4 + JSONL)'
+          : '포장·지퍼 동작 팩 (MP4 + JSONL)',
+    catPackSub: 'OpenMind OM1 · SoloHost 즉시 투입 규격',
+    downloadCatPack: '이 카테고리 팩 JSONL 받기',
+    buyCatPack: (pi) => `${pi} Pi로 이 팩 받기`,
+    allPackBadge: (n) => `전체 올인원 팩 · ${n}개`,
+    allPackTitle: '가정용 로봇 파지 올인원 세트',
+    allPackSub: '검수 합의가 끝난 전체 영상 + Action Trace JSONL 일괄 다운로드',
+    downloadAllJsonl: '전체 JSONL 받기',
+    downloadSample2: '샘플 2건 미리받기',
+    stepCam: '1. 카메라 ✓',
+    stepShoot: '2. 원샷 촬영',
+    stepSubmit: '3. 제출',
+    camRuleShort: '필수: 편집·상업음원 금지 · 본인 단독 · 5~15초 원테이크 (비의료 참고용)',
+    nonMedicalNotice: '※ 웰니스·동작 챌린지는 의료적 진단·치료를 대체하지 않는 참고용 기록입니다.',
+    countdownStartsIn: (s) => `${s}초 뒤 시작!`,
+    handsFreeBadge: '핸즈프리 · 3초 후 10초 녹화',
+    switchSelfie: '셀카 전환',
+    switchRear: '후면 전환',
+    closeCam: '닫기',
+    countdownPose: '폰을 세우고 자세를 잡으세요!',
+    frameGuide: '동작과 사물이 프레임 안에 들어오게 맞춰주세요',
+    stopRecBtn: (s) => `■ 촬영 멈추기 (${s}초 / 10초 자동 종료)`,
+    cancelCountdownBtn: (s) => `준비 중 (${s}초) · 탭하면 취소`,
+    startHandsFreeBtn: '● 핸즈프리 시작 (3초 후 10초 자동 녹화)',
+  },
+  en: {
+    loading: 'Loading...',
+    chipUncut: 'Uncut Challenge',
+    chipShort: '5–15s Short-Form',
+    chipReward: 'Pi Rewards',
+    todayChallenge: "Today's Challenge",
+    reviewCountBtn: (n) => `Verify ${n} →`,
+    freeChallengeBtn: '✨ Post Open OneTake Challenge',
+    earnPiSuffix: (pi) => `+${pi} Pi`,
+    bountyLabel: (pi) => `Bounty ${pi} π`,
+    filterTop: '🔥 Top',
+    filterPendingShort: 'Needs Review',
+    filterDoneShort: 'Verified',
+    scoreUnit: 'pts',
+    safetyVerified: 'Safety OK',
+    watchHalfPrompt: (w, r) => `Watch at least half (${r}s) to unlock vote (${w}/${r}s)`,
+    consensusHint: 'Match majority consensus to earn rewards',
+    catAll: 'All',
+    catKitchen: 'Kitchen & Pour',
+    catGrasp: 'Grasp & Move',
+    catZipper: 'Zip & Pack',
+    poolBanner: '50% of data pack sales go into the contributor reward pool.',
+    packSuffix: (pi) => `${pi} Pi Pack →`,
+    catPackBadge: (n) => `Category Pack · ${n} clips`,
+    catPackTitle: (cat) =>
+      cat === 'kitchen_pour'
+        ? 'Kitchen & Pour Pack (MP4 + JSONL)'
+        : cat === 'grasp_move'
+          ? 'Grasp & Move Pack (MP4 + JSONL)'
+          : 'Zip & Pack Action Pack (MP4 + JSONL)',
+    catPackSub: 'Ready for OpenMind OM1 & SoloHost nodes',
+    downloadCatPack: 'Download Category JSONL',
+    buyCatPack: (pi) => `Unlock Pack for ${pi} Pi`,
+    allPackBadge: (n) => `All-in-One Pack · ${n} clips`,
+    allPackTitle: 'Complete Action All-in-One Set',
+    allPackSub: 'Full verified clips + Action Trace JSONL bundle',
+    downloadAllJsonl: 'Download Full JSONL',
+    downloadSample2: 'Preview 2 Samples',
+    stepCam: '1. Camera ✓',
+    stepShoot: '2. OneTake',
+    stepSubmit: '3. Submit',
+    camRuleShort: 'Required: No edits/copyright audio · Solo only · 5–15s uncut',
+    nonMedicalNotice: '※ Wellness & motion challenges are non-medical references only.',
+    countdownStartsIn: (s) => `Starts in ${s}s!`,
+    handsFreeBadge: 'Hands-Free · 3s prep, 10s rec',
+    switchSelfie: 'Selfie',
+    switchRear: 'Rear Cam',
+    closeCam: 'Close',
+    countdownPose: 'Prop phone & get ready!',
+    frameGuide: 'Keep action & objects inside frame',
+    stopRecBtn: (s) => `■ Stop (${s}s / 10s auto-stop)`,
+    cancelCountdownBtn: (s) => `Ready in ${s}s · Tap to cancel`,
+    startHandsFreeBtn: '● Start Hands-Free (3s prep → 10s rec)',
+  },
+  id: {
+    loading: 'Memuat...',
+    chipUncut: 'Tantangan Tanpa Potong',
+    chipShort: 'Video 5–15d',
+    chipReward: 'Hadiah Pi',
+    todayChallenge: 'Tantangan Hari Ini',
+    reviewCountBtn: (n) => `Periksa ${n} →`,
+    freeChallengeBtn: '✨ Unggah Tantangan Bebas OneTake',
+    earnPiSuffix: (pi) => `+${pi} Pi`,
+    bountyLabel: (pi) => `Misi ${pi} π`,
+    filterTop: '🔥 Populer',
+    filterPendingShort: 'Perlu Cek',
+    filterDoneShort: 'Selesai',
+    scoreUnit: 'poin',
+    safetyVerified: 'Aman',
+    watchHalfPrompt: (w, r) => `Tonton minimal setengah (${r}d) untuk memilih (${w}/${r}d)`,
+    consensusHint: 'Cocok dengan mayoritas untuk dapat hadiah',
+    catAll: 'Semua',
+    catKitchen: 'Dapur & Tuang',
+    catGrasp: 'Ambil & Pindah',
+    catZipper: 'Kemasan & Zip',
+    poolBanner: '50% penjualan paket data masuk ke pool hadiah kontributor.',
+    packSuffix: (pi) => `Paket ${pi} Pi →`,
+    catPackBadge: (n) => `Paket Kategori · ${n} klip`,
+    catPackTitle: (cat) =>
+      cat === 'kitchen_pour'
+        ? 'Paket Dapur & Tuang (MP4 + JSONL)'
+        : cat === 'grasp_move'
+          ? 'Paket Ambil & Pindah (MP4 + JSONL)'
+          : 'Paket Kemasan & Zip (MP4 + JSONL)',
+    catPackSub: 'Siap untuk OpenMind OM1 & SoloHost',
+    downloadCatPack: 'Unduh JSONL Kategori',
+    buyCatPack: (pi) => `Buka Paket (${pi} Pi)`,
+    allPackBadge: (n) => `Paket Lengkap · ${n} klip`,
+    allPackTitle: 'Set Lengkap Aksi Robot Rumah',
+    allPackSub: 'Semua klip terverifikasi + bundel Action Trace JSONL',
+    downloadAllJsonl: 'Unduh Semua JSONL',
+    downloadSample2: 'Lihat 2 Contoh',
+    stepCam: '1. Kamera ✓',
+    stepShoot: '2. Rekam',
+    stepSubmit: '3. Kirim',
+    camRuleShort: 'Wajib: Tanpa edit/musik berhak cipta · Sendiri · 5–15d',
+    nonMedicalNotice: '※ Tantangan kebugaran bukan pengganti diagnosis medis.',
+    countdownStartsIn: (s) => `Mulai dalam ${s}d!`,
+    handsFreeBadge: 'Hands-Free · 3d siap, 10d rekam',
+    switchSelfie: 'Selfie',
+    switchRear: 'Belakang',
+    closeCam: 'Tutup',
+    countdownPose: 'Sandarkan ponsel & bersiap!',
+    frameGuide: 'Pastikan aksi & objek masuk bingkai',
+    stopRecBtn: (s) => `■ Berhenti (${s}d / otomatis 10d)`,
+    cancelCountdownBtn: (s) => `Siap dalam ${s}d · Ketuk batal`,
+    startHandsFreeBtn: '● Mulai Hands-Free (3d siap → 10d)',
+  },
+  vi: {
+    loading: 'Đang tải...',
+    chipUncut: 'Thử thách nguyên bản',
+    chipShort: 'Video 5–15s',
+    chipReward: 'Thưởng Pi',
+    todayChallenge: 'Thử thách hôm nay',
+    reviewCountBtn: (n) => `Kiểm tra ${n} →`,
+    freeChallengeBtn: '✨ Đăng thử thách OneTake tự do',
+    earnPiSuffix: (pi) => `+${pi} Pi`,
+    bountyLabel: (pi) => `Thưởng ${pi} π`,
+    filterTop: '🔥 Nổi bật',
+    filterPendingShort: 'Chờ duyệt',
+    filterDoneShort: 'Hoàn tất',
+    scoreUnit: 'điểm',
+    safetyVerified: 'An toàn',
+    watchHalfPrompt: (w, r) => `Xem ít nhất một nửa (${r}s) để mở khóa (${w}/${r}s)`,
+    consensusHint: 'Trùng khớp đa số để nhận thưởng',
+    catAll: 'Tất cả',
+    catKitchen: 'Bếp & Rót',
+    catGrasp: 'Cầm & Chuyển',
+    catZipper: 'Đóng gói & Zip',
+    poolBanner: '50% doanh thu gói dữ liệu được chia vào quỹ thưởng người đóng góp.',
+    packSuffix: (pi) => `Gói ${pi} Pi →`,
+    catPackBadge: (n) => `Gói danh mục · ${n} video`,
+    catPackTitle: (cat) =>
+      cat === 'kitchen_pour'
+        ? 'Gói Bếp & Rót (MP4 + JSONL)'
+        : cat === 'grasp_move'
+          ? 'Gói Cầm & Chuyển (MP4 + JSONL)'
+          : 'Gói Đóng gói & Zip (MP4 + JSONL)',
+    catPackSub: 'Tương thích OpenMind OM1 & SoloHost',
+    downloadCatPack: 'Tải JSONL danh mục',
+    buyCatPack: (pi) => `Mở khóa gói (${pi} Pi)`,
+    allPackBadge: (n) => `Gói đầy đủ · ${n} video`,
+    allPackTitle: 'Bộ dữ liệu hành động toàn diện',
+    allPackSub: 'Toàn bộ video đã duyệt + Action Trace JSONL',
+    downloadAllJsonl: 'Tải toàn bộ JSONL',
+    downloadSample2: 'Xem 2 mẫu',
+    stepCam: '1. Camera ✓',
+    stepShoot: '2. Quay',
+    stepSubmit: '3. Gửi',
+    camRuleShort: 'Bắt buộc: Không cắt ghép/nhạc bản quyền · Một mình · 5–15s',
+    nonMedicalNotice: '※ Thử thách vận động không thay thế chẩn đoán y tế.',
+    countdownStartsIn: (s) => `Bắt đầu sau ${s}s!`,
+    handsFreeBadge: 'Rảnh tay · 3s chuẩn bị, 10s quay',
+    switchSelfie: 'Camera trước',
+    switchRear: 'Camera sau',
+    closeCam: 'Đóng',
+    countdownPose: 'Đặt máy cố định & chuẩn bị!',
+    frameGuide: 'Giữ động tác & vật thể trong khung hình',
+    stopRecBtn: (s) => `■ Dừng (${s}s / tự dừng 10s)`,
+    cancelCountdownBtn: (s) => `Chuẩn bị (${s}s) · Chạm để hủy`,
+    startHandsFreeBtn: '● Bắt đầu rảnh tay (3s → 10s)',
+  },
+  es: {
+    loading: 'Cargando...',
+    chipUncut: 'Reto Sin Cortes',
+    chipShort: 'Shorts 5–15s',
+    chipReward: 'Premios Pi',
+    todayChallenge: 'Reto de Hoy',
+    reviewCountBtn: (n) => `Revisar ${n} →`,
+    freeChallengeBtn: '✨ Subir Reto Libre OneTake',
+    earnPiSuffix: (pi) => `+${pi} Pi`,
+    bountyLabel: (pi) => `Premio ${pi} π`,
+    filterTop: '🔥 Top',
+    filterPendingShort: 'Pendientes',
+    filterDoneShort: 'Listos',
+    scoreUnit: 'pts',
+    safetyVerified: 'Seguro',
+    watchHalfPrompt: (w, r) => `Mira al menos la mitad (${r}s) para votar (${w}/${r}s)`,
+    consensusHint: 'Coincide con la mayoría para ganar premio',
+    catAll: 'Todo',
+    catKitchen: 'Cocina y Servir',
+    catGrasp: 'Tomar y Mover',
+    catZipper: 'Bolsas y Cierre',
+    poolBanner: 'El 50% de las ventas va al fondo de recompensas para creadores.',
+    packSuffix: (pi) => `Pack ${pi} Pi →`,
+    catPackBadge: (n) => `Pack Categoría · ${n} clips`,
+    catPackTitle: (cat) =>
+      cat === 'kitchen_pour'
+        ? 'Pack Cocina y Servir (MP4 + JSONL)'
+        : cat === 'grasp_move'
+          ? 'Pack Tomar y Mover (MP4 + JSONL)'
+          : 'Pack Bolsas y Cierre (MP4 + JSONL)',
+    catPackSub: 'Listo para OpenMind OM1 y SoloHost',
+    downloadCatPack: 'Descargar JSONL',
+    buyCatPack: (pi) => `Desbloquear por ${pi} Pi`,
+    allPackBadge: (n) => `Pack Completo · ${n} clips`,
+    allPackTitle: 'Set Completo de Acciones',
+    allPackSub: 'Todos los clips verificados + paquete JSONL',
+    downloadAllJsonl: 'Descargar JSONL Total',
+    downloadSample2: 'Ver 2 Muestras',
+    stepCam: '1. Cámara ✓',
+    stepShoot: '2. Grabar',
+    stepSubmit: '3. Enviar',
+    camRuleShort: 'Obligatorio: Sin cortes/música comercial · Solo · 5–15s',
+    nonMedicalNotice: '※ Los retos de bienestar no sustituyen consejo médico.',
+    countdownStartsIn: (s) => `¡Empieza en ${s}s!`,
+    handsFreeBadge: 'Manos libres · 3s prep, 10s grab',
+    switchSelfie: 'Selfie',
+    switchRear: 'Trasera',
+    closeCam: 'Cerrar',
+    countdownPose: '¡Apoya el móvil y prepárate!',
+    frameGuide: 'Mantén la acción dentro del marco',
+    stopRecBtn: (s) => `■ Parar (${s}s / auto 10s)`,
+    cancelCountdownBtn: (s) => `En ${s}s · Toca para cancelar`,
+    startHandsFreeBtn: '● Iniciar Manos Libres (3s → 10s)',
+  },
+  zh: {
+    loading: '加载中...',
+    chipUncut: '无剪辑挑战',
+    chipShort: '5–15秒短视频',
+    chipReward: 'Pi 奖励',
+    todayChallenge: '今日挑战',
+    reviewCountBtn: (n) => `待审 ${n} 条 →`,
+    freeChallengeBtn: '✨ 发布自由主题一镜到底',
+    earnPiSuffix: (pi) => `+${pi} Pi`,
+    bountyLabel: (pi) => `悬赏 ${pi} π`,
+    filterTop: '🔥 热门',
+    filterPendingShort: '待审核',
+    filterDoneShort: '已完成',
+    scoreUnit: '分',
+    safetyVerified: '安全通过',
+    watchHalfPrompt: (w, r) => `观看满一半(${r}秒)后解锁按钮 (${w}/${r}秒)`,
+    consensusHint: '与多数共识一致即可获得奖励',
+    catAll: '全部',
+    catKitchen: '厨房·倒水',
+    catGrasp: '抓取·移动',
+    catZipper: '包装·拉链',
+    poolBanner: '数据包销售额的 50% 将进入创作者与审核者奖励池。',
+    packSuffix: (pi) => `${pi} Pi 精选包 →`,
+    catPackBadge: (n) => `分类数据包 · ${n} 个视频`,
+    catPackTitle: (cat) =>
+      cat === 'kitchen_pour'
+        ? '厨房·倒水动作包 (MP4 + JSONL)'
+        : cat === 'grasp_move'
+          ? '抓取·移动动作包 (MP4 + JSONL)'
+          : '包装·拉链动作包 (MP4 + JSONL)',
+    catPackSub: '支持 OpenMind OM1 · SoloHost 即插即用',
+    downloadCatPack: '下载此分类 JSONL',
+    buyCatPack: (pi) => `${pi} Pi 解锁此数据包`,
+    allPackBadge: (n) => `全套合集 · ${n} 个`,
+    allPackTitle: '全能日常动作数据集',
+    allPackSub: '已通过共识的全部视频 + Action Trace JSONL 打包下载',
+    downloadAllJsonl: '下载全部 JSONL',
+    downloadSample2: '预览 2 条样本',
+    stepCam: '1. 相机 ✓',
+    stepShoot: '2. 拍摄',
+    stepSubmit: '3. 提交',
+    camRuleShort: '必读：禁止剪辑与商用配乐 · 仅限本人 · 5–15秒一镜到底',
+    nonMedicalNotice: '※ 健身/动作挑战仅供参考，不构成医疗诊断或治疗建议。',
+    countdownStartsIn: (s) => `${s}秒后开始！`,
+    handsFreeBadge: '免手持 · 3秒准备后录10秒',
+    switchSelfie: '切换前置',
+    switchRear: '切换后置',
+    closeCam: '关闭',
+    countdownPose: '放稳手机，准备动作！',
+    frameGuide: '请将动作与物体保持在框内',
+    stopRecBtn: (s) => `■ 停止拍摄 (${s}秒 / 10秒自动结束)`,
+    cancelCountdownBtn: (s) => `准备中 (${s}秒) · 点击取消`,
+    startHandsFreeBtn: '● 免手持开拍 (3秒倒计时 → 录10秒)',
+  },
+  ja: {
+    loading: '読み込み中...',
+    chipUncut: 'ノーカット挑戦',
+    chipShort: '5〜15秒ショート',
+    chipReward: 'Pi 報酬',
+    todayChallenge: '今日のチャレンジ',
+    reviewCountBtn: (n) => `チェック ${n}件 →`,
+    freeChallengeBtn: '✨ フリーテーマで一発撮り投稿',
+    earnPiSuffix: (pi) => `+${pi} Pi`,
+    bountyLabel: (pi) => `依頼 ${pi} π`,
+    filterTop: '🔥 人気',
+    filterPendingShort: '承認待ち',
+    filterDoneShort: '完了',
+    scoreUnit: '点',
+    safetyVerified: '安全確認',
+    watchHalfPrompt: (w, r) => `半分以上(${r}秒)視聴すると押せます (${w}/${r}秒)`,
+    consensusHint: '多数派の判定と一致すると報酬が加算されます',
+    catAll: 'すべて',
+    catKitchen: 'キッチン・注ぐ',
+    catGrasp: '掴む・運ぶ',
+    catZipper: '包装・ジッパー',
+    poolBanner: 'データパック売上の50%は撮影者・検証者の報酬プールに入ります。',
+    packSuffix: (pi) => `${pi} Pi パック →`,
+    catPackBadge: (n) => `カテゴリパック · ${n}本`,
+    catPackTitle: (cat) =>
+      cat === 'kitchen_pour'
+        ? 'キッチン・注ぐ動作パック (MP4 + JSONL)'
+        : cat === 'grasp_move'
+          ? '掴む・運ぶ動作パック (MP4 + JSONL)'
+          : '包装・ジッパー動作パック (MP4 + JSONL)',
+    catPackSub: 'OpenMind OM1 · SoloHost 即時対応',
+    downloadCatPack: 'カテゴリ JSONL を取得',
+    buyCatPack: (pi) => `${pi} Pi でこのパックを取得`,
+    allPackBadge: (n) => `オールインワン · ${n}本`,
+    allPackTitle: '日常動作フルデータセット',
+    allPackSub: '承認済みの全動画 + Action Trace JSONL 一括取得',
+    downloadAllJsonl: '全 JSONL を取得',
+    downloadSample2: 'サンプル2件を見る',
+    stepCam: '1. カメラ ✓',
+    stepShoot: '2. 撮影',
+    stepSubmit: '3. 提出',
+    camRuleShort: '必須：編集・商用BGM禁止 · 本人のみ · 5〜15秒一発撮り',
+    nonMedicalNotice: '※ ウェルネス挑戦は医療診断・治療を目的としたものではありません。',
+    countdownStartsIn: (s) => `${s}秒後に開始！`,
+    handsFreeBadge: 'ハンズフリー · 3秒後10秒録画',
+    switchSelfie: 'インカメラ',
+    switchRear: '背面カメラ',
+    closeCam: '閉じる',
+    countdownPose: 'スマホを置いてポーズをとってください！',
+    frameGuide: '動きと物を枠内に収めてください',
+    stopRecBtn: (s) => `■ 録画停止 (${s}秒 / 10秒自動終了)`,
+    cancelCountdownBtn: (s) => `準備中 (${s}秒) · タップで中止`,
+    startHandsFreeBtn: '● ハンズフリー開始 (3秒後10秒自動録画)',
+  },
+};
+
+export function getUiExtras(locale: Locale): UiExtras {
+  return UI_EXTRAS[locale] ?? UI_EXTRAS[DEFAULT_LOCALE];
+}
+
 export function getDict(locale: Locale): Translations {
   return DICT[locale] ?? DICT[DEFAULT_LOCALE];
 }
