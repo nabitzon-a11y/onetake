@@ -928,8 +928,8 @@ export default function OneTakeApp() {
           {(
             [
               ['feed', t.navFeed, CheckCircle2],
-              ['contest', u.navContest, Trophy],
               ['missions', t.navMissions, Video],
+              ['contest', u.navContest, Trophy],
               ['solohost', locale === 'ko' ? '마켓' : locale === 'en' ? 'Market' : t.navSoloHost, Cpu],
               ['pass', t.navPass, Award],
             ] as const
