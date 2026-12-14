@@ -16,3 +16,38 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+@keyframes onetake-cam-enter {
+  0% {
+    opacity: 0;
+    transform: perspective(700px) translateY(-16px) rotateY(-220deg) scale(0.78);
+  }
+  70% {
+    opacity: 1;
+    transform: perspective(700px) translateY(2px) rotateY(12deg) scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(700px) translateY(0) rotateY(0deg) scale(1);
+  }
+}
+
+@keyframes onetake-cam-spin {
+  0% {
+    transform: perspective(700px) rotateY(0deg) scale(1);
+  }
+  45% {
+    transform: perspective(700px) rotateY(360deg) scale(1.06);
+  }
+  100% {
+    transform: perspective(700px) rotateY(360deg) scale(1);
+  }
+}
+
+.animate-cam-enter {
+  animation: onetake-cam-enter 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-cam-spin {
+  animation: onetake-cam-spin 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
