@@ -566,7 +566,12 @@ export default function OneTakeApp() {
   const filteredClips = useMemo(() => {
     const base = feedFilter === 'all' ? clips : clips.filter((c) => c.status === feedFilter);
     if (feedSort === 'popular') {
-      return [...base].sort((a, b) => b.passVotes - a.passVotes || b.aiQualityScore - a.aiQualityScore);
+      return [...base].sort(
+        (a, b) =>
+          Number(Boolean(b.videoUrl)) - Number(Boolean(a.videoUrl)) ||
+          b.passVotes - a.passVotes ||
+          b.aiQualityScore - a.aiQualityScore,
+      );
     }
     const uid = user?.uid ?? '';
     const canVote = (c: ActionClip) => c.status === 'pending' && Boolean(uid) && c.uid !== uid && !c.votedBy[uid];
@@ -665,10 +670,10 @@ export default function OneTakeApp() {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col bg-[#F5F7FA] pb-36 text-[#0F172A]">
-      {/* Top Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-md">
-        <div className="flex items-center justify-between gap-2">
+    <div className="mx-auto flex min-h-screen max-w-md flex-col bg-[#F5F7FA] pb-14 text-[#0F172A]">
+      {/* Top Header + Sticky 4-Tab Navigation */}
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md">
+        <div className="flex items-center justify-between gap-2 px-4 py-2.5">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
               <Video className="h-4.5 w-4.5" />
@@ -704,37 +709,43 @@ export default function OneTakeApp() {
             </button>
           </div>
         </div>
+
+        {/* 고정 4대 핵심 메뉴 (상단 배치) */}
+        <nav className="grid grid-cols-4 gap-1 border-t border-slate-100 px-3 py-1.5">
+          {(
+            [
+              ['feed', t.navFeed, CheckCircle2],
+              ['missions', t.navMissions, Video],
+              ['solohost', t.navSoloHost, Cpu],
+              ['pass', t.navPass, Award],
+            ] as const
+          ).map(([id, label, Icon]) => {
+            const active = tab === id;
+            return (
+              <button
+                key={id}
+                onClick={() => setTab(id)}
+                className={`flex items-center justify-center gap-1 rounded-xl py-2 text-xs font-extrabold transition ${
+                  active ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{label}</span>
+              </button>
+            );
+          })}
+        </nav>
       </header>
 
       {/* Toast */}
       {toast && (
-        <div className="fixed left-1/2 top-16 z-50 -translate-x-1/2 rounded-full border border-emerald-200 bg-[#0F172A] px-4 py-2 text-xs font-bold text-white shadow-lg">
+        <div className="fixed left-1/2 top-28 z-50 -translate-x-1/2 rounded-full border border-emerald-200 bg-[#0F172A] px-4 py-2 text-xs font-bold text-white shadow-lg">
           {toast}
         </div>
       )}
 
       {/* Main Content */}
-      <main className="flex-1 space-y-5 px-4 pt-4">
-        {/* Compact 1-Row User Status Strip (1 Pi 단위 정산 대기 기준) */}
-        <section className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold shadow-sm">
-          <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1 text-amber-600">
-              <Flame className="h-4 w-4" />
-              {user?.streakDays ?? 0}{t.daysUnit}
-            </span>
-            <span className="inline-flex items-center gap-1 text-emerald-700">
-              <Sparkles className="h-4 w-4" />
-              {((user?.apPoints ?? 0) / 100).toFixed(2)} Pi ({t.rewardOnVerify})
-            </span>
-          </div>
-          <span
-            className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold ${
-              isPro ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'
-            }`}
-          >
-            {isPro ? t.proActive : `${t.freeTier} · ${dailyFreeLeft}`}
-          </span>
-        </section>
+      <main className="flex-1 space-y-4 px-4 pt-3.5">
 
         {/* TAB 1: MISSIONS & CAPTURE */}
         {tab === 'missions' && (
@@ -875,116 +886,46 @@ export default function OneTakeApp() {
           </div>
         )}
 
-        {/* TAB 2: 1-HUMAN-1-VOTE VERIFY FEED (A안: 첫 화면 놀이터 + 상단 챌린지 바로 찍기 배너) */}
+        {/* TAB 2: PLAYGROUND FEED — 입장 즉시 Top 영상이 바로 노출됨 */}
         {tab === 'feed' && (
-          <div className="animate-rise space-y-4">
-            {(() => {
-              const featured = missions[0];
-              if (!featured) return null;
-              return (
-                <div className="flex items-center justify-between gap-3 rounded-3xl border border-emerald-200 bg-white p-4 shadow-sm">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-700">
-                        오늘의 챌린지 · +{((featured.rewardAp ?? 100) / 100).toFixed(1)} Pi
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setTab('missions')}
-                        className="text-[11px] font-bold text-slate-500 underline-offset-2 hover:underline"
-                      >
-                        전체 미션 →
-                      </button>
-                    </div>
-                    <p className="mt-1.5 truncate text-sm font-extrabold text-[#0F172A]">
-                      {pickLocalized(featured.title, locale)}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => openMissionCapture(featured)}
-                    className="shrink-0 rounded-2xl bg-emerald-600 px-4 py-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98]"
-                  >
-                    원샷 촬영 →
-                  </button>
-                </div>
-              );
-            })()}
-
-            <div>
-              <h2 className="text-xl font-extrabold tracking-tight text-[#0F172A]">{t.feedTitle}</h2>
-              <p className="mt-1 text-sm leading-relaxed text-slate-600">{t.feedSub}</p>
-            </div>
-
-            {(() => {
-              const settledVotes = user
-                ? clips.filter((c) => c.votedBy[user.uid] && (c.status === 'verified' || c.status === 'rejected'))
-                : [];
-              const matchedVotes = user
-                ? settledVotes.filter(
-                    (c) =>
-                      (c.votedBy[user.uid] === 'pass' && c.status === 'verified') ||
-                      (c.votedBy[user.uid] === 'reject' && c.status === 'rejected'),
-                  ).length
-                : 0;
-              const accuracy = settledVotes.length > 0 ? Math.round((matchedVotes / settledVotes.length) * 100) : null;
-              return (
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div className="rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-sm">
-                    <p className="text-[11px] font-medium text-slate-500">{t.reviewAccuracyLabel}</p>
-                    <p className="text-base font-extrabold text-emerald-600">
-                      {accuracy !== null ? `${accuracy}%` : '--'}
-                    </p>
-                  </div>
-                  <div className="rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-sm">
-                    <p className="text-[11px] font-medium text-slate-500">{t.reviewCountLabel}</p>
-                    <p className="text-base font-extrabold text-sky-600">{user?.reviewsDone ?? 0}</p>
-                  </div>
-                </div>
-              );
-            })()}
-
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex gap-1.5">
-                {(
-                  [
-                    ['all', t.filterAll],
-                    ['pending', t.filterPending],
-                    ['verified', t.filterVerified],
-                  ] as const
-                ).map(([k, label]) => (
-                  <button
-                    key={k}
-                    onClick={() => setFeedFilter(k)}
-                    className={`rounded-full px-3.5 py-2 text-xs font-bold transition ${
-                      feedFilter === k
-                        ? 'bg-emerald-600 text-white shadow-sm'
-                        : 'border border-slate-200 bg-white text-slate-600'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-
+          <div className="animate-rise space-y-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-lg font-extrabold tracking-tight text-[#0F172A]">{t.feedTitle}</h2>
               <div className="flex gap-1 rounded-full border border-slate-200 bg-white p-1">
                 <button
                   type="button"
-                  onClick={() => setFeedSort('popular')}
+                  onClick={() => {
+                    setFeedFilter('all');
+                    setFeedSort('popular');
+                  }}
                   className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
-                    feedSort === 'popular' ? 'bg-amber-50 text-amber-700' : 'text-slate-500'
+                    feedFilter === 'all' && feedSort === 'popular'
+                      ? 'bg-emerald-600 text-white'
+                      : 'text-slate-500'
                   }`}
                 >
-                  🔥 인기순
+                  🔥 Top
                 </button>
                 <button
                   type="button"
-                  onClick={() => setFeedSort('latest')}
+                  onClick={() => {
+                    setFeedFilter('pending');
+                    setFeedSort('latest');
+                  }}
                   className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
-                    feedSort === 'latest' ? 'bg-sky-50 text-sky-700' : 'text-slate-500'
+                    feedFilter === 'pending' ? 'bg-sky-600 text-white' : 'text-slate-500'
                   }`}
                 >
-                  검수순
+                  검수 대기
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFeedFilter('verified')}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                    feedFilter === 'verified' ? 'bg-amber-500 text-white' : 'text-slate-500'
+                  }`}
+                >
+                  완료
                 </button>
               </div>
             </div>
@@ -1296,9 +1237,57 @@ export default function OneTakeApp() {
           </div>
         )}
 
-        {/* TAB 4: PRO PASS & CUSTOM MISSION BOUNTY */}
+        {/* TAB 4: PRO PASS, MY STATS & CUSTOM MISSION BOUNTY */}
         {tab === 'pass' && (
           <div className="animate-rise space-y-4">
+            {/* 내 적립 · 참여 현황 (첫 화면에서 숨겨 깔끔하게 이곳에 배치) */}
+            {(() => {
+              const settledVotes = user
+                ? clips.filter((c) => c.votedBy[user.uid] && (c.status === 'verified' || c.status === 'rejected'))
+                : [];
+              const matchedVotes = user
+                ? settledVotes.filter(
+                    (c) =>
+                      (c.votedBy[user.uid] === 'pass' && c.status === 'verified') ||
+                      (c.votedBy[user.uid] === 'reject' && c.status === 'rejected'),
+                  ).length
+                : 0;
+              const accuracy = settledVotes.length > 0 ? Math.round((matchedVotes / settledVotes.length) * 100) : null;
+              return (
+                <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <div className="flex items-center justify-between text-xs font-bold">
+                    <div className="flex items-center gap-3">
+                      <span className="inline-flex items-center gap-1 text-amber-600">
+                        <Flame className="h-4 w-4" />
+                        {user?.streakDays ?? 0}{t.daysUnit}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-emerald-700">
+                        <Sparkles className="h-4 w-4" />
+                        {((user?.apPoints ?? 0) / 100).toFixed(2)} Pi ({t.rewardOnVerify})
+                      </span>
+                    </div>
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold ${
+                        isPro ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'
+                      }`}
+                    >
+                      {isPro ? t.proActive : `${t.freeTier} · ${dailyFreeLeft}`}
+                    </span>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 text-xs">
+                    <div>
+                      <span className="text-slate-500">{t.reviewAccuracyLabel}: </span>
+                      <strong className="text-emerald-600">{accuracy !== null ? `${accuracy}%` : '--'}</strong>
+                    </div>
+                    <div>
+                      <span className="text-slate-500">{t.reviewCountLabel}: </span>
+                      <strong className="text-sky-600">{user?.reviewsDone ?? 0}</strong>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
             {/* 30-Day Plus Pass Card */}
             <div className="rounded-3xl border border-amber-200 bg-[#FFFBEB] p-5 shadow-sm">
               <div className="flex items-center justify-between">
@@ -1698,34 +1687,6 @@ export default function OneTakeApp() {
         </div>
       )}
 
-      {/* Bottom 4-Tab Navigation — 밝은 화이트 바 + 안드로이드 시스템 바 안전 여백 */}
-      <nav className="fixed bottom-0 left-1/2 z-40 w-full max-w-md -translate-x-1/2 border-t border-slate-200 bg-white px-2 pb-12 pt-2 shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
-        <div className="grid grid-cols-4 gap-1">
-          {(
-            [
-              ['feed', t.navFeed, CheckCircle2],
-              ['missions', t.navMissions, Video],
-              ['solohost', t.navSoloHost, Cpu],
-              ['pass', t.navPass, Award],
-            ] as const
-          ).map(([id, label, Icon]) => {
-            const active = tab === id;
-            return (
-              <button
-                key={id}
-                onClick={() => setTab(id)}
-                className={`relative flex flex-col items-center justify-center rounded-2xl py-1.5 transition ${
-                  active ? 'bg-emerald-50 text-emerald-700' : 'text-slate-500 hover:text-[#0F172A]'
-                }`}
-              >
-                {active && <span className="mb-0.5 h-0.5 w-6 rounded-full bg-emerald-600" />}
-                <Icon className="h-4.5 w-4.5" />
-                <span className="mt-0.5 text-[11px] font-bold">{label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
     </div>
   );
 }
