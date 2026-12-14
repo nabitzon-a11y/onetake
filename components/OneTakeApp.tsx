@@ -1342,11 +1342,10 @@ export default function OneTakeApp() {
 
                 <div className="relative mt-3 flex items-center justify-between rounded-xl border border-amber-300/25 bg-amber-400/10 px-3 py-2 text-xs font-extrabold text-amber-200">
                   <span>{u.contestPoolLabel(contestPoolPi, entryCount)}</span>
-                  <span className="text-emerald-300">+100 TK</span>
+                  <span className="text-emerald-300">80% Pi Pool</span>
                 </div>
 
-                <div className="relative mt-2.5 grid grid-cols-4 gap-1.5 rounded-2xl border border-white/10 bg-white/5 p-2 text-center text-[11px] font-extrabold">
-                  <div className="rounded-xl bg-emerald-500/20 py-1.5 text-emerald-200">+100 TK</div>
+                <div className="relative mt-2.5 grid grid-cols-3 gap-1.5 rounded-2xl border border-white/10 bg-white/5 p-2 text-center text-xs font-extrabold">
                   <div className="rounded-xl bg-amber-400/20 py-1.5 text-amber-200">🥇 50% π</div>
                   <div className="rounded-xl bg-slate-400/20 py-1.5 text-slate-200">🥈 30% π</div>
                   <div className="rounded-xl bg-orange-400/20 py-1.5 text-orange-200">🥉 20% π</div>
@@ -1451,7 +1450,7 @@ export default function OneTakeApp() {
                                   className="inline-flex items-center justify-center gap-1.5 rounded-none bg-emerald-600 btn-reflect-green py-2.5 text-[13px] font-extrabold text-white shadow-sm hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-500"
                                 >
                                   <ThumbsUp className="h-3.5 w-3.5" />
-                                  {t.votePass} (+5 TK)
+                                  {t.votePass}
                                 </button>
                                 <button
                                   disabled={!canSubmitReview}

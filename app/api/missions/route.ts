@@ -1,3 +1,4 @@
+import { CONTEST } from '@/lib/constants';
 import { requireUser } from '@/lib/auth';
 import { ok, withErrorHandling } from '@/lib/http';
 import { getRepository } from '@/lib/repository';
@@ -27,7 +28,7 @@ export const GET = withErrorHandling(async (req) => {
         creatorName: fresh.creatorName,
       };
     }
-    return { ...m, rewardAp: 100 };
+    return { ...m, rewardAp: m.id === CONTEST.ID ? 0 : 100 };
   });
 
   // 10π+ 프리미엄 의뢰 최상단 고정 → 기본 챌린지 2종 → 5π+ 부스트 의뢰 → 일반 순

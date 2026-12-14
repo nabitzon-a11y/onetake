@@ -109,8 +109,9 @@ export const POST = withErrorHandling(async (req) => {
       analysis.aiQualityScore >= CLIP_RULES.MIN_QUALITY_SCORE &&
       !analysis.cutsDetected &&
       analysis.piiClean;
-    // 모든 기본 미션 100 OT 기준 통일 (플러스 회원은 1.2배 = 120 OT, 5인 합의 완료 시 지급)
-    const pendingRewardAp = passedGate ? Math.round(100 * (isPro ? PASS.PRO_AP_MULTIPLIER : 1)) : 0;
+    // 일반 미션 100 TK 통일 (콘테스트는 순수 Pi 상금 경쟁이므로 기본 TK 미지급)
+    const pendingRewardAp =
+      passedGate && mission.id !== CONTEST.ID ? Math.round(100 * (isPro ? PASS.PRO_AP_MULTIPLIER : 1)) : 0;
 
     const safeKey = analysis.safetyClean && body.storageKey ? sanitizeStorageKey(body.storageKey) : null;
     const clipId = `clip-${randomUUID().slice(0, 8)}`;
