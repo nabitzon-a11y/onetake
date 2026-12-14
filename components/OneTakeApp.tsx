@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { api, getAuthToken, setAuthToken } from '@/lib/apiClient';
 import {
+  CLIP_RULES,
   CONTEST,
   DATASET_PACK,
   DEMO_MODE_ALLOWED,
@@ -384,8 +385,8 @@ export default function OneTakeApp() {
     recTimerRef.current = setInterval(() => {
       const elapsed = Math.floor((Date.now() - startedAt) / 1000);
       setRecSec(elapsed);
-      // 핸즈프리 10초 자동 정지
-      if (elapsed >= 10 && mr.state === 'recording') {
+      // 핸즈프리 권장 최대 길이(15초) 도달 시 자동 정지 (중간 정지 가능)
+      if (elapsed >= CLIP_RULES.RECOMMENDED_MAX_SEC && mr.state === 'recording') {
         mr.stop();
       }
     }, 250);
@@ -2071,10 +2072,10 @@ export default function OneTakeApp() {
                         }`}
                       >
                         {recording
-                          ? `● REC ${recSec}s / 10s`
+                          ? `● REC ${recSec}s / ${CLIP_RULES.RECOMMENDED_MAX_SEC}s`
                           : countdownSec !== null
                             ? u.countdownStartsIn(countdownSec)
-                            : '3s → 10s'}
+                            : `3s → ${CLIP_RULES.RECOMMENDED_MAX_SEC}s`}
                       </span>
                       <div className="flex shrink-0 items-center gap-1.5">
                         {!recording && countdownSec === null && (
