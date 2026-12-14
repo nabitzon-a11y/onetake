@@ -1324,7 +1324,10 @@ export default function OneTakeApp() {
                     </div>
                   </div>
                   <p className="mt-2.5 border-t border-slate-100 pt-2 text-[11px] leading-relaxed text-slate-500">
-                    {u.settlementPolicy}
+                    {u.settlementPolicy}{' '}
+                    <Link href="/rewards" className="font-bold text-emerald-700 underline underline-offset-2">
+                      예시 보기 →
+                    </Link>
                   </p>
                 </div>
               );
@@ -1453,6 +1456,9 @@ export default function OneTakeApp() {
             )}
 
             <div className="flex justify-center gap-5 pt-2 text-xs font-medium text-slate-500">
+              <Link href="/rewards" className="hover:text-[#0F172A]">
+                보상 기준
+              </Link>
               <Link href="/privacy" className="hover:text-[#0F172A]">
                 {t.privacyLink}
               </Link>
