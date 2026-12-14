@@ -822,7 +822,7 @@ export default function OneTakeApp() {
           <button
             onClick={() => void handleSignIn(false)}
             disabled={busyAuth || booting}
-            className="mt-5 w-full rounded-2xl bg-emerald-600 py-4 text-base font-extrabold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99] disabled:opacity-50"
+            className="mt-5 w-full rounded-lg bg-emerald-600 py-4 text-base font-extrabold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99] disabled:opacity-50"
           >
             {t.signInPi}
           </button>
@@ -893,7 +893,7 @@ export default function OneTakeApp() {
           </div>
         </div>
 
-        {/* 고정 5대 핵심 메뉴 (상단 배치) */}
+        {/* 고정 5대 핵심 메뉴 (상단 배치 · 세로 스택으로 360px에서도 잘림 없음) */}
         <nav className="grid grid-cols-5 gap-1 border-t border-slate-100 px-2 py-1.5">
           {(
             [
@@ -909,12 +909,12 @@ export default function OneTakeApp() {
               <button
                 key={id}
                 onClick={() => setTab(id)}
-                className={`flex items-center justify-center gap-1 rounded-xl px-1 py-2 text-[11px] font-extrabold transition ${
+                className={`flex flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1.5 text-[10.5px] font-extrabold leading-tight transition ${
                   active ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
-                <Icon className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{label}</span>
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className="whitespace-nowrap">{label}</span>
               </button>
             );
           })}
@@ -968,7 +968,7 @@ export default function OneTakeApp() {
                       <button
                         type="button"
                         onClick={() => openMissionCapture(featured)}
-                        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-4 text-[15px] font-extrabold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99]"
+                        className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 py-4 text-[15px] font-extrabold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99]"
                       >
                         <Play className="h-4 w-4 fill-current" />
                         {t.recordOneTake} →
@@ -977,7 +977,7 @@ export default function OneTakeApp() {
                         <button
                           type="button"
                           onClick={() => openMissionCapture(freeMission)}
-                          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 py-3 text-xs font-extrabold text-[#0F172A] transition hover:bg-slate-100"
+                          className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 py-3 text-xs font-extrabold text-[#0F172A] transition hover:bg-slate-100"
                         >
                           {u.freeChallengeBtn}
                         </button>
@@ -1059,7 +1059,7 @@ export default function OneTakeApp() {
 
                   <button
                     onClick={() => openMissionCapture(m)}
-                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 py-3.5 text-sm font-extrabold text-emerald-700 transition hover:bg-emerald-600 hover:text-white active:scale-[0.99]"
+                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 py-3.5 text-sm font-extrabold text-emerald-700 transition hover:bg-emerald-600 hover:text-white active:scale-[0.99]"
                   >
                     <Video className="h-4 w-4" />
                     {t.recordOneTake}
@@ -1248,7 +1248,7 @@ export default function OneTakeApp() {
                               <button
                                 disabled={!canSubmitReview}
                                 onClick={() => void handleVote(c.id, 'pass')}
-                                className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 py-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-500"
+                                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 py-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-500"
                               >
                                 <ThumbsUp className="h-3.5 w-3.5" />
                                 {t.votePass} (+5 TK)
@@ -1256,7 +1256,7 @@ export default function OneTakeApp() {
                               <button
                                 disabled={!canSubmitReview}
                                 onClick={() => void handleVote(c.id, 'reject')}
-                                className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-rose-200 bg-rose-50 py-3 text-xs font-bold text-rose-700 transition hover:bg-rose-100 disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400"
+                                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 py-3 text-xs font-bold text-rose-700 transition hover:bg-rose-100 disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400"
                               >
                                 <ThumbsDown className="h-3.5 w-3.5" />
                                 {t.voteReject}
@@ -1277,7 +1277,7 @@ export default function OneTakeApp() {
                   <button
                     type="button"
                     onClick={() => setFeedVisibleCount((n) => n + 8)}
-                    className="w-full rounded-2xl border border-slate-200 bg-white py-3.5 text-xs font-extrabold text-slate-700 shadow-sm hover:bg-slate-50"
+                    className="w-full rounded-lg border border-slate-200 bg-white py-3.5 text-xs font-extrabold text-slate-700 shadow-sm hover:bg-slate-50"
                   >
                     {locale === 'ko'
                       ? `영상 더 보기 (${filteredClips.length - feedVisibleCount}개 남음)`
@@ -1356,7 +1356,7 @@ export default function OneTakeApp() {
                     type="button"
                     disabled={busyPay}
                     onClick={() => openMissionCapture(contestMission)}
-                    className="relative mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 to-emerald-400 py-3.5 text-sm font-extrabold text-[#0F172A] shadow-md transition hover:brightness-105 active:scale-[0.99] disabled:opacity-50"
+                    className="relative mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-amber-400 to-emerald-400 py-3.5 text-sm font-extrabold text-[#0F172A] shadow-md transition hover:brightness-105 active:scale-[0.99] disabled:opacity-50"
                   >
                     <Trophy className="h-4 w-4" />
                     {u.contestShootBtn}
@@ -1447,7 +1447,7 @@ export default function OneTakeApp() {
                                 <button
                                   disabled={!canSubmitReview}
                                   onClick={() => void handleVote(c.id, 'pass')}
-                                  className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 py-3 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-500"
+                                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 py-3 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-500"
                                 >
                                   <ThumbsUp className="h-3.5 w-3.5" />
                                   {t.votePass} (+5 TK)
@@ -1455,7 +1455,7 @@ export default function OneTakeApp() {
                                 <button
                                   disabled={!canSubmitReview}
                                   onClick={() => void handleVote(c.id, 'reject')}
-                                  className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-rose-200 bg-rose-50 py-3 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400"
+                                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 py-3 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400"
                                 >
                                   <ThumbsDown className="h-3.5 w-3.5" />
                                   {t.voteReject}
@@ -1534,7 +1534,7 @@ export default function OneTakeApp() {
                     key={cat}
                     type="button"
                     onClick={() => setDatasetCategory(cat)}
-                    className="rounded-2xl border border-sky-200 bg-white p-2.5 text-left shadow-sm transition hover:border-sky-400"
+                    className="rounded-lg border border-sky-200 bg-white p-2.5 text-left shadow-sm transition hover:border-sky-400"
                   >
                     <div className="text-[11px] font-bold text-slate-600">{label}</div>
                     <div className="mt-1 text-xs font-extrabold text-sky-700">
@@ -1563,7 +1563,7 @@ export default function OneTakeApp() {
                   <button
                     type="button"
                     onClick={() => void handleDownloadJsonl(datasetCategory)}
-                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-sky-600 py-3.5 text-sm font-extrabold text-white shadow-sm hover:bg-sky-700"
+                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-sky-600 py-3.5 text-sm font-extrabold text-white shadow-sm hover:bg-sky-700"
                   >
                     <Download className="h-4 w-4" />
                     {u.downloadCatPack}
@@ -1573,7 +1573,7 @@ export default function OneTakeApp() {
                     type="button"
                     disabled={busyPay}
                     onClick={() => void handleBuyDatasetPack(datasetCategory, DATASET_PACK.CATEGORY_PRICE_PI)}
-                    className="mt-4 w-full rounded-2xl bg-sky-600 py-3.5 text-sm font-extrabold text-white shadow-sm hover:bg-sky-700 disabled:opacity-50"
+                    className="mt-4 w-full rounded-lg bg-sky-600 py-3.5 text-sm font-extrabold text-white shadow-sm hover:bg-sky-700 disabled:opacity-50"
                   >
                     {u.buyCatPack(DATASET_PACK.CATEGORY_PRICE_PI)}
                   </button>
@@ -1599,7 +1599,7 @@ export default function OneTakeApp() {
                     setCopiedApi(true);
                     setTimeout(() => setCopiedApi(false), 1800);
                   }}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 py-3 text-xs font-bold text-[#0F172A]"
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 py-3 text-xs font-bold text-[#0F172A]"
                 >
                   <ClipboardCopy className="h-3.5 w-3.5 text-sky-600" />
                   {copiedApi ? t.solohostCopied : t.solohostCopyApi}
@@ -1607,7 +1607,7 @@ export default function OneTakeApp() {
                 <button
                   type="button"
                   onClick={() => void handleDownloadJsonl(datasetCategory)}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl border border-emerald-200 bg-emerald-50 py-3 text-xs font-bold text-emerald-700"
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 py-3 text-xs font-bold text-emerald-700"
                 >
                   <Download className="h-3.5 w-3.5" />
                   {soloHostData?.unlocked ? u.downloadAllJsonl : u.downloadSample2}
@@ -1624,7 +1624,7 @@ export default function OneTakeApp() {
                   type="button"
                   onClick={() => void handleBuyDatasetPack('om1_verified_all', DATASET_PACK.PRICE_PI)}
                   disabled={busyPay}
-                  className="mt-3 w-full rounded-2xl bg-emerald-600 py-3.5 text-sm font-extrabold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+                  className="mt-3 w-full rounded-lg bg-emerald-600 py-3.5 text-sm font-extrabold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
                 >
                   {t.buyDatasetPack}
                 </button>
@@ -1633,7 +1633,7 @@ export default function OneTakeApp() {
               <button
                 type="button"
                 onClick={() => setTab('pass')}
-                className="mt-2.5 w-full rounded-2xl border border-slate-200 bg-slate-50 py-2.5 text-xs font-bold text-sky-700 hover:bg-sky-50"
+                className="mt-2.5 w-full rounded-lg border border-slate-200 bg-slate-50 py-2.5 text-xs font-bold text-sky-700 hover:bg-sky-50"
               >
                 {t.requestCustomData}
               </button>
@@ -1776,7 +1776,7 @@ export default function OneTakeApp() {
               <button
                 onClick={() => void handleBuyProPass()}
                 disabled={busyPay}
-                className="mt-5 w-full rounded-2xl bg-[#0F172A] py-4 text-sm font-extrabold text-white shadow-sm transition hover:bg-slate-800 active:scale-[0.99] disabled:opacity-50"
+                className="mt-5 w-full rounded-lg bg-[#0F172A] py-4 text-sm font-extrabold text-white shadow-sm transition hover:bg-slate-800 active:scale-[0.99] disabled:opacity-50"
               >
                 {isPro ? t.proExtend : t.buyProPass}
               </button>
@@ -1816,7 +1816,7 @@ export default function OneTakeApp() {
                     type="button"
                     key={vp}
                     onClick={() => setBountyVp(vp)}
-                    className={`flex-1 rounded-2xl py-2.5 text-xs font-bold transition ${
+                    className={`flex-1 rounded-lg py-2.5 text-xs font-bold transition ${
                       bountyVp === vp
                         ? 'border border-sky-500 bg-sky-50 text-sky-700'
                         : 'border border-slate-200 bg-slate-50 text-slate-600'
@@ -1835,7 +1835,7 @@ export default function OneTakeApp() {
                       type="button"
                       key={pi}
                       onClick={() => setBountyPi(pi)}
-                      className={`flex flex-col items-center rounded-2xl px-1 py-2 transition ${
+                      className={`flex flex-col items-center rounded-lg px-1 py-2 transition ${
                         bountyPi === pi
                           ? 'border border-amber-400 bg-amber-50 text-amber-800'
                           : 'border border-slate-200 bg-slate-50 text-slate-600'
@@ -1853,7 +1853,7 @@ export default function OneTakeApp() {
               <button
                 type="submit"
                 disabled={busyPay}
-                className="w-full rounded-2xl bg-emerald-600 py-3.5 text-sm font-extrabold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+                className="w-full rounded-lg bg-emerald-600 py-3.5 text-sm font-extrabold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
               >
                 {t.bountySubmitWithPi(bountyPi)}
               </button>
@@ -1988,7 +1988,7 @@ export default function OneTakeApp() {
                           setViewpoint(vp);
                           setFacing(vp === 'egocentric_hand' ? 'user' : 'environment');
                         }}
-                        className={`flex-1 rounded-2xl py-3 text-xs font-bold transition ${
+                        className={`flex-1 rounded-lg py-3 text-xs font-bold transition ${
                           viewpoint === vp
                             ? 'border-2 border-sky-600 bg-sky-50 text-sky-800'
                             : 'border border-slate-200 bg-white text-slate-600'
@@ -2081,7 +2081,7 @@ export default function OneTakeApp() {
                     <button
                       type="button"
                       onClick={toggleRecording}
-                      className={`w-full rounded-2xl py-3.5 text-sm font-extrabold shadow-sm transition active:scale-[0.99] ${
+                      className={`w-full rounded-lg py-3.5 text-sm font-extrabold shadow-sm transition active:scale-[0.99] ${
                         recording
                           ? 'bg-rose-600 text-white'
                           : countdownSec !== null
@@ -2103,7 +2103,7 @@ export default function OneTakeApp() {
                     <button
                       type="button"
                       onClick={() => void startInAppCamera()}
-                      className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-3.5 text-sm font-extrabold text-white shadow-sm hover:bg-emerald-700"
+                      className="flex items-center justify-center gap-2 rounded-lg bg-emerald-600 py-3.5 text-sm font-extrabold text-white shadow-sm hover:bg-emerald-700"
                     >
                       <Video className="h-4 w-4" />
                       {t.recordOneTake}
@@ -2111,7 +2111,7 @@ export default function OneTakeApp() {
                   )}
 
                   {/* capture 속성 제거 + sr-only + label 직접 연결 (Pi Browser / Android WebView 호환) */}
-                  <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 py-3.5 text-xs font-bold text-slate-700 hover:bg-slate-100">
+                  <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 py-3.5 text-xs font-bold text-slate-700 hover:bg-slate-100">
                     <input
                       type="file"
                       accept="video/*"
@@ -2167,7 +2167,7 @@ export default function OneTakeApp() {
                   type="button"
                   onClick={() => void handleSubmitClip()}
                   disabled={analyzing || !videoSelectedName}
-                  className={`flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-extrabold text-white shadow-sm ${
+                  className={`flex w-full items-center justify-center gap-2 rounded-lg py-3.5 text-sm font-extrabold text-white shadow-sm ${
                     analyzing
                       ? 'bg-emerald-600 opacity-85'
                       : 'bg-emerald-600 disabled:bg-slate-200 disabled:text-slate-400'
@@ -2250,7 +2250,7 @@ export default function OneTakeApp() {
                     setActiveMission(null);
                     setTab('feed');
                   }}
-                  className="w-full rounded-2xl bg-emerald-600 py-3.5 text-sm font-extrabold text-white"
+                  className="w-full rounded-lg bg-emerald-600 py-3.5 text-sm font-extrabold text-white"
                 >
                   {t.navFeed} →
                 </button>
