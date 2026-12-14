@@ -45,25 +45,30 @@ export default function RewardsGuidePage() {
         </div>
 
         <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-base font-extrabold text-[#0F172A]">2. 쉬운 정산 예시</h2>
-          <p className="mt-1 text-xs text-slate-500">
-            공식: <strong>전체 상금 풀(Pi) × (내 OT ÷ 전체 유저 총 OT)</strong>
+          <h2 className="text-base font-extrabold text-[#0F172A]">2. 쉬운 정산 예시 (상금 저금통 방식)</h2>
+          <p className="mt-1 text-xs leading-relaxed text-slate-600">
+            <strong>OT는 상금 저금통(풀)을 나누는 ‘티켓’</strong>입니다. 예를 들어 이번 주 상금 저금통에{' '}
+            <strong>100 Pi</strong>가 모이고, 내가 <strong>100 OT</strong>를 모았다면:
           </p>
 
           <div className="mt-3 space-y-2.5 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 text-xs leading-relaxed text-slate-700">
             <p>
-              <strong>예시)</strong> 이번 주 마켓·스폰서·패스 수익으로 모인 <strong>전체 상금 풀이 60 Pi</strong>라고
-              가정해 볼까요?
+              • <strong>기준 상황 (전체 10,000 OT)</strong>: 100 Pi ÷ 10,000 OT = 100 OT당{' '}
+              <strong className="text-emerald-700">딱 1.0 Pi!</strong>
             </p>
             <p>
-              • 전체 유저가 모은 점수가 <strong>1,000 OT</strong>이고, 내가 <strong>100 OT (10%)</strong>를 모았다면
-              <br />→ <strong className="text-emerald-700">60 Pi × 10% = 6.0 Pi 정산!</strong>
+              • <strong>참여자가 적을 때 (전체 5,000 OT)</strong>: 상금을 덜 나누니 내 100 OT가{' '}
+              <strong className="text-sky-700">2.0 Pi! (보너스)</strong>
             </p>
             <p>
-              • 참여자가 늘어 전체가 <strong>6,000 OT</strong>가 되었다면, 내 100 OT 지분(1/60) 기준
-              <br />→ <strong className="text-emerald-700">60 Pi ÷ 60 = 1.0 Pi 정산!</strong>
+              • <strong>참여자가 몰릴 때 (전체 20,000 OT)</strong>: 더 많은 사람과 나누니 내 100 OT가{' '}
+              <strong className="text-amber-700">0.5 Pi!</strong>
             </p>
           </div>
+          <p className="mt-2.5 text-[11px] leading-relaxed text-slate-500">
+            ※ 즉, 기본 기준은 <strong>100 OT ≈ 1 Pi</strong>이지만, 상금 저금통 크기와 참여자 수에 따라 실제 받는
+            Pi가 유연하게 정해집니다.
+          </p>
         </div>
 
         <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
