@@ -899,7 +899,7 @@ export default function OneTakeApp() {
                 <div className="rounded-3xl border border-emerald-200 bg-white p-5 shadow-sm">
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex shrink-0 items-center rounded-full bg-amber-50 px-3 py-1 text-xs font-extrabold text-amber-700">
-                      {u.todayChallenge} · +{((featured?.rewardAp ?? 100) / 100).toFixed(1)} Pi
+                      {u.todayChallenge} · {u.earnPiSuffix(((featured?.rewardAp ?? 100) / 100).toFixed(1))}
                     </span>
                     <button
                       type="button"
