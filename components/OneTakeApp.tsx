@@ -78,7 +78,18 @@ interface SoloHostPayload {
   verifiedCount: number;
   unlocked: boolean;
   unlockedPacks?: string[];
+  unlockedClipIds?: string[];
+  packLimits?: { category: number; all: number };
+  singleClipPricePi?: number;
   sampleLimit: number;
+  clipCatalog?: Array<{
+    id: string;
+    title: string;
+    viewpoint: string;
+    durationSec: number;
+    qualityScore: number;
+    unlocked: boolean;
+  }>;
   records: Array<Record<string, unknown>>;
 }
 
@@ -553,10 +564,32 @@ export default function OneTakeApp() {
     }
   };
 
-  const handleDownloadJsonl = async (category: DatasetCategory = datasetCategory) => {
+  const handleBuySingleClip = async (clipId: string) => {
+    if (!user) return;
+    setBusyPay(true);
+    try {
+      await executeU2APayment({
+        amount: DATASET_PACK.SINGLE_CLIP_PRICE_PI,
+        memo: `OneTake Single Clip (${clipId})`,
+        metadata: { kind: 'single_clip', clipId, pricePi: DATASET_PACK.SINGLE_CLIP_PRICE_PI },
+        paymentsMode,
+        authMode: user.mode,
+      });
+      showToast(t.datasetUnlocked);
+      await loadAll();
+    } catch (err) {
+      showToast((err as Error).message);
+    } finally {
+      setBusyPay(false);
+    }
+  };
+
+  const handleDownloadJsonl = async (category: DatasetCategory = datasetCategory, clipId?: string) => {
     try {
       const token = getAuthToken();
-      const res = await fetch(`/api/solohost/export?format=jsonl&category=${category}`, {
+      const qs = new URLSearchParams({ format: 'jsonl', category });
+      if (clipId) qs.set('clipId', clipId);
+      const res = await fetch(`/api/solohost/export?${qs.toString()}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (!res.ok) throw new Error('Export failed');
@@ -564,7 +597,11 @@ export default function OneTakeApp() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = soloHostData?.unlocked ? `onetake-${category}-om1.jsonl` : 'onetake-sample-om1.jsonl';
+      a.download = clipId
+        ? `onetake-${clipId}-om1.jsonl`
+        : soloHostData?.unlocked
+          ? `onetake-${category}-om1.jsonl`
+          : 'onetake-sample-om1.jsonl';
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
@@ -1273,6 +1310,52 @@ export default function OneTakeApp() {
                 {t.requestCustomData}
               </button>
             </div>
+
+            {/* Individual Clip Purchase (0.3 Pi per clip) */}
+            {(soloHostData?.clipCatalog?.length ?? 0) > 0 && (
+              <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-extrabold text-[#0F172A]">{u.singleClipTitle}</h3>
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-extrabold text-emerald-700">
+                    {DATASET_PACK.SINGLE_CLIP_PRICE_PI} π / 1
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-slate-500">{u.singleClipSub(DATASET_PACK.SINGLE_CLIP_PRICE_PI)}</p>
+                <div className="mt-3 space-y-2">
+                  {soloHostData?.clipCatalog?.slice(0, 6).map((c) => (
+                    <div
+                      key={c.id}
+                      className="flex items-center justify-between gap-2 rounded-2xl border border-slate-100 bg-slate-50 px-3 py-2.5"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-bold text-[#0F172A]">{c.title}</p>
+                        <p className="text-[11px] text-slate-500">
+                          {c.durationSec}s · {c.qualityScore}점
+                        </p>
+                      </div>
+                      {c.unlocked ? (
+                        <button
+                          type="button"
+                          onClick={() => void handleDownloadJsonl(datasetCategory, c.id)}
+                          className="shrink-0 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-emerald-700"
+                        >
+                          {u.downloadSingleClip}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={busyPay}
+                          onClick={() => void handleBuySingleClip(c.id)}
+                          className="shrink-0 rounded-xl border border-sky-300 bg-white px-3 py-1.5 text-xs font-extrabold text-sky-700 hover:bg-sky-50 disabled:opacity-50"
+                        >
+                          {u.buySingleClip(DATASET_PACK.SINGLE_CLIP_PRICE_PI)}
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
               <div className="mb-2 text-xs font-bold text-slate-600">{t.solohostPreviewTitle} (JSONL)</div>

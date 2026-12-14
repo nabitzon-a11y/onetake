@@ -103,7 +103,13 @@ export interface DatasetPackMetadata {
   pricePi: number;
 }
 
-export type PaymentMetadata = ProPassMetadata | CustomMissionMetadata | DatasetPackMetadata;
+export interface SingleClipMetadata {
+  kind: 'single_clip';
+  clipId: string;
+  pricePi: number;
+}
+
+export type PaymentMetadata = ProPassMetadata | CustomMissionMetadata | DatasetPackMetadata | SingleClipMetadata;
 
 export interface PaymentRecord {
   paymentId: string;

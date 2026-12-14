@@ -61,8 +61,11 @@ export const CAPTURE_THRESHOLDS = {
 };
 
 export const DATASET_PACK = {
-  PRICE_PI: 5, // 전체 데이터셋 팩
-  CATEGORY_PRICE_PI: 1, // 개별 카테고리 팩 (1 Pi 단위)
+  PRICE_PI: 5, // 전체 데이터셋 팩 (최대 50건)
+  CATEGORY_PRICE_PI: 1, // 개별 카테고리 팩 (최대 10건)
+  SINGLE_CLIP_PRICE_PI: 0.3, // 개별 영상 단건 구매 (1건)
+  CATEGORY_LIMIT: 10,
+  ALL_LIMIT: 50,
   SAMPLE_PREVIEW_LIMIT: 2,
 };
 

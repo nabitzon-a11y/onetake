@@ -21,6 +21,7 @@ function classifyDatasetCategory(title: string): Exclude<DatasetCategory, 'all'>
 export const GET = withErrorHandling(async (req) => {
   const url = new URL(req.url);
   const format = url.searchParams.get('format');
+  const clipIdParam = url.searchParams.get('clipId')?.trim() || '';
   const rawCategory = (url.searchParams.get('category') || 'all') as DatasetCategory;
   const category: DatasetCategory = ['all', 'kitchen_pour', 'grasp_move', 'zipper_pack'].includes(rawCategory)
     ? rawCategory
@@ -35,13 +36,17 @@ export const GET = withErrorHandling(async (req) => {
   const hasFullAccess = Boolean(user && user.datasetAccess);
 
   const unlockedPacks: string[] = [];
+  const unlockedClipIds: string[] = [];
   if (user) {
     const ledger = await repo.listLedger(user.uid, 100);
     for (const entry of ledger) {
       if (entry.type !== 'dataset_pack_purchase') continue;
-      const prefix = entry.memo.split(':')[0];
+      const parts = entry.memo.split(':');
+      const prefix = parts[0];
       if (['om1_verified_all', 'kitchen_pour', 'grasp_move', 'zipper_pack'].includes(prefix)) {
         if (!unlockedPacks.includes(prefix)) unlockedPacks.push(prefix);
+      } else if (prefix === 'clip' && parts[1]) {
+        if (!unlockedClipIds.includes(parts[1])) unlockedClipIds.push(parts[1]);
       }
     }
   }
@@ -49,21 +54,21 @@ export const GET = withErrorHandling(async (req) => {
     unlockedPacks.push('om1_verified_all');
   }
 
-  const unlocked =
-    hasKeyAccess ||
-    hasFullAccess ||
-    unlockedPacks.includes('om1_verified_all') ||
-    (category !== 'all' && unlockedPacks.includes(category));
+  const hasAllAccess = hasKeyAccess || hasFullAccess || unlockedPacks.includes('om1_verified_all');
+  const hasCatAccess = category !== 'all' && unlockedPacks.includes(category);
+  const unlocked = hasAllAccess || hasCatAccess;
 
   const clips = await repo.listClips();
-  const allVerified = clips.filter(
-    (c) =>
-      c.status === 'verified' &&
-      c.consentRobotTraining &&
-      c.piiClean &&
-      c.safetyClean !== false &&
-      (c.reportCount ?? 0) === 0,
-  );
+  const allVerified = clips
+    .filter(
+      (c) =>
+        c.status === 'verified' &&
+        c.consentRobotTraining &&
+        c.piiClean &&
+        c.safetyClean !== false &&
+        (c.reportCount ?? 0) === 0,
+    )
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   const categoryCounts = {
     all: allVerified.length,
@@ -75,12 +80,26 @@ export const GET = withErrorHandling(async (req) => {
   const verified =
     category === 'all' ? allVerified : allVerified.filter((c) => classifyDatasetCategory(c.missionTitle) === category);
 
-  const targetClips = unlocked ? verified : verified.slice(0, DATASET_PACK.SAMPLE_PREVIEW_LIMIT);
+  let targetClips = verified;
+  if (clipIdParam) {
+    const matched = allVerified.find((c) => c.id === clipIdParam);
+    const clipUnlocked = Boolean(matched && (unlocked || unlockedClipIds.includes(matched.id)));
+    targetClips = matched && clipUnlocked ? [matched] : [];
+  } else if (hasKeyAccess) {
+    targetClips = verified;
+  } else if (hasAllAccess) {
+    targetClips = verified.slice(0, DATASET_PACK.ALL_LIMIT);
+  } else if (hasCatAccess) {
+    targetClips = verified.slice(0, DATASET_PACK.CATEGORY_LIMIT);
+  } else {
+    targetClips = verified.slice(0, DATASET_PACK.SAMPLE_PREVIEW_LIMIT);
+  }
 
   const exportRecords = await Promise.all(
     targetClips.map(async (c) => {
+      const clipUnlocked = unlocked || unlockedClipIds.includes(c.id);
       let videoUrl: string | null = null;
-      if (unlocked && c.storageKey) {
+      if (clipUnlocked && c.storageKey) {
         videoUrl = (await createSignedReadUrl(c.storageKey, 7200)) || `${url.origin}/api/clips/${c.id}/video`;
       }
       return {
@@ -117,6 +136,15 @@ export const GET = withErrorHandling(async (req) => {
     });
   }
 
+  const clipCatalog = verified.slice(0, 12).map((c) => ({
+    id: c.id,
+    title: c.missionTitle,
+    viewpoint: c.viewpoint,
+    durationSec: c.durationSec,
+    qualityScore: c.aiQualityScore,
+    unlocked: unlocked || unlockedClipIds.includes(c.id),
+  }));
+
   return NextResponse.json({
     ok: true,
     data: {
@@ -127,7 +155,11 @@ export const GET = withErrorHandling(async (req) => {
       verifiedCount: verified.length,
       unlocked,
       unlockedPacks,
+      unlockedClipIds,
+      packLimits: { category: DATASET_PACK.CATEGORY_LIMIT, all: DATASET_PACK.ALL_LIMIT },
+      singleClipPricePi: DATASET_PACK.SINGLE_CLIP_PRICE_PI,
       sampleLimit: DATASET_PACK.SAMPLE_PREVIEW_LIMIT,
+      clipCatalog,
       records: exportRecords,
     },
   });

@@ -875,6 +875,10 @@ export interface UiExtras {
   downloadCatPack: string;
   buyCatPack: (pi: number) => string;
   allPackBadge: (n: number) => string;
+  singleClipTitle: string;
+  singleClipSub: (pi: number) => string;
+  buySingleClip: (pi: number) => string;
+  downloadSingleClip: string;
   allPackTitle: string;
   allPackSub: string;
   downloadAllJsonl: string;
@@ -923,7 +927,7 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     catZipper: '포장·지퍼',
     poolBanner: '데이터 팩 매출의 50%는 해당 영상 촬영·검수 기여자 보상 풀로 적립됩니다.',
     packSuffix: (pi) => `${pi} Pi 팩 →`,
-    catPackBadge: (n) => `개별 카테고리 팩 · ${n}개 영상`,
+    catPackBadge: (n) => `카테고리 팩 · 최대 10건 (현재 ${n}건)`,
     catPackTitle: (cat) =>
       cat === 'kitchen_pour'
         ? '주방·따르기 동작 팩 (MP4 + JSONL)'
@@ -933,7 +937,11 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     catPackSub: 'OpenMind OM1 · SoloHost 즉시 투입 규격',
     downloadCatPack: '이 카테고리 팩 JSONL 받기',
     buyCatPack: (pi) => `${pi} Pi로 이 팩 받기`,
-    allPackBadge: (n) => `전체 올인원 팩 · ${n}개`,
+    allPackBadge: (n) => `전체 올인원 팩 · 최대 50건 (현재 ${n}건)`,
+    singleClipTitle: '개별 영상 단건 구매',
+    singleClipSub: (pi) => `원하는 검증 영상 1건만 골라 ${pi} π로 JSONL + 원본 영상을 받습니다.`,
+    buySingleClip: (pi) => `${pi} π 단건 구매`,
+    downloadSingleClip: 'JSONL 받기',
     allPackTitle: '가정용 로봇 파지 올인원 세트',
     allPackSub: '검수 합의가 끝난 전체 영상 + Action Trace JSONL 일괄 다운로드',
     downloadAllJsonl: '전체 JSONL 받기',
@@ -980,7 +988,7 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     catZipper: 'Zip & Pack',
     poolBanner: '50% of data pack sales go into the contributor reward pool.',
     packSuffix: (pi) => `${pi} Pi Pack →`,
-    catPackBadge: (n) => `Category Pack · ${n} clips`,
+    catPackBadge: (n) => `Category Pack · up to 10 (${n} avail)`,
     catPackTitle: (cat) =>
       cat === 'kitchen_pour'
         ? 'Kitchen & Pour Pack (MP4 + JSONL)'
@@ -990,7 +998,11 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     catPackSub: 'Ready for OpenMind OM1 & SoloHost nodes',
     downloadCatPack: 'Download Category JSONL',
     buyCatPack: (pi) => `Unlock Pack for ${pi} Pi`,
-    allPackBadge: (n) => `All-in-One Pack · ${n} clips`,
+    allPackBadge: (n) => `All-in-One Pack · up to 50 (${n} avail)`,
+    singleClipTitle: 'Single Clip Purchase',
+    singleClipSub: (pi) => `Unlock any single verified clip for ${pi} π (JSONL + video URL).`,
+    buySingleClip: (pi) => `Buy ${pi} π`,
+    downloadSingleClip: 'Get JSONL',
     allPackTitle: 'Complete Action All-in-One Set',
     allPackSub: 'Full verified clips + Action Trace JSONL bundle',
     downloadAllJsonl: 'Download Full JSONL',
@@ -1037,7 +1049,7 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     catZipper: 'Kemasan & Zip',
     poolBanner: '50% penjualan paket data masuk ke pool hadiah kontributor.',
     packSuffix: (pi) => `Paket ${pi} Pi →`,
-    catPackBadge: (n) => `Paket Kategori · ${n} klip`,
+    catPackBadge: (n) => `Paket Kategori · maks 10 (${n} ada)`,
     catPackTitle: (cat) =>
       cat === 'kitchen_pour'
         ? 'Paket Dapur & Tuang (MP4 + JSONL)'
@@ -1047,7 +1059,11 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     catPackSub: 'Siap untuk OpenMind OM1 & SoloHost',
     downloadCatPack: 'Unduh JSONL Kategori',
     buyCatPack: (pi) => `Buka Paket (${pi} Pi)`,
-    allPackBadge: (n) => `Paket Lengkap · ${n} klip`,
+    allPackBadge: (n) => `Paket Lengkap · maks 50 (${n} ada)`,
+    singleClipTitle: 'Beli Klip Satuan',
+    singleClipSub: (pi) => `Buka 1 klip terverifikasi pilihan seharga ${pi} π (JSONL + video).`,
+    buySingleClip: (pi) => `Beli ${pi} π`,
+    downloadSingleClip: 'Unduh JSONL',
     allPackTitle: 'Set Lengkap Aksi Robot Rumah',
     allPackSub: 'Semua klip terverifikasi + bundel Action Trace JSONL',
     downloadAllJsonl: 'Unduh Semua JSONL',
@@ -1094,7 +1110,7 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     catZipper: 'Đóng gói & Zip',
     poolBanner: '50% doanh thu gói dữ liệu được chia vào quỹ thưởng người đóng góp.',
     packSuffix: (pi) => `Gói ${pi} Pi →`,
-    catPackBadge: (n) => `Gói danh mục · ${n} video`,
+    catPackBadge: (n) => `Gói danh mục · tối đa 10 (${n} có sẵn)`,
     catPackTitle: (cat) =>
       cat === 'kitchen_pour'
         ? 'Gói Bếp & Rót (MP4 + JSONL)'
@@ -1104,7 +1120,11 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     catPackSub: 'Tương thích OpenMind OM1 & SoloHost',
     downloadCatPack: 'Tải JSONL danh mục',
     buyCatPack: (pi) => `Mở khóa gói (${pi} Pi)`,
-    allPackBadge: (n) => `Gói đầy đủ · ${n} video`,
+    allPackBadge: (n) => `Gói đầy đủ · tối đa 50 (${n} có sẵn)`,
+    singleClipTitle: 'Mua lẻ từng video',
+    singleClipSub: (pi) => `Mở khóa 1 video đã xác minh với ${pi} π (JSONL + video).`,
+    buySingleClip: (pi) => `Mua ${pi} π`,
+    downloadSingleClip: 'Tải JSONL',
     allPackTitle: 'Bộ dữ liệu hành động toàn diện',
     allPackSub: 'Toàn bộ video đã duyệt + Action Trace JSONL',
     downloadAllJsonl: 'Tải toàn bộ JSONL',
@@ -1151,7 +1171,7 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     catZipper: 'Bolsas y Cierre',
     poolBanner: 'El 50% de las ventas va al fondo de recompensas para creadores.',
     packSuffix: (pi) => `Pack ${pi} Pi →`,
-    catPackBadge: (n) => `Pack Categoría · ${n} clips`,
+    catPackBadge: (n) => `Pack Categoría · máx 10 (${n} disp.)`,
     catPackTitle: (cat) =>
       cat === 'kitchen_pour'
         ? 'Pack Cocina y Servir (MP4 + JSONL)'
@@ -1161,7 +1181,11 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     catPackSub: 'Listo para OpenMind OM1 y SoloHost',
     downloadCatPack: 'Descargar JSONL',
     buyCatPack: (pi) => `Desbloquear por ${pi} Pi`,
-    allPackBadge: (n) => `Pack Completo · ${n} clips`,
+    allPackBadge: (n) => `Pack Completo · máx 50 (${n} disp.)`,
+    singleClipTitle: 'Compra por Clip Individual',
+    singleClipSub: (pi) => `Desbloquea 1 clip verificado por ${pi} π (JSONL + video).`,
+    buySingleClip: (pi) => `Comprar ${pi} π`,
+    downloadSingleClip: 'JSONL',
     allPackTitle: 'Set Completo de Acciones',
     allPackSub: 'Todos los clips verificados + paquete JSONL',
     downloadAllJsonl: 'Descargar JSONL Total',
@@ -1208,7 +1232,7 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     catZipper: '包装·拉链',
     poolBanner: '数据包销售额的 50% 将进入创作者与审核者奖励池。',
     packSuffix: (pi) => `${pi} Pi 精选包 →`,
-    catPackBadge: (n) => `分类数据包 · ${n} 个视频`,
+    catPackBadge: (n) => `分类数据包 · 最多10条 (现有${n}条)`,
     catPackTitle: (cat) =>
       cat === 'kitchen_pour'
         ? '厨房·倒水动作包 (MP4 + JSONL)'
@@ -1218,7 +1242,11 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     catPackSub: '支持 OpenMind OM1 · SoloHost 即插即用',
     downloadCatPack: '下载此分类 JSONL',
     buyCatPack: (pi) => `${pi} Pi 解锁此数据包`,
-    allPackBadge: (n) => `全套合集 · ${n} 个`,
+    allPackBadge: (n) => `全套合集 · 最多50条 (现有${n}条)`,
+    singleClipTitle: '单个视频单买',
+    singleClipSub: (pi) => `任选 1 条已验证视频，${pi} π 获取 JSONL + 原视频链接。`,
+    buySingleClip: (pi) => `${pi} π 购买`,
+    downloadSingleClip: '下载 JSONL',
     allPackTitle: '全能日常动作数据集',
     allPackSub: '已通过共识的全部视频 + Action Trace JSONL 打包下载',
     downloadAllJsonl: '下载全部 JSONL',
@@ -1265,7 +1293,7 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     catZipper: '包装・ジッパー',
     poolBanner: 'データパック売上の50%は撮影者・検証者の報酬プールに入ります。',
     packSuffix: (pi) => `${pi} Pi パック →`,
-    catPackBadge: (n) => `カテゴリパック · ${n}本`,
+    catPackBadge: (n) => `カテゴリパック · 最大10件 (現在${n}件)`,
     catPackTitle: (cat) =>
       cat === 'kitchen_pour'
         ? 'キッチン・注ぐ動作パック (MP4 + JSONL)'
@@ -1275,7 +1303,11 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     catPackSub: 'OpenMind OM1 · SoloHost 即時対応',
     downloadCatPack: 'カテゴリ JSONL を取得',
     buyCatPack: (pi) => `${pi} Pi でこのパックを取得`,
-    allPackBadge: (n) => `オールインワン · ${n}本`,
+    allPackBadge: (n) => `オールインワン · 最大50件 (現在${n}件)`,
+    singleClipTitle: '個別クリップ単体購入',
+    singleClipSub: (pi) => `承認済み動画1本を ${pi} π で購入（JSONL + 動画URL）。`,
+    buySingleClip: (pi) => `${pi} π で購入`,
+    downloadSingleClip: 'JSONL取得',
     allPackTitle: '日常動作フルデータセット',
     allPackSub: '承認済みの全動画 + Action Trace JSONL 一括取得',
     downloadAllJsonl: '全 JSONL を取得',

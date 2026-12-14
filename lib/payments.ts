@@ -36,7 +36,18 @@ const datasetMetaSchema = z.object({
   pricePi: z.number(),
 });
 
-const metadataSchema = z.discriminatedUnion('kind', [proMetaSchema, missionMetaSchema, datasetMetaSchema]);
+const singleClipMetaSchema = z.object({
+  kind: z.literal('single_clip'),
+  clipId: z.string().min(4).max(80),
+  pricePi: z.number(),
+});
+
+const metadataSchema = z.discriminatedUnion('kind', [
+  proMetaSchema,
+  missionMetaSchema,
+  datasetMetaSchema,
+  singleClipMetaSchema,
+]);
 
 const now = () => new Date().toISOString();
 const sameAmount = (a: number, b: number) => Math.abs(a - b) < 1e-6;
@@ -53,6 +64,9 @@ function expectedAmountForMeta(meta: PaymentMetadata): number {
   if (meta.kind === 'pro_pass') return PASS.PRICE_PI;
   if (meta.kind === 'dataset_pack') {
     return meta.packId === 'om1_verified_all' ? DATASET_PACK.PRICE_PI : DATASET_PACK.CATEGORY_PRICE_PI;
+  }
+  if (meta.kind === 'single_clip') {
+    return DATASET_PACK.SINGLE_CLIP_PRICE_PI;
   }
   return meta.bountyPi;
 }
@@ -174,6 +188,18 @@ export async function completeOneTakePayment(auth: AuthSessionPayload, paymentId
           amountPi: roundPi(-record.amount),
           amountAp: 0,
           memo: `${record.metadata.packId}:${record.memo}`,
+          paymentId: record.paymentId,
+          txid,
+          createdAt: now(),
+        });
+      } else if (record.metadata.kind === 'single_clip') {
+        await repo.addLedgerEntry({
+          id: randomUUID(),
+          uid: record.uid,
+          type: 'dataset_pack_purchase',
+          amountPi: roundPi(-record.amount),
+          amountAp: 0,
+          memo: `clip:${record.metadata.clipId}:${record.memo}`,
           paymentId: record.paymentId,
           txid,
           createdAt: now(),
