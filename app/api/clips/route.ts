@@ -27,7 +27,7 @@ const createClipSchema = z.object({
       overexposedRatio: z.number().min(0).max(1).optional(),
       darkRatio: z.number().min(0).max(1).optional(),
       shakeScore: z.number().min(0).max(100).optional(),
-      sampledFrames: z.number().int().min(0).max(10).optional(),
+      sampledFrames: z.number().int().min(0).max(60).optional(),
     })
     .nullable()
     .optional(),
