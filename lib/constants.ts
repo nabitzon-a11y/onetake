@@ -20,7 +20,7 @@ export const CLIP_RULES = {
   RECOMMENDED_MAX_SEC: 15,
   MAX_DURATION_SEC: 20, // 동작이 10초를 살짝 넘겨도 끝이 잘리지 않도록 20초까지 허용
   MAX_FILE_BYTES: 18 * 1024 * 1024, // 18MB (720p 30fps 대응)
-  CONSENSUS_THRESHOLD: 3, // AI 품질 게이트 1표 + 인간 검수 2표
+  CONSENSUS_THRESHOLD: 5, // 이웃 파이오니어 5인 합의 기준
   /** AI 품질 게이트: 이 점수 미만이거나 컷 편집·얼굴 노출이 감지되면 즉시 반려 (보상 없음) */
   MIN_QUALITY_SCORE: 80,
   /** 정확 검수자 보상 비율: 촬영자 보상의 5% (합의 확정 시 일치한 검수자에게만 사후 정산) */

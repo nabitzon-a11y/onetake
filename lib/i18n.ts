@@ -893,6 +893,7 @@ export interface UiExtras {
   stopRecBtn: (s: number) => string;
   cancelCountdownBtn: (s: number) => string;
   startHandsFreeBtn: string;
+  settlementPolicy: string;
 }
 
 const UI_EXTRAS: Record<Locale, UiExtras> = {
@@ -949,6 +950,7 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     stopRecBtn: (s) => `■ 촬영 멈추기 (${s}초 / 10초 자동 종료)`,
     cancelCountdownBtn: (s) => `준비 중 (${s}초) · 탭하면 취소`,
     startHandsFreeBtn: '● 핸즈프리 시작 (3초 후 10초 자동 녹화)',
+    settlementPolicy: '※ 테스트넷 적립 보상은 메인넷 오픈 시 가치·수익 풀 기준에 따라 Pi로 환산 정산되며, 이후 주간/월간 주기로 지급됩니다.',
   },
   en: {
     loading: 'Loading...',
@@ -1003,6 +1005,7 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     stopRecBtn: (s) => `■ Stop (${s}s / 10s auto-stop)`,
     cancelCountdownBtn: (s) => `Ready in ${s}s · Tap to cancel`,
     startHandsFreeBtn: '● Start Hands-Free (3s prep → 10s rec)',
+    settlementPolicy: '※ Testnet rewards convert to Pi at Mainnet launch based on pool value, followed by weekly/monthly payouts.',
   },
   id: {
     loading: 'Memuat...',
@@ -1057,6 +1060,7 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     stopRecBtn: (s) => `■ Berhenti (${s}d / otomatis 10d)`,
     cancelCountdownBtn: (s) => `Siap dalam ${s}d · Ketuk batal`,
     startHandsFreeBtn: '● Mulai Hands-Free (3d siap → 10d)',
+    settlementPolicy: '※ Hadiah testnet dikonversi ke Pi saat Mainnet dibuka berdasarkan nilai pool, lalu dibayarkan mingguan/bulanan.',
   },
   vi: {
     loading: 'Đang tải...',
@@ -1111,6 +1115,7 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     stopRecBtn: (s) => `■ Dừng (${s}s / tự dừng 10s)`,
     cancelCountdownBtn: (s) => `Chuẩn bị (${s}s) · Chạm để hủy`,
     startHandsFreeBtn: '● Bắt đầu rảnh tay (3s → 10s)',
+    settlementPolicy: '※ Phần thưởng testnet sẽ quy đổi sang Pi khi mở Mainnet theo giá trị quỹ, sau đó chi trả theo tuần/tháng.',
   },
   es: {
     loading: 'Cargando...',
@@ -1165,6 +1170,7 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     stopRecBtn: (s) => `■ Parar (${s}s / auto 10s)`,
     cancelCountdownBtn: (s) => `En ${s}s · Toca para cancelar`,
     startHandsFreeBtn: '● Iniciar Manos Libres (3s → 10s)',
+    settlementPolicy: '※ Las recompensas de testnet se convertirán a Pi al abrir Mainnet según el valor del fondo, con pagos semanales/mensuales.',
   },
   zh: {
     loading: '加载中...',
@@ -1219,6 +1225,7 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     stopRecBtn: (s) => `■ 停止拍摄 (${s}秒 / 10秒自动结束)`,
     cancelCountdownBtn: (s) => `准备中 (${s}秒) · 点击取消`,
     startHandsFreeBtn: '● 免手持开拍 (3秒倒计时 → 录10秒)',
+    settlementPolicy: '※ 测试网奖励将在主网上线时按生态价值与奖池比例折算为 Pi 结算，此后按周/月周期发放。',
   },
   ja: {
     loading: '読み込み中...',
@@ -1273,6 +1280,7 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     stopRecBtn: (s) => `■ 録画停止 (${s}秒 / 10秒自動終了)`,
     cancelCountdownBtn: (s) => `準備中 (${s}秒) · タップで中止`,
     startHandsFreeBtn: '● ハンズフリー開始 (3秒後10秒自動録画)',
+    settlementPolicy: '※ テストネット報酬はメインネット公開時に価値・プール基準でPi換算精算され、その後は週次・月次で支給されます。',
   },
 };
 

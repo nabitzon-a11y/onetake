@@ -1323,6 +1323,9 @@ export default function OneTakeApp() {
                       <strong className="text-sky-600">{user?.reviewsDone ?? 0}</strong>
                     </div>
                   </div>
+                  <p className="mt-2.5 border-t border-slate-100 pt-2 text-[11px] leading-relaxed text-slate-500">
+                    {u.settlementPolicy}
+                  </p>
                 </div>
               );
             })()}
