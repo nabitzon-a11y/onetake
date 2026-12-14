@@ -80,8 +80,8 @@ export default function RewardsGuidePage() {
               기준에 따라 Pi로 환산 정산됩니다.
             </li>
             <li>
-              • <strong>메인넷 정산 주기</strong>: 메인넷 이후에는 부정 참여를 거른 뒤 <strong>주간 또는 월간
-              일괄 정산</strong>으로 Pi 지갑에 지급됩니다.
+              • <strong>메인넷 정산 주기</strong>: 메인넷 이후에는 부정 참여를 거른 뒤 <strong>월간 일괄 정산
+              (매월 1일)</strong>으로 Pi 지갑에 지급됩니다.
             </li>
           </ul>
         </div>
