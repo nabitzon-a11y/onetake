@@ -1083,7 +1083,7 @@ export default function OneTakeApp() {
                                 className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 py-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-500"
                               >
                                 <ThumbsUp className="h-3.5 w-3.5" />
-                                {t.votePass} (+5 OT)
+                                {t.votePass} (+5 TK)
                               </button>
                               <button
                                 disabled={!canSubmitReview}
@@ -1302,7 +1302,7 @@ export default function OneTakeApp() {
                       </span>
                       <span className="inline-flex items-center gap-1 text-emerald-700">
                         <Sparkles className="h-4 w-4" />
-                        {user?.apPoints ?? 0} OT (≈{((user?.apPoints ?? 0) / 100).toFixed(2)} Pi)
+                        {user?.apPoints ?? 0} TK (≈{((user?.apPoints ?? 0) / 100).toFixed(2)} Pi)
                       </span>
                     </div>
                     <span
@@ -1447,7 +1447,7 @@ export default function OneTakeApp() {
                     <div key={row.id} className="flex items-center justify-between text-xs">
                       <span className="truncate text-slate-600">{row.memo}</span>
                       <span className="shrink-0 font-bold text-emerald-700">
-                        {row.amountPi !== 0 ? `${row.amountPi} π` : `+${row.amountAp} OT`}
+                        {row.amountPi !== 0 ? `${row.amountPi} π` : `+${row.amountAp} TK`}
                       </span>
                     </div>
                   ))}
