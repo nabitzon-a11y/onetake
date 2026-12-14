@@ -78,7 +78,7 @@ export default function OneTakeApp() {
   const [locale, setLocale] = useState<Locale>(DEFAULT_LOCALE);
   const t = useMemo(() => getDict(locale), [locale]);
 
-  const [tab, setTab] = useState<NavTab>('missions');
+  const [tab, setTab] = useState<NavTab>('feed');
   const [missionFilter, setMissionFilter] = useState<'all' | MissionKind>('all');
   const [feedFilter, setFeedFilter] = useState<'all' | 'pending' | 'verified'>('all');
   const [feedSort, setFeedSort] = useState<'popular' | 'latest'>('popular');
@@ -854,9 +854,42 @@ export default function OneTakeApp() {
           </div>
         )}
 
-        {/* TAB 2: 1-HUMAN-1-VOTE VERIFY FEED */}
+        {/* TAB 2: 1-HUMAN-1-VOTE VERIFY FEED (A안: 첫 화면 놀이터 + 상단 챌린지 바로 찍기 배너) */}
         {tab === 'feed' && (
           <div className="animate-rise space-y-4">
+            {(() => {
+              const featured = missions[0];
+              if (!featured) return null;
+              return (
+                <div className="flex items-center justify-between gap-3 rounded-3xl border border-emerald-200 bg-white p-4 shadow-sm">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-700">
+                        오늘의 챌린지 · +{((featured.rewardAp ?? 100) / 100).toFixed(1)} Pi
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setTab('missions')}
+                        className="text-[11px] font-bold text-slate-500 underline-offset-2 hover:underline"
+                      >
+                        전체 미션 →
+                      </button>
+                    </div>
+                    <p className="mt-1.5 truncate text-sm font-extrabold text-[#0F172A]">
+                      {pickLocalized(featured.title, locale)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openMissionCapture(featured)}
+                    className="shrink-0 rounded-2xl bg-emerald-600 px-4 py-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98]"
+                  >
+                    10초 촬영 →
+                  </button>
+                </div>
+              );
+            })()}
+
             <div>
               <h2 className="text-xl font-extrabold tracking-tight text-[#0F172A]">{t.feedTitle}</h2>
               <p className="mt-1 text-sm leading-relaxed text-slate-600">{t.feedSub}</p>
@@ -1649,8 +1682,8 @@ export default function OneTakeApp() {
         <div className="grid grid-cols-4 gap-1">
           {(
             [
-              ['missions', t.navMissions, Video],
               ['feed', t.navFeed, CheckCircle2],
+              ['missions', t.navMissions, Video],
               ['solohost', t.navSoloHost, Cpu],
               ['pass', t.navPass, Award],
             ] as const

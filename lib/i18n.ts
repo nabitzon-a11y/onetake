@@ -124,8 +124,8 @@ export interface Translations {
 const DICT: Record<Locale, Translations> = {
   ko: {
     brandTagline: '10초 원테이크 챌린지',
-    navMissions: '촬영하기',
-    navFeed: '영상 검사',
+    navMissions: '챌린지',
+    navFeed: '놀이터',
     navSoloHost: '데이터 마켓',
     navPass: '혜택·의뢰',
     signInPi: 'Pi 계정으로 시작하기',
@@ -173,8 +173,8 @@ const DICT: Record<Locale, Translations> = {
     reportUnsafe: '신고',
     reportedQuarantined: '신고 접수 · 즉시 가려졌습니다',
     needSignIn: 'Pi 계정으로 로그인해 주세요.',
-    feedTitle: '이웃 영상 검사하기',
-    feedSub: '영상을 끝까지 보고 기준에 맞는지 눌러주세요. 다수 합의와 일치하면 촬영 보상의 5%가 적립됩니다.',
+    feedTitle: '10초 원테이크 놀이터',
+    feedSub: '남들의 10초 도전을 구경하고 절반 이상 본 뒤 추천해 주세요. 합의와 일치하면 5%가 적립됩니다.',
     filterAll: '전체',
     filterPending: '검사 대기',
     filterVerified: '완료',
@@ -227,8 +227,8 @@ const DICT: Record<Locale, Translations> = {
   },
   en: {
     brandTagline: '10s Action Studio · SoloHost',
-    navMissions: 'Shoot',
-    navFeed: 'Verify',
+    navMissions: 'Challenges',
+    navFeed: 'Playground',
     navSoloHost: 'Data Market',
     navPass: 'Plus & Order',
     signInPi: 'Continue with Pi',
