@@ -12,6 +12,7 @@ import {
   Film,
   Flame,
   Globe,
+  Loader2,
   Play,
   PlusCircle,
   ShieldCheck,
@@ -130,6 +131,8 @@ export default function OneTakeApp() {
   const [selectedVideoFile, setSelectedVideoFile] = useState<File | null>(null);
   const [consentChecked, setConsentChecked] = useState(true);
   const [analyzing, setAnalyzing] = useState(false);
+  const [submitStage, setSubmitStage] = useState<'idle' | 'uploading' | 'analyzing'>('idle');
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [latestClip, setLatestClip] = useState<ActionClip | null>(null);
   const [camOpen, setCamOpen] = useState(false);
   const [facing, setFacing] = useState<'environment' | 'user'>('environment');
@@ -270,6 +273,8 @@ export default function OneTakeApp() {
   const closeCaptureModal = () => {
     stopInAppCamera();
     setActiveMission(null);
+    setSubmitError(null);
+    setSubmitStage('idle');
   };
 
   const startInAppCamera = async (targetFacing: 'environment' | 'user' = facing) => {
@@ -436,6 +441,8 @@ export default function OneTakeApp() {
       return;
     }
     setAnalyzing(true);
+    setSubmitError(null);
+    setSubmitStage(selectedVideoFile ? 'uploading' : 'analyzing');
     try {
       let storageKey: string | null = null;
       if (selectedVideoFile) {
@@ -462,6 +469,7 @@ export default function OneTakeApp() {
         storageKey = target.storageKey;
       }
 
+      setSubmitStage('analyzing');
       const res = await api<{ clip: ActionClip; user: OneTakeUser; passedGate: boolean; pendingRewardAp: number }>(
         '/api/clips',
         {
@@ -486,9 +494,12 @@ export default function OneTakeApp() {
       );
       await loadAll();
     } catch (err) {
-      showToast((err as Error).message);
+      const msg = (err as Error).message;
+      setSubmitError(msg);
+      showToast(msg);
     } finally {
       setAnalyzing(false);
+      setSubmitStage('idle');
     }
   };
 
@@ -816,7 +827,7 @@ export default function OneTakeApp() {
 
       {/* Toast */}
       {toast && (
-        <div className="fixed left-1/2 top-28 z-50 -translate-x-1/2 rounded-full border border-emerald-200 bg-[#0F172A] px-4 py-2 text-xs font-bold text-white shadow-lg">
+        <div className="fixed left-1/2 top-28 z-[70] -translate-x-1/2 rounded-full border border-emerald-200 bg-[#0F172A] px-4 py-2 text-xs font-bold text-white shadow-lg">
           {toast}
         </div>
       )}
@@ -1596,12 +1607,37 @@ export default function OneTakeApp() {
                   </div>
                   <div
                     className={`rounded-xl py-1.5 ${
-                      videoSelectedName && consentChecked ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-400'
+                      analyzing
+                        ? 'bg-emerald-600 text-white shadow-sm'
+                        : videoSelectedName && consentChecked
+                          ? 'bg-white text-emerald-700 shadow-sm'
+                          : 'text-slate-400'
                     }`}
                   >
                     {u.stepSubmit}
                   </div>
                 </div>
+
+                {analyzing && (
+                  <div className="flex items-center gap-2.5 rounded-2xl border border-emerald-300 bg-emerald-50 px-3.5 py-3 text-xs font-extrabold text-emerald-800">
+                    <Loader2 className="h-4 w-4 shrink-0 animate-spin text-emerald-600" />
+                    <span>
+                      {submitStage === 'uploading'
+                        ? locale === 'ko'
+                          ? '1/2 영상 파일 업로드 중...'
+                          : '1/2 Uploading video...'
+                        : locale === 'ko'
+                          ? '2/2 AI 동작 분석 및 제출 중... (약 3~8초)'
+                          : '2/2 Analyzing motion & submitting...'}
+                    </span>
+                  </div>
+                )}
+
+                {submitError && (
+                  <div className="rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-700">
+                    {submitError}
+                  </div>
+                )}
 
                 {camOpen ? (
                   <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-900">
@@ -1782,9 +1818,20 @@ export default function OneTakeApp() {
                   type="button"
                   onClick={() => void handleSubmitClip()}
                   disabled={analyzing || !videoSelectedName}
-                  className="w-full rounded-2xl bg-emerald-600 py-3.5 text-sm font-extrabold text-white shadow-sm disabled:bg-slate-200 disabled:text-slate-400"
+                  className={`flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-extrabold text-white shadow-sm ${
+                    analyzing
+                      ? 'bg-emerald-600 opacity-85'
+                      : 'bg-emerald-600 disabled:bg-slate-200 disabled:text-slate-400'
+                  }`}
                 >
-                  {analyzing ? t.analyzing : t.analyzeSubmit}
+                  {analyzing && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {analyzing
+                    ? submitStage === 'uploading'
+                      ? locale === 'ko'
+                        ? '1/2 영상 업로드 중...'
+                        : '1/2 Uploading...'
+                      : t.analyzing
+                    : t.analyzeSubmit}
                 </button>
               </div>
             ) : (
