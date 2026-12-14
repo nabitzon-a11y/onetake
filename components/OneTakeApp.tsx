@@ -889,22 +889,22 @@ export default function OneTakeApp() {
         {/* TAB 2: PLAYGROUND FEED — 입장 즉시 Top 영상이 바로 노출됨 */}
         {tab === 'feed' && (
           <div className="animate-rise space-y-3.5">
-            <div className="flex items-center justify-between gap-2">
+            <div className="space-y-2">
               <h2 className="text-lg font-extrabold tracking-tight text-[#0F172A]">{t.feedTitle}</h2>
-              <div className="flex gap-1 rounded-full border border-slate-200 bg-white p-1">
+              <div className="flex gap-1.5">
                 <button
                   type="button"
                   onClick={() => {
                     setFeedFilter('all');
                     setFeedSort('popular');
                   }}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                  className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                     feedFilter === 'all' && feedSort === 'popular'
-                      ? 'bg-emerald-600 text-white'
-                      : 'text-slate-500'
+                      ? 'bg-emerald-600 text-white shadow-sm'
+                      : 'border border-slate-200 bg-white text-slate-600'
                   }`}
                 >
-                  🔥 Top
+                  🔥 Top 인기
                 </button>
                 <button
                   type="button"
@@ -912,8 +912,10 @@ export default function OneTakeApp() {
                     setFeedFilter('pending');
                     setFeedSort('latest');
                   }}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
-                    feedFilter === 'pending' ? 'bg-sky-600 text-white' : 'text-slate-500'
+                  className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                    feedFilter === 'pending'
+                      ? 'bg-sky-600 text-white shadow-sm'
+                      : 'border border-slate-200 bg-white text-slate-600'
                   }`}
                 >
                   검수 대기
@@ -921,11 +923,13 @@ export default function OneTakeApp() {
                 <button
                   type="button"
                   onClick={() => setFeedFilter('verified')}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
-                    feedFilter === 'verified' ? 'bg-amber-500 text-white' : 'text-slate-500'
+                  className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                    feedFilter === 'verified'
+                      ? 'bg-amber-500 text-white shadow-sm'
+                      : 'border border-slate-200 bg-white text-slate-600'
                   }`}
                 >
-                  완료
+                  합의 완료
                 </button>
               </div>
             </div>
@@ -979,14 +983,14 @@ export default function OneTakeApp() {
                               setWatchedSecondsByClip((prev) => ({ ...prev, [c.id]: sec }));
                             }
                           }}
-                          className="mt-3 max-h-[440px] min-h-[240px] w-full rounded-2xl border border-slate-200 bg-black object-contain"
+                          className="mx-auto mt-3 block max-h-[460px] w-auto max-w-full rounded-2xl border border-slate-200 bg-slate-100"
                         />
                       ) : (
                         c.thumbnailUrl && (
                           <img
                             src={c.thumbnailUrl}
                             alt={c.missionTitle}
-                            className="mt-3 max-h-[360px] w-full rounded-2xl border border-slate-200 bg-slate-900 object-contain"
+                            className="mx-auto mt-3 block max-h-[360px] w-auto max-w-full rounded-2xl border border-slate-200 bg-slate-100"
                           />
                         )
                       )}
