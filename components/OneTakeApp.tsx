@@ -23,7 +23,14 @@ import {
   X,
 } from 'lucide-react';
 import { api, getAuthToken, setAuthToken } from '@/lib/apiClient';
-import { DATASET_PACK, DEMO_MODE_ALLOWED, MISSION_BOUNTY, PASS, type DatasetCategory } from '@/lib/constants';
+import {
+  DATASET_PACK,
+  DEMO_MODE_ALLOWED,
+  MISSION_BOUNTY,
+  MISSION_BOUNTY_TIERS,
+  PASS,
+  type DatasetCategory,
+} from '@/lib/constants';
 import {
   DEFAULT_LOCALE,
   SUPPORTED_LOCALES,
@@ -1412,18 +1419,21 @@ export default function OneTakeApp() {
               <div>
                 <p className="mb-1.5 text-xs font-bold text-slate-600">{t.bountyBudgetLabel}</p>
                 <div className="grid grid-cols-4 gap-2">
-                  {([1, 2, 5, 10] as const).map((pi) => (
+                  {MISSION_BOUNTY_TIERS.map(({ pi, targetCount, tier }) => (
                     <button
                       type="button"
                       key={pi}
                       onClick={() => setBountyPi(pi)}
-                      className={`rounded-2xl py-2.5 text-xs font-extrabold transition ${
+                      className={`flex flex-col items-center rounded-2xl px-1 py-2 transition ${
                         bountyPi === pi
                           ? 'border border-amber-400 bg-amber-50 text-amber-800'
                           : 'border border-slate-200 bg-slate-50 text-slate-600'
                       }`}
                     >
-                      {pi} π
+                      <span className="text-xs font-extrabold">{pi} π</span>
+                      <span className="mt-0.5 text-[10px] font-semibold opacity-85">
+                        {u.bountyTierSub(targetCount, tier)}
+                      </span>
                     </button>
                   ))}
                 </div>

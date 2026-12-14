@@ -855,6 +855,7 @@ export interface UiExtras {
   freeChallengeBtn: string;
   earnPiSuffix: (pi: string) => string;
   bountyLabel: (pi: number) => string;
+  bountyTierSub: (count: number, tier: 'light' | 'standard' | 'boost' | 'premium') => string;
   filterTop: string;
   filterPendingShort: string;
   filterDoneShort: string;
@@ -907,6 +908,8 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     freeChallengeBtn: '✨ 자유 주제 원샷 원테이크 올리기',
     earnPiSuffix: (pi) => `+${Math.round(Number(pi) * 100)} TK (≈${pi} Pi)`,
     bountyLabel: (pi) => `의뢰 ${pi} π`,
+    bountyTierSub: (count, tier) =>
+      tier === 'premium' ? `${count}건 · 고정` : tier === 'boost' ? `${count}건 · 우선` : `${count}건`,
     filterTop: '🔥 Top 인기',
     filterPendingShort: '검수 대기',
     filterDoneShort: '합의 완료',
@@ -962,6 +965,8 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     freeChallengeBtn: '✨ Post Open OneTake Challenge',
     earnPiSuffix: (pi) => `+${Math.round(Number(pi) * 100)} TK (≈${pi} Pi)`,
     bountyLabel: (pi) => `Bounty ${pi} π`,
+    bountyTierSub: (count, tier) =>
+      tier === 'premium' ? `${count} · Pin` : tier === 'boost' ? `${count} · Boost` : `${count} clips`,
     filterTop: '🔥 Top',
     filterPendingShort: 'Needs Review',
     filterDoneShort: 'Verified',
@@ -1017,6 +1022,8 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     freeChallengeBtn: '✨ Unggah Tantangan Bebas OneTake',
     earnPiSuffix: (pi) => `+${Math.round(Number(pi) * 100)} TK (≈${pi} Pi)`,
     bountyLabel: (pi) => `Misi ${pi} π`,
+    bountyTierSub: (count, tier) =>
+      tier === 'premium' ? `${count} · Pin` : tier === 'boost' ? `${count} · Boost` : `${count} klip`,
     filterTop: '🔥 Populer',
     filterPendingShort: 'Perlu Cek',
     filterDoneShort: 'Selesai',
@@ -1072,6 +1079,8 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     freeChallengeBtn: '✨ Đăng thử thách OneTake tự do',
     earnPiSuffix: (pi) => `+${Math.round(Number(pi) * 100)} TK (≈${pi} Pi)`,
     bountyLabel: (pi) => `Thưởng ${pi} π`,
+    bountyTierSub: (count, tier) =>
+      tier === 'premium' ? `${count} · Ghim` : tier === 'boost' ? `${count} · Ưu tiên` : `${count} video`,
     filterTop: '🔥 Nổi bật',
     filterPendingShort: 'Chờ duyệt',
     filterDoneShort: 'Hoàn tất',
@@ -1127,6 +1136,8 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     freeChallengeBtn: '✨ Subir Reto Libre OneTake',
     earnPiSuffix: (pi) => `+${Math.round(Number(pi) * 100)} TK (≈${pi} Pi)`,
     bountyLabel: (pi) => `Premio ${pi} π`,
+    bountyTierSub: (count, tier) =>
+      tier === 'premium' ? `${count} · Fijo` : tier === 'boost' ? `${count} · Impulso` : `${count} clips`,
     filterTop: '🔥 Top',
     filterPendingShort: 'Pendientes',
     filterDoneShort: 'Listos',
@@ -1182,6 +1193,8 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     freeChallengeBtn: '✨ 发布自由主题一镜到底',
     earnPiSuffix: (pi) => `+${Math.round(Number(pi) * 100)} TK (≈${pi} Pi)`,
     bountyLabel: (pi) => `悬赏 ${pi} π`,
+    bountyTierSub: (count, tier) =>
+      tier === 'premium' ? `${count}条 · 置顶` : tier === 'boost' ? `${count}条 · 优先` : `${count}条`,
     filterTop: '🔥 热门',
     filterPendingShort: '待审核',
     filterDoneShort: '已完成',
@@ -1237,6 +1250,8 @@ const UI_EXTRAS: Record<Locale, UiExtras> = {
     freeChallengeBtn: '✨ フリーテーマで一発撮り投稿',
     earnPiSuffix: (pi) => `+${Math.round(Number(pi) * 100)} TK (≈${pi} Pi)`,
     bountyLabel: (pi) => `依頼 ${pi} π`,
+    bountyTierSub: (count, tier) =>
+      tier === 'premium' ? `${count}件 · 固定` : tier === 'boost' ? `${count}件 · 優先` : `${count}件`,
     filterTop: '🔥 人気',
     filterPendingShort: '承認待ち',
     filterDoneShort: '完了',

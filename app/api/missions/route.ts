@@ -23,10 +23,19 @@ export const GET = withErrorHandling(async (req) => {
     return { ...m, rewardAp: 100 };
   });
 
-  // 놀이터 기본 챌린지 2개를 최상단에 배치
+  // 10π+ 프리미엄 의뢰 최상단 고정 → 기본 챌린지 2종 → 5π+ 부스트 의뢰 → 일반 순
   missions.sort((a, b) => {
-    const rank = (id: string) => (id === 'm-bottle-cap' ? 0 : id === 'm-desk-reset' ? 1 : 2);
-    return rank(a.id) - rank(b.id);
+    const rank = (m: (typeof missions)[number]) => {
+      if (m.kind === 'custom_bounty' && m.bountyPi >= 10) return 0;
+      if (m.id === 'm-bottle-cap') return 1;
+      if (m.id === 'm-desk-reset') return 2;
+      if (m.kind === 'custom_bounty' && m.bountyPi >= 5) return 3;
+      return 4;
+    };
+    const diff = rank(a) - rank(b);
+    if (diff !== 0) return diff;
+    if (b.bountyPi !== a.bountyPi) return b.bountyPi - a.bountyPi;
+    return b.createdAt.localeCompare(a.createdAt);
   });
 
   return ok({ missions });

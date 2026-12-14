@@ -8,7 +8,7 @@ import type {
   PaymentsMode,
   PiPaymentDTO,
 } from '@/types';
-import { DATASET_PACK, MISSION_BOUNTY, PASS, roundPi } from './constants';
+import { DATASET_PACK, getMissionBountyTier, MISSION_BOUNTY, PASS, roundPi } from './constants';
 import { HttpError } from './http';
 import { withLock } from './lock';
 import * as pi from './piPlatform';
@@ -181,6 +181,7 @@ export async function completeOneTakePayment(auth: AuthSessionPayload, paymentId
       } else {
         const md = record.metadata;
         const missionId = `m-${randomUUID().slice(0, 8)}`;
+        const tier = getMissionBountyTier(md.bountyPi);
         await repo.saveMission({
           id: missionId,
           kind: 'custom_bounty',
@@ -190,7 +191,7 @@ export async function completeOneTakePayment(auth: AuthSessionPayload, paymentId
           durationHintSec: 8,
           rewardAp: 100,
           bountyPi: md.bountyPi,
-          targetCount: 25,
+          targetCount: tier.targetCount,
           completedCount: 0,
           creatorUid: user.uid,
           creatorName: user.username,

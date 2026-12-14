@@ -17,6 +17,26 @@ export const MISSION_BOUNTY = {
   DEFAULT_PI: 2,
 };
 
+export const MISSION_BOUNTY_TIERS = [
+  { pi: 1, targetCount: 2, tier: 'light' as const },
+  { pi: 2, targetCount: 5, tier: 'standard' as const },
+  { pi: 5, targetCount: 12, tier: 'boost' as const },
+  { pi: 10, targetCount: 25, tier: 'premium' as const },
+] as const;
+
+export function getMissionBountyTier(pi: number) {
+  return (
+    MISSION_BOUNTY_TIERS.find((t) => t.pi === pi) ??
+    (pi >= 10
+      ? MISSION_BOUNTY_TIERS[3]
+      : pi >= 5
+        ? MISSION_BOUNTY_TIERS[2]
+        : pi >= 2
+          ? MISSION_BOUNTY_TIERS[1]
+          : MISSION_BOUNTY_TIERS[0])
+  );
+}
+
 export const CLIP_RULES = {
   MIN_DURATION_SEC: 4,
   RECOMMENDED_MIN_SEC: 5,
