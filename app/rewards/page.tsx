@@ -27,48 +27,38 @@ export default function RewardsGuidePage() {
         </div>
 
         <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-base font-extrabold text-[#0F172A]">1. 활동점수(OT) 모으는 방법</h2>
+          <h2 className="text-base font-extrabold text-[#0F172A]">1. 활동점수(OT) 적립 기준</h2>
           <ul className="mt-3 space-y-2.5 text-sm text-slate-700">
             <li className="flex items-start justify-between gap-2 rounded-2xl bg-slate-50 px-3.5 py-2.5">
               <span>🎯 <strong>원샷 챌린지 촬영</strong> (이웃 5명 합의 통과 시)</span>
-              <span className="shrink-0 font-extrabold text-emerald-700">+40~100 OT</span>
+              <span className="shrink-0 font-extrabold text-emerald-700">+100 OT</span>
             </li>
             <li className="flex items-start justify-between gap-2 rounded-2xl bg-slate-50 px-3.5 py-2.5">
               <span>👍 <strong>이웃 영상 검수</strong> (절반 시청 후 다수 합의 일치 시)</span>
-              <span className="shrink-0 font-extrabold text-sky-700">5% (+2~5 OT)</span>
+              <span className="shrink-0 font-extrabold text-sky-700">+5 OT</span>
             </li>
             <li className="flex items-start justify-between gap-2 rounded-2xl bg-amber-50 px-3.5 py-2.5">
               <span>👑 <strong>OneTake 플러스 혜택</strong> (30일 / 1 Pi)</span>
-              <span className="shrink-0 font-extrabold text-amber-800">+20% 추가</span>
+              <span className="shrink-0 font-extrabold text-amber-800">+20 OT 추가 (총 120 OT)</span>
             </li>
           </ul>
         </div>
 
         <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-base font-extrabold text-[#0F172A]">2. 쉬운 정산 예시 (상금 저금통 나누기)</h2>
-          <p className="mt-1 text-xs leading-relaxed text-slate-600">
-            이번 주 상금 저금통에 <strong>100 Pi</strong>가 모여 있고, 내가 <strong>100 OT (티켓 1장)</strong>를
-            모았다고 가정해 볼게요:
-          </p>
-
-          <div className="mt-3 space-y-2.5 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 text-xs leading-relaxed text-slate-700">
+          <h2 className="text-base font-extrabold text-[#0F172A]">2. Pi 정산 기준</h2>
+          <div className="mt-3 space-y-2 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 text-xs leading-relaxed text-slate-700">
             <p>
-              • <strong>딱 100명이 티켓 1장씩 모았을 때</strong> →{' '}
-              <strong className="text-emerald-700">1인당 딱 1 Pi!</strong> (기본 기준)
+              • 기본 기준 목표는 <strong className="text-emerald-700">100 OT ≈ 1 Pi</strong>입니다.
             </p>
             <p>
-              • <strong>참여자가 적어서 50명만 모였을 때</strong> →{' '}
-              <strong className="text-sky-700">1인당 2 Pi!</strong> (남는 상금 보너스)
+              • 실제 정산 시에는 <strong>전체 상금 풀(Pi)</strong>을 참여자들이 모은 <strong>OT 비율</strong>대로
+              나누어 지급합니다.
             </p>
             <p>
-              • <strong>사람이 몰려서 200명이 모였을 때</strong> →{' '}
-              <strong className="text-amber-700">1인당 0.5 Pi!</strong>
+              • 예를 들어 상금 풀 규모와 참여자 수가 기준과 같으면 <strong>100 OT당 1 Pi</strong>, 상금 풀이 더
+              크면 그 이상, 참여자가 더 많으면 비율에 따라 조정되어 지급됩니다.
             </p>
           </div>
-          <p className="mt-2.5 text-[11px] leading-relaxed text-slate-500">
-            ※ 즉, 저금통(상금 풀)에 모인 Pi를 티켓(OT) 가진 사람들끼리 나누는 방식이라, 상금 풀이 커질수록 내가
-            받는 Pi도 늘어납니다.
-          </p>
         </div>
 
         <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">

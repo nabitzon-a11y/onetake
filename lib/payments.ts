@@ -188,7 +188,7 @@ export async function completeOneTakePayment(auth: AuthSessionPayload, paymentId
           instruction: md.missionInstruction,
           viewpoint: md.viewpoint,
           durationHintSec: 8,
-          rewardAp: 80,
+          rewardAp: 100,
           bountyPi: md.bountyPi,
           targetCount: 25,
           completedCount: 0,

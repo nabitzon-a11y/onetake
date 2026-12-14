@@ -8,7 +8,7 @@ export const GET = withErrorHandling(async (req) => {
   const rawMissions = await getRepository().listMissions();
   const latestSeeds = createSeedState().missions;
 
-  // 기존 DB에 구버전 문구가 남아 있어도 최신 놀이터 챌린지(m-bottle-cap, m-desk-reset)로 동기화해 표시
+  // 모든 기본 미션 보상을 100 OT(1.0 Pi 기준)로 통일하고 최신 놀이터 챌린지 동기화
   const missions = rawMissions.map((m) => {
     const fresh = latestSeeds[m.id];
     if (fresh && (m.id === 'm-bottle-cap' || m.id === 'm-desk-reset')) {
@@ -16,11 +16,11 @@ export const GET = withErrorHandling(async (req) => {
         ...m,
         title: fresh.title,
         instruction: fresh.instruction,
-        rewardAp: fresh.rewardAp,
+        rewardAp: 100,
         creatorName: fresh.creatorName,
       };
     }
-    return m;
+    return { ...m, rewardAp: 100 };
   });
 
   // 놀이터 기본 챌린지 2개를 최상단에 배치
