@@ -125,7 +125,7 @@ const DICT: Record<Locale, Translations> = {
   ko: {
     brandTagline: '원샷 원테이크 챌린지',
     navMissions: '챌린지',
-    navFeed: '놀이터',
+    navFeed: 'Top 영상',
     navSoloHost: '데이터 마켓',
     navPass: '혜택·의뢰',
     signInPi: 'Pi 계정으로 시작하기',
@@ -228,7 +228,7 @@ const DICT: Record<Locale, Translations> = {
   en: {
     brandTagline: 'One Shot, OneTake Challenge',
     navMissions: 'Challenges',
-    navFeed: 'Playground',
+    navFeed: 'Top Clips',
     navSoloHost: 'Data Market',
     navPass: 'Plus & Order',
     signInPi: 'Continue with Pi',
