@@ -39,7 +39,31 @@ export const GET = withErrorHandling(async (req) => {
   await requireUser(req);
   const url = new URL(req.url);
   const filter = url.searchParams.get('status');
-  const clips = await getRepository().listClips();
+  const repo = getRepository();
+  const rawClips = await repo.listClips();
+  // 적합도 기준 완화(80 -> 70) 이전에 70~79점으로 AI 반려된 안전 클립은 자동으로 검수 대기(pending) 복원
+  const clips = await Promise.all(
+    rawClips.map(async (c) => {
+      if (
+        c.status === 'rejected' &&
+        c.aiQualityScore >= CLIP_RULES.MIN_QUALITY_SCORE &&
+        !c.cutsDetected &&
+        c.piiClean !== false &&
+        c.safetyClean !== false &&
+        (c.reportCount ?? 0) === 0 &&
+        c.rejectVotes < CLIP_RULES.CONSENSUS_THRESHOLD
+      ) {
+        const revived: ActionClip = {
+          ...c,
+          status: 'pending',
+          rewardAp: c.rewardAp && c.rewardAp > 0 ? c.rewardAp : 100,
+        };
+        await repo.saveClip(revived);
+        return revived;
+      }
+      return c;
+    }),
+  );
   // 유해 콘텐츠(safetyClean=false) 또는 신고 격리(reportCount>=1)된 클립은 피드에서 즉시 숨김
   const safeClips = clips.filter((c) => c.safetyClean !== false && (c.reportCount ?? 0) === 0);
   const filtered =
