@@ -1204,7 +1204,15 @@ export default function OneTakeApp() {
                   const displayTip =
                     locale !== 'ko' && /[가-힣]/.test(c.coachingTip)
                       ? 'Steady uncut OneTake with clear motion & lighting.'
-                      : c.coachingTip;
+                      : locale === 'ko' && !/[가-힣]/.test(c.coachingTip)
+                        ? /shake/i.test(c.coachingTip)
+                          ? '프레임 간 카메라 흔들림이 감지되었습니다. 고정 거치 시 폰을 완전히 세워두고 촬영해 주세요.'
+                          : /overexpos|glare|bright/i.test(c.coachingTip)
+                            ? '중간 구간이 너무 밝게 날아가 윤곽이 흐려졌습니다. 역광이나 빛 반사를 피해 다시 찍어보세요.'
+                            : /dark/i.test(c.coachingTip)
+                              ? '화면이 전반적으로 어둡습니다. 조명을 켜고 동작이 선명히 보이게 촬영해 주세요.'
+                              : '5개 구간 모두 노출과 구도가 안정적입니다. 시작·종료 1초 정지를 유지하면 더욱 좋습니다.'
+                        : c.coachingTip;
                   return (
                     <div key={c.id} className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
                       <div className="flex items-start justify-between gap-2">
