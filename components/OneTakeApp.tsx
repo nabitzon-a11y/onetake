@@ -782,7 +782,11 @@ export default function OneTakeApp() {
   }, [feedFilter, feedSort]);
 
   const filteredClips = useMemo(() => {
-    const playable = clips.filter((c) => Boolean(c.videoUrl));
+    const uid = user?.uid ?? '';
+    // AI·합의 반려(rejected) 영상은 공개 피드에서 제외 (본인 영상은 최신순에서만 확인·삭제 가능)
+    const playable = clips.filter(
+      (c) => Boolean(c.videoUrl) && (c.status !== 'rejected' || (feedSort === 'latest' && feedFilter === 'all' && Boolean(uid) && c.uid === uid)),
+    );
     const base = feedFilter === 'all' ? playable : playable.filter((c) => c.status === feedFilter);
     if (feedSort === 'popular') {
       return [...base].sort(
@@ -1481,8 +1485,18 @@ export default function OneTakeApp() {
                             </div>
                           </div>
                         ) : alreadyVoted || c.status !== 'pending' ? (
-                          <div className="rounded-xl bg-emerald-50 py-2.5 text-center text-xs font-bold text-emerald-700">
-                            {t.alreadyVoted}
+                          <div
+                            className={`rounded-xl py-2.5 text-center text-xs font-bold ${
+                              c.status === 'rejected'
+                                ? 'bg-rose-50 text-rose-600'
+                                : 'bg-emerald-50 text-emerald-700'
+                            }`}
+                          >
+                            {c.status === 'rejected'
+                              ? locale === 'ko'
+                                ? 'AI 기준 미달 (반려)'
+                                : 'Rejected by AI Gate'
+                              : t.alreadyVoted}
                           </div>
                         ) : (
                           <div className="space-y-1.5">
