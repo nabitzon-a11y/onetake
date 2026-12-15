@@ -936,14 +936,14 @@ export default function OneTakeApp() {
   if (booting && !user) {
     return (
       <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center bg-[#F5F7FA] px-6 text-center text-[#0F172A]">
-        <div className="animate-cam-spin flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-lg shadow-emerald-600/25">
-          <Video className="h-8 w-8" />
+        <div className="animate-cam-spin flex h-24 w-24 items-center justify-center rounded-3xl bg-emerald-600 text-white shadow-xl shadow-emerald-600/25">
+          <Video className="h-12 w-12" />
         </div>
-        <p className="mt-5 text-[11px] font-extrabold uppercase tracking-[0.26em] text-emerald-600">
+        <p className="mt-6 text-sm font-extrabold uppercase tracking-[0.26em] text-emerald-600">
           Your Signature Action
         </p>
-        <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-[#0F172A]">OneTake</h1>
-        <p className="mt-2.5 text-xs font-medium text-slate-500">{u.loading}</p>
+        <h1 className="mt-1.5 text-5xl font-extrabold tracking-tight text-[#0F172A]">OneTake</h1>
+        <p className="mt-4 text-base font-semibold text-slate-500">Loading...</p>
       </div>
     );
   }
@@ -969,13 +969,13 @@ export default function OneTakeApp() {
           </select>
         </div>
 
-        <div className="animate-cam-enter flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-lg shadow-emerald-600/25">
-          <Video className="h-8 w-8" />
+        <div className="animate-cam-enter flex h-20 w-20 items-center justify-center rounded-3xl bg-emerald-600 text-white shadow-lg shadow-emerald-600/25">
+          <Video className="h-10 w-10" />
         </div>
-        <p className="mt-5 text-[11px] font-extrabold uppercase tracking-[0.26em] text-emerald-600">
+        <p className="mt-5 text-xs font-extrabold uppercase tracking-[0.26em] text-emerald-600">
           Your Signature Action
         </p>
-        <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-[#0F172A]">OneTake</h1>
+        <h1 className="mt-1.5 text-4xl font-extrabold tracking-tight text-[#0F172A]">OneTake</h1>
         <p className="mt-2 text-sm font-medium text-slate-600">{t.loginGateTitle}</p>
 
         <div className="mt-5 flex flex-wrap justify-center gap-2 text-xs font-semibold text-slate-600">
