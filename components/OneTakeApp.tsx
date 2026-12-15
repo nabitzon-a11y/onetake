@@ -940,7 +940,7 @@ export default function OneTakeApp() {
           <Video className="h-8 w-8" />
         </div>
         <p className="mt-5 text-[11px] font-extrabold uppercase tracking-[0.26em] text-emerald-600">
-          Your Signature
+          Your Signature Action
         </p>
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-[#0F172A]">OneTake</h1>
         <p className="mt-2.5 text-xs font-medium text-slate-500">{u.loading}</p>
@@ -973,7 +973,7 @@ export default function OneTakeApp() {
           <Video className="h-8 w-8" />
         </div>
         <p className="mt-5 text-[11px] font-extrabold uppercase tracking-[0.26em] text-emerald-600">
-          Your Signature
+          Your Signature Action
         </p>
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-[#0F172A]">OneTake</h1>
         <p className="mt-2 text-sm font-medium text-slate-600">{t.loginGateTitle}</p>
