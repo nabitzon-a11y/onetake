@@ -967,7 +967,7 @@ export default function OneTakeApp() {
       )}
 
       {/* Main Content */}
-      <main className="flex-1 space-y-4 px-4 pt-3.5">
+      <main className="flex-1 space-y-4 px-3 pt-3.5">
 
         {/* TAB 1: MISSIONS & CAPTURE */}
         {tab === 'missions' && (
@@ -1206,7 +1206,7 @@ export default function OneTakeApp() {
                       ? 'Steady uncut OneTake with clear motion & lighting.'
                       : c.coachingTip;
                   return (
-                    <div key={c.id} className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <div key={c.id} className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <span className="text-xs font-semibold text-slate-500">@{c.username}</span>
@@ -1248,7 +1248,7 @@ export default function OneTakeApp() {
                               setWatchedSecondsByClip((prev) => ({ ...prev, [c.id]: sec }));
                             }
                           }}
-                          className="mx-auto mt-3 block h-auto max-h-[380px] w-auto max-w-full rounded-2xl border border-slate-200 bg-black"
+                          className="mx-auto mt-3 block h-auto max-h-[400px] w-full rounded-2xl border border-slate-200 bg-black object-cover"
                         />
                       ) : (
                         c.thumbnailUrl && (
@@ -1463,7 +1463,7 @@ export default function OneTakeApp() {
                     const requiredWatchSec = Math.max(3, Math.ceil((c.durationSec || 6) / 2));
                     const canSubmitReview = !c.videoUrl || watchedSec >= requiredWatchSec;
                     return (
-                      <div key={c.id} className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                      <div key={c.id} className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             {idx < 3 && (
@@ -1497,7 +1497,7 @@ export default function OneTakeApp() {
                                 setWatchedSecondsByClip((prev) => ({ ...prev, [c.id]: sec }));
                               }
                             }}
-                            className="mx-auto mt-3 block h-auto max-h-[380px] w-auto max-w-full rounded-2xl border border-slate-200 bg-black"
+                            className="mx-auto mt-3 block h-auto max-h-[400px] w-full rounded-2xl border border-slate-200 bg-black object-cover"
                           />
                         )}
 
