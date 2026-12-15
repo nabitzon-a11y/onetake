@@ -2385,8 +2385,13 @@ export default function OneTakeApp() {
                       </div>
                     </div>
 
-                    {/* 꽉 찬 뷰파인더 (검은 여백 없음) */}
-                    <div className="relative overflow-hidden rounded-2xl bg-black">
+                    {/* 꽉 찬 뷰파인더 (검은 여백 없음 · 녹화 중 화면 터치로 즉시 종료 가능) */}
+                    <div
+                      onClick={() => {
+                        if (recording) toggleRecording();
+                      }}
+                      className={`relative overflow-hidden rounded-2xl bg-black ${recording ? 'cursor-pointer' : ''}`}
+                    >
                       <video
                         ref={liveVideoRef}
                         playsInline
@@ -2406,7 +2411,11 @@ export default function OneTakeApp() {
 
                       <div className="pointer-events-none absolute inset-3 rounded-xl border border-dashed border-emerald-400/70" />
                       <div className="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/70 px-3 py-1 text-xs font-semibold text-white">
-                        {u.frameGuide}
+                        {recording
+                          ? locale === 'ko'
+                            ? '화면 터치 또는 아래 버튼으로 촬영 종료'
+                            : 'Tap screen or button below to finish'
+                          : u.frameGuide}
                       </div>
                     </div>
 
