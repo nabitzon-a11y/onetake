@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import {
   Activity,
   Award,
@@ -115,6 +114,7 @@ export default function OneTakeApp() {
   const [datasetCategory, setDatasetCategory] = useState<DatasetCategory>('all');
   const [marketSubTab, setMarketSubTab] = useState<'packs' | 'single' | 'api'>('packs');
   const [passSubTab, setPassSubTab] = useState<'plus' | 'order' | 'stats'>('plus');
+  const [infoModal, setInfoModal] = useState<'rewards' | 'privacy' | 'terms' | null>(null);
   const [watchedSecondsByClip, setWatchedSecondsByClip] = useState<Record<string, number>>({});
 
   const [user, setUser] = useState<OneTakeUser | null>(null);
@@ -796,6 +796,142 @@ export default function OneTakeApp() {
   const soloHostApiUrl =
     typeof window !== 'undefined' ? `${window.location.origin}/api/solohost/export?format=jsonl` : '/api/solohost/export?format=jsonl';
 
+  const infoModalEl = infoModal ? (
+    <div className="fixed inset-0 z-[65] flex items-end justify-center bg-slate-900/50 backdrop-blur-sm">
+      <div className="max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-3xl border-t border-slate-200 bg-white p-5 pb-8 text-[#0F172A] shadow-2xl">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <h3 className="text-lg font-extrabold text-[#0F172A]">
+            {infoModal === 'rewards'
+              ? locale === 'ko'
+                ? 'OneTake 보상 기준 안내'
+                : 'OneTake Rewards Guide'
+              : infoModal === 'privacy'
+                ? t.privacyLink
+                : t.termsLink}
+          </h3>
+          <button
+            type="button"
+            onClick={() => setInfoModal(null)}
+            className="rounded-none border border-slate-200 bg-slate-50 p-2 text-slate-600 hover:bg-slate-100"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {infoModal === 'rewards' && (
+          <div className="mt-4 space-y-3 text-sm leading-relaxed text-slate-700">
+            {locale === 'ko' ? (
+              <>
+                <p>
+                  OneTake는 <strong>100 TK ≈ 1 Pi</strong>를 기준 목표로 삼으며, 실제 정산은 매주 상금 풀(Pi)을
+                  참여자들의 TK 비율대로 나누어 지급합니다.
+                </p>
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs space-y-1">
+                  <p>• <strong>챌린지 영상 통과</strong>: <strong>100 TK</strong> (무료 일 3회 · 플러스 일 10회)</p>
+                  <p>• <strong>이웃 검수 일치</strong>: <strong>+5 TK</strong> (무료 일 10건 · 플러스 일 40건)</p>
+                  <p>• <strong>OneTake 플러스 (3 Pi/30일)</strong>: 보상 <strong>+20% (120 TK)</strong> + 검수 대기 우선 노출</p>
+                </div>
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs space-y-1">
+                  <p className="font-bold text-[#0F172A]">계산 예시 (상금 풀 60 Pi · 전체 60,000 TK)</p>
+                  <p>• 내 활동점수 6,000 TK → 전체 지분 10% → <strong>6.0 Pi 정산</strong></p>
+                  <p>• 매주 월요일 일괄 정산 (0.1 Pi 미만은 다음 주로 자동 이월)</p>
+                </div>
+              </>
+            ) : (
+              <>
+                <p>
+                  OneTake targets <strong>100 TK ≈ 1 Pi</strong> as a reference baseline. Weekly payouts distribute the
+                  reward pool (Pi) proportionally by each pioneer&apos;s TK share.
+                </p>
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs space-y-1">
+                  <p>• <strong>Verified Challenge Clip</strong>: <strong>100 TK</strong> (Free 3/day · Plus 10/day)</p>
+                  <p>• <strong>Accurate Peer Review</strong>: <strong>+5 TK</strong> (Free 10/day · Plus 40/day)</p>
+                  <p>• <strong>Plus Pass (3 Pi/30d)</strong>: <strong>+20% bonus (120 TK)</strong> + priority review queue</p>
+                </div>
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs space-y-1">
+                  <p className="font-bold text-[#0F172A]">Example (60 Pi Pool · 60,000 Total TK)</p>
+                  <p>• Your 6,000 TK = 10% share → <strong>6.0 Pi payout</strong></p>
+                  <p>• Paid every Monday (balances below 0.1 Pi roll over automatically)</p>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {infoModal === 'privacy' && (
+          <div className="mt-4 space-y-3 text-sm leading-relaxed text-slate-700">
+            {locale === 'ko' ? (
+              <>
+                <p>
+                  OneTake는 <strong>Privacy-by-Design</strong> 원칙에 따라 타인·미성년자·민감 개인정보(신분증, 연락처,
+                  주소 등)가 포함되지 않은 동작 영상만 업로드하도록 설계되었습니다.
+                </p>
+                <p>
+                  업로드된 영상(4~20초)은 접근이 통제된 비공개 버킷에 저장되며 AI 품질 검증, 피어 검수, 승인된 데이터
+                  마켓 수출 용도로만 사용됩니다.
+                </p>
+                <p>Pi 로그인 시 UID와 사용자명만 연동되며, JSONL 데이터셋에는 개인 식별 정보가 포함되지 않습니다.</p>
+              </>
+            ) : (
+              <>
+                <p>
+                  OneTake is built with Privacy-by-Design. Contributors must not expose unauthorized bystanders or
+                  sensitive PII (IDs, phone numbers, addresses).
+                </p>
+                <p>
+                  Uploaded clips (4–20s) are stored in a private, access-controlled bucket solely for AI quality gating,
+                  peer review, and authorized dataset exports.
+                </p>
+                <p>
+                  Pi Authentication provides only your Pioneer UID and username. Verified OM1 JSONL datasets exclude
+                  personal profile identifiers.
+                </p>
+              </>
+            )}
+          </div>
+        )}
+
+        {infoModal === 'terms' && (
+          <div className="mt-4 space-y-3 text-sm leading-relaxed text-slate-700">
+            {locale === 'ko' ? (
+              <>
+                <p>
+                  <strong>무관용 안전 정책:</strong> 음란·비동의 촬영·미성년자 노출·혐오·폭력·상업 음원(가요/MR)
+                  사용은 즉시 차단되며 모든 보상이 몰수됩니다.
+                </p>
+                <p>
+                  <strong>실력 기반 콘테스트 규정:</strong> 콘테스트는 우연·추첨이 아닌 실연 영상의 AI 품질 게이트와
+                  피어 추천(50% 이상 시청 후 1인 1표)으로 순위가 결정되는 실력 경연입니다. 참가비(1 Pi)는 출품·분석·피드
+                  등록 이용료이며, 동점 시 AI 적합도 우선, 부정 투표 시 즉시 실격됩니다.
+                </p>
+              </>
+            ) : (
+              <>
+                <p>
+                  <strong>Zero-Tolerance Safety Policy:</strong> Sexually explicit, non-consensual, minor-involved,
+                  hateful, violent, or copyrighted-music submissions are blocked immediately with all rewards forfeited.
+                </p>
+                <p>
+                  <strong>Skill-Based Contest Rules (No Gambling):</strong> Contests are strictly skill- and peer-vote
+                  competitions, never games of chance. Entry fees (1 Pi) cover submission, AI analysis, and hosting. Ties
+                  break by AI quality score; automated voting triggers disqualification.
+                </p>
+              </>
+            )}
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={() => setInfoModal(null)}
+          className="mt-5 w-full rounded-none bg-emerald-600 btn-reflect-green py-3 text-[15px] font-extrabold text-white"
+        >
+          {locale === 'ko' ? '닫기 · 돌아가기' : 'Close & Back'}
+        </button>
+      </div>
+    </div>
+  ) : null;
+
   /* ---------- 초기 로딩 스플래시: 로그인/빈 화면 깜빡임 없이 단번에 전환 ---------- */
   if (booting && !user) {
     return (
@@ -879,13 +1015,14 @@ export default function OneTakeApp() {
         {toast && <p className="mt-4 text-sm font-semibold text-rose-600">{toast}</p>}
 
         <div className="mt-6 flex justify-center gap-5 text-xs font-medium text-slate-500">
-          <Link href="/privacy" className="hover:text-[#0F172A]">
+          <button type="button" onClick={() => setInfoModal('privacy')} className="hover:text-[#0F172A]">
             {t.privacyLink}
-          </Link>
-          <Link href="/terms" className="hover:text-[#0F172A]">
+          </button>
+          <button type="button" onClick={() => setInfoModal('terms')} className="hover:text-[#0F172A]">
             {t.termsLink}
-          </Link>
+          </button>
         </div>
+        {infoModalEl}
       </div>
     );
   }
@@ -1930,9 +2067,13 @@ export default function OneTakeApp() {
                   </div>
                   <p className="mt-2.5 border-t border-slate-100 pt-2 text-[11px] leading-relaxed text-slate-500">
                     {u.settlementPolicy}{' '}
-                    <Link href="/rewards" className="font-bold text-emerald-700 underline underline-offset-2">
+                    <button
+                      type="button"
+                      onClick={() => setInfoModal('rewards')}
+                      className="font-bold text-emerald-700 underline underline-offset-2"
+                    >
                       {u.seeExampleLink}
-                    </Link>
+                    </button>
                   </p>
                 </div>
               );
@@ -2068,15 +2209,15 @@ export default function OneTakeApp() {
             )}
 
             <div className="flex justify-center gap-5 pt-2 text-xs font-medium text-slate-500">
-              <Link href="/rewards" className="hover:text-[#0F172A]">
-                보상 기준
-              </Link>
-              <Link href="/privacy" className="hover:text-[#0F172A]">
+              <button type="button" onClick={() => setInfoModal('rewards')} className="hover:text-[#0F172A]">
+                {locale === 'ko' ? '보상 기준' : 'Rewards Guide'}
+              </button>
+              <button type="button" onClick={() => setInfoModal('privacy')} className="hover:text-[#0F172A]">
                 {t.privacyLink}
-              </Link>
-              <Link href="/terms" className="hover:text-[#0F172A]">
+              </button>
+              <button type="button" onClick={() => setInfoModal('terms')} className="hover:text-[#0F172A]">
                 {t.termsLink}
-              </Link>
+              </button>
             </div>
           </div>
         )}
@@ -2505,6 +2646,7 @@ export default function OneTakeApp() {
         </div>
       )}
 
+      {infoModalEl}
     </div>
   );
 }
