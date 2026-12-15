@@ -109,7 +109,7 @@ export default function OneTakeApp() {
   const [tab, setTab] = useState<NavTab>('feed');
   const [missionFilter, setMissionFilter] = useState<'all' | MissionKind>('all');
   const [feedFilter, setFeedFilter] = useState<'all' | 'pending' | 'verified'>('all');
-  const [feedSort, setFeedSort] = useState<'popular' | 'latest'>('popular');
+  const [feedSort, setFeedSort] = useState<'popular' | 'latest'>('latest');
   const [feedVisibleCount, setFeedVisibleCount] = useState(8);
   const playingVideoRef = useRef<HTMLVideoElement | null>(null);
   const [datasetCategory, setDatasetCategory] = useState<DatasetCategory>('all');
@@ -772,17 +772,25 @@ export default function OneTakeApp() {
     const playable = clips.filter((c) => Boolean(c.videoUrl));
     const base = feedFilter === 'all' ? playable : playable.filter((c) => c.status === feedFilter);
     if (feedSort === 'popular') {
-      return [...base].sort((a, b) => b.passVotes - a.passVotes || b.aiQualityScore - a.aiQualityScore);
+      return [...base].sort(
+        (a, b) =>
+          b.passVotes - a.passVotes ||
+          b.aiQualityScore - a.aiQualityScore ||
+          b.createdAt.localeCompare(a.createdAt),
+      );
     }
-    const uid = user?.uid ?? '';
-    const canVote = (c: ActionClip) => c.status === 'pending' && Boolean(uid) && c.uid !== uid && !c.votedBy[uid];
-    const isPlusClip = (c: ActionClip) => c.status === 'pending' && (c.rewardAp ?? 100) >= 120;
-    return [...base].sort(
-      (a, b) =>
-        Number(canVote(b)) - Number(canVote(a)) ||
-        Number(isPlusClip(b)) - Number(isPlusClip(a)) ||
-        b.createdAt.localeCompare(a.createdAt),
-    );
+    if (feedFilter === 'pending') {
+      const uid = user?.uid ?? '';
+      const canVote = (c: ActionClip) => c.status === 'pending' && Boolean(uid) && c.uid !== uid && !c.votedBy[uid];
+      const isPlusClip = (c: ActionClip) => c.status === 'pending' && (c.rewardAp ?? 100) >= 120;
+      return [...base].sort(
+        (a, b) =>
+          Number(canVote(b)) - Number(canVote(a)) ||
+          Number(isPlusClip(b)) - Number(isPlusClip(a)) ||
+          b.createdAt.localeCompare(a.createdAt),
+      );
+    }
+    return [...base].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }, [clips, feedFilter, feedSort, user?.uid]);
 
   const soloHostApiUrl =
@@ -1105,16 +1113,30 @@ export default function OneTakeApp() {
           <div className="animate-rise space-y-3.5">
             <div className="space-y-2">
               <h2 className="text-lg font-extrabold tracking-tight text-[#0F172A]">{t.feedTitle}</h2>
-              <div className="flex gap-1.5">
+              <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFeedFilter('all');
+                    setFeedSort('latest');
+                  }}
+                  className={`shrink-0 whitespace-nowrap rounded-none px-3 py-1.5 text-[13px] font-bold transition ${
+                    feedFilter === 'all' && feedSort === 'latest'
+                      ? 'bg-emerald-600 btn-reflect-green text-white shadow-sm'
+                      : 'border border-slate-200 bg-white text-slate-600'
+                  }`}
+                >
+                  {locale === 'ko' ? '🕒 최신순' : '🕒 Latest'}
+                </button>
                 <button
                   type="button"
                   onClick={() => {
                     setFeedFilter('all');
                     setFeedSort('popular');
                   }}
-                  className={`shrink-0 whitespace-nowrap rounded-none px-3.5 py-1.5 text-[13px] font-bold transition ${
+                  className={`shrink-0 whitespace-nowrap rounded-none px-3 py-1.5 text-[13px] font-bold transition ${
                     feedFilter === 'all' && feedSort === 'popular'
-                      ? 'bg-emerald-600 text-white shadow-sm'
+                      ? 'bg-emerald-600 btn-reflect-green text-white shadow-sm'
                       : 'border border-slate-200 bg-white text-slate-600'
                   }`}
                 >
@@ -1126,7 +1148,7 @@ export default function OneTakeApp() {
                     setFeedFilter('pending');
                     setFeedSort('latest');
                   }}
-                  className={`shrink-0 whitespace-nowrap rounded-none px-3.5 py-1.5 text-[13px] font-bold transition ${
+                  className={`shrink-0 whitespace-nowrap rounded-none px-3 py-1.5 text-[13px] font-bold transition ${
                     feedFilter === 'pending'
                       ? 'bg-sky-600 text-white shadow-sm'
                       : 'border border-slate-200 bg-white text-slate-600'
@@ -1137,7 +1159,7 @@ export default function OneTakeApp() {
                 <button
                   type="button"
                   onClick={() => setFeedFilter('verified')}
-                  className={`shrink-0 whitespace-nowrap rounded-none px-3.5 py-1.5 text-[13px] font-bold transition ${
+                  className={`shrink-0 whitespace-nowrap rounded-none px-3 py-1.5 text-[13px] font-bold transition ${
                     feedFilter === 'verified'
                       ? 'bg-amber-500 text-white shadow-sm'
                       : 'border border-slate-200 bg-white text-slate-600'
