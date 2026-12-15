@@ -953,14 +953,14 @@ export default function OneTakeApp() {
   if (booting && !user) {
     return (
       <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center bg-[#F5F7FA] px-6 text-center text-[#0F172A]">
-        <div className="animate-cam-spin flex h-24 w-24 items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-500 to-emerald-700 p-2 text-white shadow-xl shadow-emerald-600/25">
+        <div className="animate-cam-spin flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-500 to-emerald-700 p-1.5 text-white shadow-xl shadow-emerald-600/25">
           <OneTakeLogoMark className="h-full w-full" />
         </div>
-        <p className="mt-6 text-sm font-extrabold uppercase tracking-[0.26em] text-emerald-600">
+        <p className="mt-5 text-xs font-extrabold uppercase tracking-[0.26em] text-emerald-600">
           Your Signature Action
         </p>
-        <h1 className="mt-1.5 text-5xl font-extrabold tracking-tight text-[#0F172A]">OneTake</h1>
-        <p className="mt-4 text-base font-semibold text-slate-500">Loading...</p>
+        <h1 className="mt-1.5 text-4xl font-extrabold tracking-tight text-[#0F172A]">OneTake</h1>
+        <p className="mt-3 text-sm font-semibold text-slate-500">Loading...</p>
       </div>
     );
   }
