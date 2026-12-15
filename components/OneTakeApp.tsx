@@ -100,6 +100,19 @@ interface SoloHostPayload {
   records: Array<Record<string, unknown>>;
 }
 
+function OneTakeLogoMark({ className = 'h-full w-full' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true">
+      <rect x="12" y="12" width="76" height="76" rx="13" stroke="currentColor" strokeWidth="5.2" />
+      <polygon points="25.5,36.5 33.5,29.8 40,29.8 40,70.2 31.8,70.2 31.8,39.8 25.5,44.4" fill="currentColor" />
+      <path
+        d="M50.5 32.5 C50.5 30.2 53 28.8 54.9 30.1 L76.8 47.6 C78.4 48.8 78.4 51.2 76.8 52.4 L54.9 69.9 C53 71.2 50.5 69.8 50.5 67.5 Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
 export default function OneTakeApp() {
   const [locale, setLocale] = useState<Locale>(DEFAULT_LOCALE);
   const t = useMemo(() => getDict(locale), [locale]);
@@ -936,8 +949,8 @@ export default function OneTakeApp() {
   if (booting && !user) {
     return (
       <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center bg-[#F5F7FA] px-6 text-center text-[#0F172A]">
-        <div className="animate-cam-spin flex h-24 w-24 items-center justify-center rounded-3xl bg-emerald-600 text-white shadow-xl shadow-emerald-600/25">
-          <Video className="h-12 w-12" />
+        <div className="animate-cam-spin flex h-24 w-24 items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-500 to-emerald-700 p-2 text-white shadow-xl shadow-emerald-600/25">
+          <OneTakeLogoMark className="h-full w-full" />
         </div>
         <p className="mt-6 text-sm font-extrabold uppercase tracking-[0.26em] text-emerald-600">
           Your Signature Action
@@ -969,8 +982,8 @@ export default function OneTakeApp() {
           </select>
         </div>
 
-        <div className="animate-cam-enter flex h-20 w-20 items-center justify-center rounded-3xl bg-emerald-600 text-white shadow-lg shadow-emerald-600/25">
-          <Video className="h-10 w-10" />
+        <div className="animate-cam-enter flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-500 to-emerald-700 p-1.5 text-white shadow-lg shadow-emerald-600/25">
+          <OneTakeLogoMark className="h-full w-full" />
         </div>
         <p className="mt-5 text-xs font-extrabold uppercase tracking-[0.26em] text-emerald-600">
           Your Signature Action
@@ -1033,8 +1046,8 @@ export default function OneTakeApp() {
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md">
         <div className="flex items-center justify-between gap-2 px-4 py-2.5">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
-              <Video className="h-4.5 w-4.5" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700 p-0.5 text-white shadow-sm">
+              <OneTakeLogoMark className="h-full w-full" />
             </div>
             <div>
               <span className="text-base font-extrabold tracking-tight text-[#0F172A]">OneTake</span>
