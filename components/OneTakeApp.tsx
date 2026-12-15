@@ -1161,11 +1161,19 @@ export default function OneTakeApp() {
                   const requiredWatchSec = Math.max(3, Math.ceil((c.durationSec || 6) / 2));
                   const canSubmitReview = !c.videoUrl || watchedSec >= requiredWatchSec;
                   const matchedMission = missions.find((m) => m.id === c.missionId);
+                  const legacyTitles = [
+                    '책상 위 물건 3개 제자리에 정리하기',
+                    '아침 물병 뚜껑 열고 한 컵 따르기',
+                    '🎯 10초 물병 던져 세우기 & 한 컵 따르기 챌린지',
+                    '🎯 10s Bottle Flip or Water Pour Challenge',
+                  ];
+                  const isSeedOrLegacy =
+                    legacyTitles.includes(c.missionTitle) ||
+                    (matchedMission &&
+                      typeof matchedMission.title !== 'string' &&
+                      Object.values(matchedMission.title).includes(c.missionTitle));
                   const isCustomLabel =
-                    matchedMission &&
-                    typeof matchedMission.title !== 'string' &&
-                    c.missionTitle !== matchedMission.title.ko &&
-                    c.missionTitle !== matchedMission.title.en;
+                    Boolean(c.missionTitle) && !isSeedOrLegacy && !(locale !== 'ko' && /[가-힣]/.test(c.missionTitle));
                   const displayTitle = isCustomLabel
                     ? c.missionTitle
                     : matchedMission
