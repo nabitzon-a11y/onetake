@@ -1212,21 +1212,26 @@ export default function OneTakeApp() {
                           <span className="text-xs font-semibold text-slate-500">@{c.username}</span>
                           <h3 className="mt-0.5 text-base font-extrabold text-[#0F172A]">{displayTitle}</h3>
                         </div>
-                        <span
-                          className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${
-                            c.status === 'verified'
-                              ? 'bg-emerald-50 text-emerald-700'
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-extrabold text-emerald-700">
+                            👍 {c.passVotes}
+                          </span>
+                          <span
+                            className={`rounded-full px-2.5 py-1 text-xs font-bold ${
+                              c.status === 'verified'
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : c.status === 'rejected'
+                                  ? 'bg-rose-50 text-rose-700'
+                                  : 'bg-amber-50 text-amber-700'
+                            }`}
+                          >
+                            {c.status === 'verified'
+                              ? t.statusVerified
                               : c.status === 'rejected'
-                                ? 'bg-rose-50 text-rose-700'
-                                : 'bg-amber-50 text-amber-700'
-                          }`}
-                        >
-                          {c.status === 'verified'
-                            ? t.statusVerified
-                            : c.status === 'rejected'
-                              ? t.statusRejected
-                              : t.statusPending}
-                        </span>
+                                ? t.statusRejected
+                                : t.statusPending}
+                          </span>
+                        </div>
                       </div>
 
                       {c.videoUrl ? (
@@ -1473,9 +1478,14 @@ export default function OneTakeApp() {
                             )}
                             <span className="text-xs font-bold text-slate-600">@{c.username}</span>
                           </div>
-                          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">
-                            {t.qualityScore} {c.aiQualityScore}{u.scoreUnit}
-                          </span>
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-extrabold text-amber-800">
+                              👍 {c.passVotes}
+                            </span>
+                            <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">
+                              {t.qualityScore} {c.aiQualityScore}{u.scoreUnit}
+                            </span>
+                          </div>
                         </div>
 
                         {c.videoUrl && (
