@@ -2277,23 +2277,62 @@ export default function OneTakeApp() {
                   )}
                 </div>
 
-                {previewVideoUrl ? (
-                  <video
-                    controls
-                    playsInline
-                    preload="metadata"
-                    poster={thumbUrl ?? undefined}
-                    src={previewVideoUrl}
-                    className="mx-auto block h-auto max-h-[280px] w-auto max-w-full rounded-2xl border border-slate-200 bg-black"
-                  />
-                ) : (
-                  thumbUrl && (
-                    <img
-                      src={thumbUrl}
-                      alt="Preview"
-                      className="mx-auto block h-auto max-h-[280px] w-auto max-w-full rounded-2xl border border-slate-200 bg-slate-100"
-                    />
-                  )
+                {(previewVideoUrl || thumbUrl) && (
+                  <div className="space-y-2">
+                    {previewVideoUrl ? (
+                      <video
+                        controls
+                        playsInline
+                        preload="metadata"
+                        poster={thumbUrl ?? undefined}
+                        src={previewVideoUrl}
+                        className="mx-auto block h-auto max-h-[280px] w-auto max-w-full rounded-2xl border border-slate-200 bg-black"
+                      />
+                    ) : (
+                      thumbUrl && (
+                        <img
+                          src={thumbUrl}
+                          alt="Preview"
+                          className="mx-auto block h-auto max-h-[280px] w-auto max-w-full rounded-2xl border border-slate-200 bg-slate-100"
+                        />
+                      )
+                    )}
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        disabled={analyzing}
+                        onClick={() => {
+                          setSelectedVideoFile(null);
+                          setVideoSelectedName(null);
+                          setThumbUrl(null);
+                          setFrameSamples([]);
+                          setVideoMetrics(null);
+                          setSubmitError(null);
+                          void startInAppCamera();
+                        }}
+                        className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 py-2.5 text-xs font-extrabold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
+                      >
+                        <Video className="h-3.5 w-3.5" />
+                        {locale === 'ko' ? '다시 찍기' : 'Re-shoot'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={analyzing}
+                        onClick={() => {
+                          setSelectedVideoFile(null);
+                          setVideoSelectedName(null);
+                          setThumbUrl(null);
+                          setFrameSamples([]);
+                          setVideoMetrics(null);
+                          setSubmitError(null);
+                        }}
+                        className="flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 py-2.5 text-xs font-extrabold text-rose-600 hover:bg-rose-100 disabled:opacity-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        {locale === 'ko' ? '영상 삭제' : 'Remove'}
+                      </button>
+                    </div>
+                  </div>
                 )}
 
                 <div>
