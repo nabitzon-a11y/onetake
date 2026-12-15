@@ -1350,11 +1350,12 @@ export default function OneTakeApp() {
                       Object.values(matchedMission.title).includes(c.missionTitle));
                   const isCustomLabel =
                     Boolean(c.missionTitle) && !isSeedOrLegacy && !(locale !== 'ko' && /[가-힣]/.test(c.missionTitle));
-                  const displayTitle = isCustomLabel
+                  const rawDisplayTitle = isCustomLabel
                     ? c.missionTitle
                     : matchedMission
                       ? pickLocalized(matchedMission.title, locale)
                       : c.missionTitle;
+                  const displayTitle = rawDisplayTitle.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, '').trim() || rawDisplayTitle;
                   const displayTip =
                     locale !== 'ko' && /[가-힣]/.test(c.coachingTip)
                       ? 'Steady uncut OneTake with clear motion & lighting.'
@@ -1369,11 +1370,8 @@ export default function OneTakeApp() {
                         : c.coachingTip;
                   return (
                     <div key={c.id} className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <span className="text-xs font-semibold text-slate-500">@{c.username}</span>
-                          <h3 className="mt-0.5 text-base font-extrabold text-[#0F172A]">{displayTitle}</h3>
-                        </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-slate-500">@{c.username}</span>
                         <div className="flex shrink-0 items-center gap-1.5">
                           <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-extrabold text-emerald-700">
                             👍 {c.passVotes}
@@ -1395,6 +1393,7 @@ export default function OneTakeApp() {
                           </span>
                         </div>
                       </div>
+                      <h3 className="mt-1.5 text-base font-extrabold leading-snug text-[#0F172A]">{displayTitle}</h3>
 
                       {c.videoUrl ? (
                         <video
