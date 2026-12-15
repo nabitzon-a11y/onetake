@@ -1049,13 +1049,13 @@ export default function OneTakeApp() {
       {/* Top Header + Sticky 4-Tab Navigation */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md">
         <div className="flex items-center justify-between gap-2 px-4 py-2.5">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700 p-0.5 text-white shadow-sm">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700 p-0.5 text-white shadow-sm">
               <OneTakeLogoMark className="h-full w-full" />
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="text-base font-extrabold tracking-tight text-[#0F172A]">OneTake</span>
-              <p className="text-[11px] font-medium text-slate-500 line-clamp-1">{t.brandTagline}</p>
+              <p className="truncate text-[11px] font-medium text-slate-500">{t.brandTagline}</p>
             </div>
           </div>
 
