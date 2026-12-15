@@ -1248,7 +1248,7 @@ export default function OneTakeApp() {
                               setWatchedSecondsByClip((prev) => ({ ...prev, [c.id]: sec }));
                             }
                           }}
-                          className="mx-auto mt-3 block h-auto max-h-[440px] w-auto max-w-full rounded-2xl border border-slate-200 bg-black"
+                          className="mx-auto mt-3 block h-auto max-h-[380px] w-auto max-w-full rounded-2xl border border-slate-200 bg-black"
                         />
                       ) : (
                         c.thumbnailUrl && (
@@ -1497,7 +1497,7 @@ export default function OneTakeApp() {
                                 setWatchedSecondsByClip((prev) => ({ ...prev, [c.id]: sec }));
                               }
                             }}
-                            className="mx-auto mt-3 block h-auto max-h-[440px] w-auto max-w-full rounded-2xl border border-slate-200 bg-black"
+                            className="mx-auto mt-3 block h-auto max-h-[380px] w-auto max-w-full rounded-2xl border border-slate-200 bg-black"
                           />
                         )}
 
