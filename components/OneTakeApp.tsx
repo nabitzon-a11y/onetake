@@ -285,6 +285,47 @@ export default function OneTakeApp() {
     void loadAll();
   }, [loadAll]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const hasOverlay = Boolean(confirmDeleteClip || infoModal || activeFeedClipId || myRoomOpen || activeMission);
+    if (hasOverlay && !window.history.state?.otOverlay) {
+      window.history.pushState({ otOverlay: true }, '');
+    } else if (!hasOverlay && tab !== 'feed' && !window.history.state?.otTab) {
+      window.history.pushState({ otTab: true }, '');
+    }
+  }, [confirmDeleteClip, infoModal, activeFeedClipId, myRoomOpen, activeMission, tab]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPopState = () => {
+      if (confirmDeleteClip) {
+        setConfirmDeleteClip(null);
+        return;
+      }
+      if (infoModal) {
+        setInfoModal(null);
+        return;
+      }
+      if (activeFeedClipId) {
+        setActiveFeedClipId(null);
+        return;
+      }
+      if (myRoomOpen) {
+        setMyRoomOpen(false);
+        return;
+      }
+      if (activeMission) {
+        setActiveMission(null);
+        return;
+      }
+      if (tab !== 'feed') {
+        setTab('feed');
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [confirmDeleteClip, infoModal, activeFeedClipId, myRoomOpen, activeMission, tab]);
+
   const changeLocale = (next: Locale) => {
     setLocale(next);
     if (typeof window !== 'undefined') {
