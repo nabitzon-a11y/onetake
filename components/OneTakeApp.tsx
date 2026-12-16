@@ -861,11 +861,23 @@ export default function OneTakeApp() {
     showToast(url);
   };
 
+  const isOwnClip = (c: ActionClip) =>
+    Boolean(
+      user &&
+        (c.uid === user.uid ||
+          (Boolean(c.username) &&
+            Boolean(user.username) &&
+            c.username.toLowerCase() === user.username.toLowerCase())),
+    );
+
   const filteredClips = useMemo(() => {
     const uid = user?.uid ?? '';
+    const uname = (user?.username ?? '').toLowerCase();
+    const isMineClip = (c: ActionClip) =>
+      Boolean(uid && c.uid === uid) || Boolean(uname && c.username?.toLowerCase() === uname);
     // AI·합의 반려(rejected) 영상은 공개 피드에서 제외 (본인 영상은 최신순에서만 확인·삭제 가능)
     const playable = clips.filter(
-      (c) => Boolean(c.videoUrl) && (c.status !== 'rejected' || (feedSort === 'latest' && feedFilter === 'all' && Boolean(uid) && c.uid === uid)),
+      (c) => Boolean(c.videoUrl) && (c.status !== 'rejected' || (feedSort === 'latest' && feedFilter === 'all' && isMineClip(c))),
     );
     let base = feedFilter === 'all' ? playable : playable.filter((c) => c.status === feedFilter);
 
@@ -918,7 +930,7 @@ export default function OneTakeApp() {
       );
     }
     if (feedFilter === 'pending') {
-      const canVote = (c: ActionClip) => c.status === 'pending' && Boolean(uid) && c.uid !== uid && !c.votedBy[uid];
+      const canVote = (c: ActionClip) => c.status === 'pending' && Boolean(uid) && !isMineClip(c) && !c.votedBy[uid];
       const isPlusClip = (c: ActionClip) => c.status === 'pending' && (c.rewardAp ?? 100) >= 120;
       return [...base].sort(
         (a, b) =>
@@ -928,21 +940,29 @@ export default function OneTakeApp() {
       );
     }
     return [...base].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [clips, missions, feedFilter, feedSort, feedCategory, feedSearch, user?.uid]);
+  }, [clips, missions, feedFilter, feedSort, feedCategory, feedSearch, user?.uid, user?.username]);
 
   const myClips = useMemo(() => {
     if (!user) return [];
-    const mine = clips.filter((c) => c.uid === user.uid && Boolean(c.videoUrl));
+    const uname = (user.username || '').toLowerCase();
+    const mine = clips.filter(
+      (c) =>
+        (c.uid === user.uid || (Boolean(uname) && c.username?.toLowerCase() === uname)) &&
+        Boolean(c.videoUrl),
+    );
     const byStatus = myRoomFilter === 'all' ? mine : mine.filter((c) => c.status === myRoomFilter);
     return [...byStatus].sort(
       (a, b) => Number(b.id === pinnedClipId) - Number(a.id === pinnedClipId) || b.createdAt.localeCompare(a.createdAt),
     );
   }, [clips, user, myRoomFilter, pinnedClipId]);
 
-  const myTotalVotes = useMemo(
-    () => (user ? clips.filter((c) => c.uid === user.uid).reduce((acc, c) => acc + c.passVotes, 0) : 0),
-    [clips, user],
-  );
+  const myTotalVotes = useMemo(() => {
+    if (!user) return 0;
+    const uname = (user.username || '').toLowerCase();
+    return clips
+      .filter((c) => c.uid === user.uid || (Boolean(uname) && c.username?.toLowerCase() === uname))
+      .reduce((acc, c) => acc + c.passVotes, 0);
+  }, [clips, user]);
 
   const formatCountryBadge = (c: ActionClip) => {
     const raw = (c.countryCode || '').trim().toUpperCase();
@@ -1615,7 +1635,7 @@ export default function OneTakeApp() {
                 {(() => {
                   const c = filteredClips[0];
                   const alreadyVoted = Boolean(user && c.votedBy[user.uid]);
-                  const isMine = Boolean(user && c.uid === user.uid);
+                  const isMine = isOwnClip(c);
                   const watchedSec = watchedSecondsByClip[c.id] ?? 0;
                   const requiredWatchSec = Math.max(3, Math.ceil((c.durationSec || 6) / 2));
                   const canSubmitReview = !c.videoUrl || watchedSec >= requiredWatchSec;
@@ -1987,7 +2007,7 @@ export default function OneTakeApp() {
                 <div className="space-y-4">
                   {contestClips.map((c, idx) => {
                     const alreadyVoted = Boolean(user && c.votedBy[user.uid]);
-                    const isMine = Boolean(user && c.uid === user.uid);
+                    const isMine = isOwnClip(c);
                     const watchedSec = watchedSecondsByClip[c.id] ?? 0;
                     const requiredWatchSec = Math.max(3, Math.ceil((c.durationSec || 6) / 2));
                     const canSubmitReview = !c.videoUrl || watchedSec >= requiredWatchSec;
@@ -3109,7 +3129,7 @@ export default function OneTakeApp() {
       {activeFeedClip && (() => {
         const c = activeFeedClip;
         const alreadyVoted = Boolean(user && c.votedBy[user.uid]);
-        const isMine = Boolean(user && c.uid === user.uid);
+        const isMine = isOwnClip(c);
         const watchedSec = watchedSecondsByClip[c.id] ?? 0;
         const requiredWatchSec = Math.max(3, Math.ceil((c.durationSec || 6) / 2));
         const canSubmitReview = !c.videoUrl || watchedSec >= requiredWatchSec;
@@ -3128,20 +3148,20 @@ export default function OneTakeApp() {
           if (hasNext) setActiveFeedClipId(filteredClips[activeFeedIndex + 1].id);
         };
         return (
-          <div className="fixed inset-0 z-[65] flex flex-col bg-slate-950 text-white">
+          <div className="fixed inset-x-0 top-0 z-[65] flex h-[100dvh] flex-col bg-slate-950 text-white">
             {/* 상단 컨트롤 바 */}
-            <div className="mx-auto flex w-full max-w-md items-center justify-between gap-2 px-4 py-3">
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-300">
+            <div className="mx-auto flex w-full max-w-md items-center justify-between gap-2 px-4 py-2.5">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 whitespace-nowrap text-[11px] font-bold text-emerald-300">
                   <span className="shrink-0">{formatCountryBadge(c)}</span>
-                  <span>·</span>
-                  <span className="truncate">@{c.username}</span>
-                  <span>·</span>
-                  <span>{t.qualityScore} {c.aiQualityScore}{u.scoreUnit}</span>
-                  <span>·</span>
-                  <span>👍 {c.passVotes}</span>
+                  <span className="shrink-0 text-white/30">·</span>
+                  <span className="min-w-0 truncate">@{c.username}</span>
+                  <span className="shrink-0 text-white/30">·</span>
+                  <span className="shrink-0">{t.qualityScore} {c.aiQualityScore}{u.scoreUnit}</span>
+                  <span className="shrink-0 text-white/30">·</span>
+                  <span className="shrink-0">👍 {c.passVotes}</span>
                 </div>
-                <h3 className="truncate text-sm font-extrabold text-white">{displayTitle}</h3>
+                <h3 className="mt-0.5 truncate text-sm font-extrabold text-white">{displayTitle}</h3>
               </div>
               <div className="flex shrink-0 items-center gap-1">
                 <button
@@ -3201,7 +3221,7 @@ export default function OneTakeApp() {
             </div>
 
             {/* 하단 원탭 검수 & 공유 패널 */}
-            <div className="mx-auto w-full max-w-md space-y-2 border-t border-white/10 bg-slate-900/95 px-4 pb-6 pt-3">
+            <div className="mx-auto w-full max-w-md space-y-2 border-t border-white/10 bg-slate-900/95 px-4 pb-[calc(1.75rem+env(safe-area-inset-bottom,0px))] pt-3">
               <div className="flex items-center justify-between gap-2 text-[11px] text-slate-300">
                 <p className="line-clamp-1 flex-1">
                   <strong className="text-emerald-300">{t.coachingTipTitle}:</strong> {displayTip}
@@ -3256,7 +3276,14 @@ export default function OneTakeApp() {
                   )}
                 </div>
               ) : (
-                <div className="space-y-1.5">
+                <div className="space-y-2">
+                  <p className="text-center text-[11px] font-medium text-slate-300">
+                    {!canSubmitReview
+                      ? u.watchHalfPrompt(watchedSec, requiredWatchSec)
+                      : locale === 'ko'
+                        ? '판정 시 다음 영상으로 자동 이동 · 합의 일치 시 +5 TK'
+                        : 'Auto-advances to next clip after voting · +5 TK on consensus'}
+                  </p>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       disabled={!canSubmitReview}
@@ -3275,13 +3302,6 @@ export default function OneTakeApp() {
                       {t.voteReject}
                     </button>
                   </div>
-                  <p className="text-center text-[11px] text-slate-400">
-                    {!canSubmitReview
-                      ? u.watchHalfPrompt(watchedSec, requiredWatchSec)
-                      : locale === 'ko'
-                        ? '판정 시 다음 영상으로 자동 이동 · 합의 일치 시 +5 TK'
-                        : 'Auto-advances to next clip after voting · +5 TK on consensus'}
-                  </p>
                 </div>
               )}
             </div>
@@ -3343,13 +3363,13 @@ export default function OneTakeApp() {
               <div className="rounded-2xl border border-slate-200 bg-white p-2.5 text-center">
                 <div className="text-[11px] font-semibold text-slate-500">{locale === 'ko' ? '내 영상' : 'Clips'}</div>
                 <div className="mt-0.5 text-base font-extrabold text-[#0F172A]">
-                  {clips.filter((c) => c.uid === user.uid && Boolean(c.videoUrl)).length}
+                  {clips.filter((c) => isOwnClip(c) && Boolean(c.videoUrl)).length}
                 </div>
               </div>
               <div className="rounded-2xl border border-slate-200 bg-white p-2.5 text-center">
                 <div className="text-[11px] font-semibold text-slate-500">{locale === 'ko' ? '합의' : 'Verified'}</div>
                 <div className="mt-0.5 text-base font-extrabold text-emerald-600">
-                  {clips.filter((c) => c.uid === user.uid && c.status === 'verified').length}
+                  {clips.filter((c) => isOwnClip(c) && c.status === 'verified').length}
                 </div>
               </div>
               <div className="rounded-2xl border border-slate-200 bg-white p-2.5 text-center">

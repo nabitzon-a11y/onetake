@@ -37,7 +37,12 @@ export const POST = withErrorHandling(async (req) => {
     const clip = await repo.getClip(clipId);
     if (!clip) throw new HttpError(404, 'Clip not found.', 'NOT_FOUND');
     if (clip.status !== 'pending') throw new HttpError(409, 'Review already closed.', 'REVIEW_CLOSED');
-    if (clip.uid === user.uid) throw new HttpError(400, 'Cannot vote on your own clip.', 'SELF_VOTE');
+    const isSameOwner =
+      clip.uid === user.uid ||
+      (Boolean(clip.username) &&
+        Boolean(user.username) &&
+        clip.username.toLowerCase() === user.username.toLowerCase());
+    if (isSameOwner) throw new HttpError(400, 'Cannot vote on your own clip.', 'SELF_VOTE');
     if (clip.votedBy[user.uid]) throw new HttpError(409, 'Already voted.', 'ALREADY_VOTED');
 
     const passVotes = clip.passVotes + (body.decision === 'pass' ? 1 : 0);

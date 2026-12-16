@@ -21,7 +21,12 @@ export const DELETE = withErrorHandling(async (req) => {
   return withLock(`delete:${clipId}`, async () => {
     const clip = await repo.getClip(clipId);
     if (!clip) throw new HttpError(404, 'Clip not found.', 'CLIP_NOT_FOUND');
-    if (clip.uid !== user.uid) {
+    const isSameOwner =
+      clip.uid === user.uid ||
+      (Boolean(clip.username) &&
+        Boolean(user.username) &&
+        clip.username.toLowerCase() === user.username.toLowerCase());
+    if (!isSameOwner) {
       throw new HttpError(403, 'You can only delete your own clip.', 'FORBIDDEN');
     }
     if (clip.rewardPaid) {
