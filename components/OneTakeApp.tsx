@@ -127,7 +127,7 @@ export default function OneTakeApp() {
   const [feedFilter, setFeedFilter] = useState<'all' | 'pending' | 'verified'>('all');
   const [feedSort, setFeedSort] = useState<'popular' | 'latest'>('latest');
   const [feedSearch, setFeedSearch] = useState('');
-  const [feedCategory, setFeedCategory] = useState<'all' | 'hand' | 'daily' | 'contest' | 'bounty'>('all');
+  const [feedCategory, setFeedCategory] = useState<'all' | 'hand' | 'daily' | 'wellness' | 'contest' | 'bounty'>('all');
   const [feedVisibleCount, setFeedVisibleCount] = useState(8);
   const [myRoomOpen, setMyRoomOpen] = useState(false);
   const [myRoomFilter, setMyRoomFilter] = useState<'all' | 'verified' | 'pending' | 'rejected'>('all');
@@ -885,6 +885,9 @@ export default function OneTakeApp() {
         if (feedCategory === 'daily') {
           return /커피|coffee|뚜껑|cup|컵|쟁반|tray|그릇|정리|요리|일상|daily|open/i.test(title);
         }
+        if (feedCategory === 'wellness') {
+          return /wrist|손목|stretch|스트레칭|웰니스|wellness|mobility|운동|체조|재활/i.test(title);
+        }
         return true;
       });
     }
@@ -1479,6 +1482,7 @@ export default function OneTakeApp() {
                       ['all', locale === 'ko' ? '전체 분류' : 'All Topics'],
                       ['hand', locale === 'ko' ? '손기술' : 'Hand Tricks'],
                       ['daily', locale === 'ko' ? '일상·요리' : 'Daily & Kitchen'],
+                      ['wellness', locale === 'ko' ? '웰니스' : 'Wellness'],
                       ['contest', locale === 'ko' ? '콘테스트' : 'Contest'],
                       ['bounty', locale === 'ko' ? '로봇 의뢰' : 'Bounties'],
                     ] as const
@@ -1524,13 +1528,27 @@ export default function OneTakeApp() {
                     (matchedMission &&
                       typeof matchedMission.title !== 'string' &&
                       Object.values(matchedMission.title).includes(c.missionTitle));
-                  const isCustomLabel =
-                    Boolean(c.missionTitle) && !isSeedOrLegacy && !(locale !== 'ko' && /[가-힣]/.test(c.missionTitle));
-                  const rawDisplayTitle = isCustomLabel
-                    ? c.missionTitle
-                    : matchedMission
-                      ? pickLocalized(matchedMission.title, locale)
-                      : c.missionTitle;
+                  const bilingualTitleMap: Array<[RegExp, string, string]> = [
+                    [/rotate\s*(your\s*)?wrists?/i, '손목 돌리기', 'Rotate Your Wrists'],
+                    [/한국\s*믹스커피\s*만들기/i, '한국 믹스커피 만들기', 'Making Korean Mix Coffee'],
+                    [/플라스틱\s*그릇\s*뚜껑\s*열기/i, '플라스틱 그릇 뚜껑 열기', 'Opening a Plastic Bowl Lid'],
+                    [/한\s*손으로\s*펜\s*돌리기/i, '한 손으로 펜 돌리기', 'One-Hand Pen Spinning'],
+                    [/물병\s*던져\s*세우기|bottle\s*flip/i, '물병 던져 세우기 챌린지', 'Bottle Flip Challenge'],
+                    [/문워크|moonwalk/i, '제1회 원샷 문워크 콘테스트', '1st OneTake Moonwalk Contest'],
+                  ];
+                  const matchedBilingual = bilingualTitleMap.find(([re]) => re.test(c.missionTitle || ''));
+                  const hasKorean = /[가-힣]/.test(c.missionTitle || '');
+                  const isMismatchedLang = (locale === 'ko' && !hasKorean) || (locale !== 'ko' && hasKorean);
+                  const isCustomLabel = Boolean(c.missionTitle) && !isSeedOrLegacy && !isMismatchedLang;
+                  const rawDisplayTitle = matchedBilingual
+                    ? locale === 'ko'
+                      ? matchedBilingual[1]
+                      : matchedBilingual[2]
+                    : isCustomLabel
+                      ? c.missionTitle
+                      : matchedMission
+                        ? pickLocalized(matchedMission.title, locale)
+                        : c.missionTitle;
                   const displayTitle = rawDisplayTitle.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, '').trim() || rawDisplayTitle;
                   const displayTip =
                     locale !== 'ko' && /[가-힣]/.test(c.coachingTip)
