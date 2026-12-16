@@ -1918,6 +1918,77 @@ export default function OneTakeApp() {
                 </div>
               )}
 
+              {/* 브랜드 스폰서 콘테스트 (로드맵 미리보기 · 모자이크 로고) */}
+              <div className="relative overflow-hidden rounded-3xl border border-indigo-200/80 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-4 text-white shadow-md">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-indigo-400/20 px-2.5 py-1 text-[11px] font-extrabold text-indigo-200">
+                    <Sparkles className="h-3 w-3" />
+                    {locale === 'ko' ? '브랜드 스폰서 · 오픈 예정' : 'BRAND SPONSORED · COMING SOON'}
+                  </span>
+                  <span className="rounded-full border border-white/15 bg-white/10 px-2 py-0.5 text-[10px] font-bold text-slate-300">
+                    {locale === 'ko' ? '로드맵 예시' : 'Roadmap Preview'}
+                  </span>
+                </div>
+
+                <div className="mt-3 flex items-center gap-3.5">
+                  {/* 모자이크 처리된 가상 파트너 브랜드 로고 박스 */}
+                  <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-slate-800 shadow-inner">
+                    <div
+                      className="absolute inset-0 grid grid-cols-4 grid-rows-4 opacity-90"
+                      aria-hidden="true"
+                    >
+                      {[
+                        'bg-indigo-400/60', 'bg-sky-300/40', 'bg-emerald-400/50', 'bg-indigo-500/70',
+                        'bg-slate-600/80', 'bg-amber-300/70', 'bg-white/75', 'bg-sky-400/50',
+                        'bg-indigo-500/60', 'bg-white/80', 'bg-amber-400/65', 'bg-slate-700/80',
+                        'bg-emerald-500/50', 'bg-indigo-400/60', 'bg-sky-500/40', 'bg-slate-600/70',
+                      ].map((cls, i) => (
+                        <div key={i} className={cls} />
+                      ))}
+                    </div>
+                    <div className="relative z-10 rounded bg-slate-950/65 px-1.5 py-0.5 text-[9px] font-black tracking-widest text-white/95 backdrop-blur-[2px]">
+                      BRAND
+                    </div>
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-[15px] font-extrabold leading-snug text-white">
+                      {locale === 'ko'
+                        ? '[예시] 글로벌 파트너 브랜드 15초 시그니처 챌린지'
+                        : '[Preview] Partner Brand 15s Signature Challenge'}
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                      {locale === 'ko'
+                        ? '스폰서 브랜드가 상금 풀을 후원하고, 파이오니어가 15초 원테이크로 참여하는 네이티브 광고 콘테스트 모델입니다.'
+                        : 'Partner brands fund the Pi prize pool while Pioneers showcase creative 15s uncut takes.'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-3 flex items-center justify-between rounded-xl border border-indigo-300/20 bg-white/5 px-3 py-2 text-xs font-bold">
+                  <span className="text-indigo-200">
+                    {locale === 'ko' ? '스폰서 후원 상금 풀 (예시)' : 'Sponsored Prize Pool (Example)'}
+                  </span>
+                  <span className="font-extrabold text-amber-300">500+ π</span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    showToast(
+                      locale === 'ko'
+                        ? '브랜드 스폰서 콘테스트 및 Pi 생태계 제휴는 곧 정식 오픈됩니다!'
+                        : 'Brand-sponsored contests & Pi ecosystem partnerships opening soon!',
+                    )
+                  }
+                  className="mt-3 w-full rounded-none border border-indigo-300/35 bg-indigo-500/25 py-2.5 text-xs font-extrabold text-indigo-100 transition hover:bg-indigo-500/35"
+                >
+                  {locale === 'ko'
+                    ? '브랜드 스폰서 · 광고 제휴 안내 (오픈 예정)'
+                    : 'Sponsor a Contest · Partner Inquiry (Coming Soon)'}
+                </button>
+              </div>
+
               <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-center text-xs font-bold text-slate-600">
                 {u.contestNextTeaser}
               </div>
