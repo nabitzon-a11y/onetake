@@ -183,6 +183,9 @@ export default function OneTakeApp() {
   const [countdownSec, setCountdownSec] = useState<number | null>(null);
   const liveVideoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const playerTouchStartYRef = useRef<number | null>(null);
+  const playerTouchStartXRef = useRef<number | null>(null);
+  const playerWheelLockRef = useRef<number>(0);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const recTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const countdownTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -3263,8 +3266,44 @@ export default function OneTakeApp() {
           await handleVote(c.id, decision);
           if (hasNext) setActiveFeedClipId(filteredClips[activeFeedIndex + 1].id);
         };
+        const handlePlayerTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+          const target = e.target as HTMLElement | null;
+          if (target?.closest('button, input, a')) return;
+          const touch = e.touches[0];
+          if (!touch) return;
+          playerTouchStartYRef.current = touch.clientY;
+          playerTouchStartXRef.current = touch.clientX;
+        };
+        const handlePlayerTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+          const startY = playerTouchStartYRef.current;
+          const startX = playerTouchStartXRef.current;
+          playerTouchStartYRef.current = null;
+          playerTouchStartXRef.current = null;
+          if (startY === null || startX === null) return;
+          const touch = e.changedTouches[0];
+          if (!touch) return;
+          const deltaY = startY - touch.clientY;
+          const deltaX = Math.abs(startX - touch.clientX);
+          if (Math.abs(deltaY) > 50 && Math.abs(deltaY) > deltaX) {
+            if (deltaY > 0 && hasNext) setActiveFeedClipId(filteredClips[activeFeedIndex + 1].id);
+            else if (deltaY < 0 && hasPrev) setActiveFeedClipId(filteredClips[activeFeedIndex - 1].id);
+          }
+        };
+        const handlePlayerWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+          const now = Date.now();
+          if (now - playerWheelLockRef.current < 420) return;
+          if (Math.abs(e.deltaY) < 30) return;
+          playerWheelLockRef.current = now;
+          if (e.deltaY > 0 && hasNext) setActiveFeedClipId(filteredClips[activeFeedIndex + 1].id);
+          else if (e.deltaY < 0 && hasPrev) setActiveFeedClipId(filteredClips[activeFeedIndex - 1].id);
+        };
         return (
-          <div className="fixed inset-x-0 top-0 z-[65] flex h-[100dvh] flex-col bg-slate-950 text-white">
+          <div
+            onTouchStart={handlePlayerTouchStart}
+            onTouchEnd={handlePlayerTouchEnd}
+            onWheel={handlePlayerWheel}
+            className="fixed inset-x-0 top-0 z-[65] flex h-[100dvh] touch-none flex-col bg-slate-950 text-white"
+          >
             {/* 상단 컨트롤 바 */}
             <div className="mx-auto flex w-full max-w-md items-center justify-between gap-2 px-4 py-2.5">
               <div className="min-w-0 flex-1">
