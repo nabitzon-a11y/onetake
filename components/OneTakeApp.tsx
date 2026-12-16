@@ -3391,21 +3391,21 @@ export default function OneTakeApp() {
             onTouchMove={handlePlayerTouchMove}
             onTouchEnd={handlePlayerTouchEnd}
             onWheel={handlePlayerWheel}
-            className="fixed inset-x-0 top-0 z-[65] flex h-[100dvh] touch-none flex-col overflow-hidden bg-slate-950 text-white"
+            className="fixed inset-x-0 top-0 z-[65] flex h-[100dvh] touch-none flex-col overflow-hidden bg-white text-[#0F172A]"
           >
             {/* 상단 컨트롤 바 */}
-            <div className="mx-auto flex w-full max-w-md items-center justify-between gap-2 px-4 py-2.5">
+            <div className="mx-auto flex w-full max-w-md items-center justify-between gap-2 border-b border-slate-100 bg-white px-4 py-2.5">
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 whitespace-nowrap text-[11px] font-bold text-emerald-300">
+                <div className="flex items-center gap-1.5 whitespace-nowrap text-[11px] font-bold text-emerald-700">
                   <span className="shrink-0">{formatCountryBadge(c)}</span>
-                  <span className="shrink-0 text-white/30">·</span>
+                  <span className="shrink-0 text-slate-300">·</span>
                   <span className="min-w-0 truncate">@{c.username}</span>
-                  <span className="shrink-0 text-white/30">·</span>
+                  <span className="shrink-0 text-slate-300">·</span>
                   <span className="shrink-0">{t.qualityScore} {c.aiQualityScore}{u.scoreUnit}</span>
-                  <span className="shrink-0 text-white/30">·</span>
+                  <span className="shrink-0 text-slate-300">·</span>
                   <span className="shrink-0">👍 {c.passVotes}</span>
                 </div>
-                <h3 className="mt-0.5 truncate text-sm font-extrabold text-white">{displayTitle}</h3>
+                <h3 className="mt-0.5 truncate text-sm font-extrabold text-[#0F172A]">{displayTitle}</h3>
               </div>
               <div className="flex shrink-0 items-center gap-1">
                 <button
@@ -3413,7 +3413,7 @@ export default function OneTakeApp() {
                   disabled={!hasPrev}
                   onClick={goPrevClip}
                   aria-label="Previous"
-                  className="rounded-none border border-white/15 bg-white/10 p-1.5 text-white disabled:opacity-30"
+                  className="rounded-none border border-slate-200 bg-slate-50 p-1.5 text-slate-700 hover:bg-slate-100 disabled:opacity-30"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -3422,7 +3422,7 @@ export default function OneTakeApp() {
                   disabled={!hasNext}
                   onClick={goNextClip}
                   aria-label="Next"
-                  className="rounded-none border border-white/15 bg-white/10 p-1.5 text-white disabled:opacity-30"
+                  className="rounded-none border border-slate-200 bg-slate-50 p-1.5 text-slate-700 hover:bg-slate-100 disabled:opacity-30"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
@@ -3430,7 +3430,7 @@ export default function OneTakeApp() {
                   type="button"
                   onClick={() => setActiveFeedClipId(null)}
                   aria-label="Close"
-                  className="rounded-none border border-white/15 bg-white/10 p-1.5 text-white hover:bg-white/20"
+                  className="rounded-none border border-slate-200 bg-slate-50 p-1.5 text-slate-700 hover:bg-slate-100"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -3438,7 +3438,7 @@ export default function OneTakeApp() {
             </div>
 
             {/* 중앙 풀스크린 비디오 영역 (첫 스포트라이트와 동일한 꽉 찬 object-cover + 쇼츠식 밀림 슬라이드) */}
-            <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 items-center justify-center overflow-hidden px-3 py-1">
+            <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 items-center justify-center overflow-hidden bg-white px-3 py-2">
               <div
                 style={{
                   transform: `translateY(${playerDragY}px)`,
@@ -3466,22 +3466,22 @@ export default function OneTakeApp() {
                         [c.id]: Math.max(prev[c.id] ?? 0, Math.ceil(c.durationSec || 6)),
                       }));
                     }}
-                    className="h-full w-full rounded-2xl bg-black object-cover"
+                    className="h-full w-full rounded-2xl bg-slate-100 object-cover shadow-sm"
                   />
                 ) : null}
               </div>
             </div>
 
             {/* 하단 원탭 검수 & 공유 패널 (Pi Browser 안드로이드 3버튼 내비게이션 바 회피 여백 확보) */}
-            <div className="mx-auto w-full max-w-md space-y-2 border-t border-white/10 bg-slate-900/95 px-4 pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] pt-3">
-              <div className="flex items-center justify-between gap-2 text-[11px] text-slate-300">
+            <div className="mx-auto w-full max-w-md space-y-2 border-t border-slate-200 bg-white px-4 pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] pt-3">
+              <div className="flex items-center justify-between gap-2 text-[11px] text-slate-600">
                 <p className="line-clamp-1 flex-1">
-                  <strong className="text-emerald-300">{t.coachingTipTitle}:</strong> {displayTip}
+                  <strong className="text-emerald-700">{t.coachingTipTitle}:</strong> {displayTip}
                 </p>
                 <button
                   type="button"
                   onClick={() => void handleShareLink('OneTake', `${displayTitle} · @${c.username}`)}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-none border border-white/20 bg-white/10 px-2 py-1 text-[11px] font-bold text-white"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-none border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
                 >
                   <Share2 className="h-3 w-3" />
                   {u.shareClipBtn}
@@ -3490,7 +3490,7 @@ export default function OneTakeApp() {
                   <button
                     type="button"
                     onClick={() => void handleReportClip(c.id)}
-                    className="shrink-0 rounded-none border border-rose-400/40 bg-rose-500/20 px-2 py-1 text-[11px] font-bold text-rose-200"
+                    className="shrink-0 rounded-none border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-600"
                   >
                     {t.reportUnsafe}
                   </button>
@@ -3498,14 +3498,14 @@ export default function OneTakeApp() {
               </div>
 
               {isMine ? (
-                <div className="flex items-center justify-between gap-2 rounded-xl bg-white/10 px-3 py-2 text-xs font-bold text-slate-200">
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700">
                   <span className="truncate">{t.myClipWaiting}</span>
                   {!c.rewardPaid && (
                     <button
                       type="button"
                       disabled={deletingClipId === c.id}
                       onClick={() => setConfirmDeleteClip(c)}
-                      className="inline-flex items-center gap-1 rounded-none border border-rose-400/40 bg-rose-500/20 px-2.5 py-1 text-xs font-bold text-rose-200"
+                      className="inline-flex items-center gap-1 rounded-none border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-600"
                     >
                       <Trash2 className="h-3 w-3" />
                       {locale === 'ko' ? '삭제' : 'Delete'}
@@ -3514,7 +3514,7 @@ export default function OneTakeApp() {
                 </div>
               ) : alreadyVoted || c.status !== 'pending' ? (
                 <div className="flex items-center gap-2">
-                  <div className="flex-1 rounded-xl bg-emerald-500/20 py-2 text-center text-xs font-bold text-emerald-200">
+                  <div className="flex-1 rounded-xl border border-emerald-200 bg-emerald-50 py-2 text-center text-xs font-bold text-emerald-700">
                     {t.alreadyVoted}
                   </div>
                   {hasNext && (
@@ -3529,7 +3529,7 @@ export default function OneTakeApp() {
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <p className="text-center text-[11px] font-medium text-slate-300">
+                  <p className="text-center text-[11px] font-medium text-slate-500">
                     {!canSubmitReview
                       ? u.watchHalfPrompt(watchedSec, requiredWatchSec)
                       : locale === 'ko'
@@ -3540,7 +3540,7 @@ export default function OneTakeApp() {
                     <button
                       disabled={!canSubmitReview}
                       onClick={() => void voteAndNext('pass')}
-                      className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-none bg-emerald-600 btn-reflect-green py-2.5 text-[13px] font-extrabold text-white disabled:bg-slate-700 disabled:text-slate-400"
+                      className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-none bg-emerald-600 btn-reflect-green py-2.5 text-[13px] font-extrabold text-white disabled:bg-slate-200 disabled:text-slate-400"
                     >
                       <ThumbsUp className="h-3.5 w-3.5 shrink-0" />
                       {t.votePass} (+5 TK)
@@ -3548,7 +3548,7 @@ export default function OneTakeApp() {
                     <button
                       disabled={!canSubmitReview}
                       onClick={() => void voteAndNext('reject')}
-                      className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-none border border-rose-400/50 bg-rose-500/20 py-2.5 text-[13px] font-bold text-rose-200 disabled:border-slate-700 disabled:bg-slate-800 disabled:text-slate-500"
+                      className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-none border border-rose-200 bg-rose-50 py-2.5 text-[13px] font-bold text-rose-600 disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400"
                     >
                       <ThumbsDown className="h-3.5 w-3.5 shrink-0" />
                       {t.voteReject}
