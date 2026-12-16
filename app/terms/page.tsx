@@ -24,9 +24,14 @@ export default function TermsPage() {
           analysis, and hosting. Ties break by AI quality score; automated voting or copyrighted music triggers
           disqualification.
         </p>
+        <p className="text-slate-600">
+          <strong>Dynamic Pricing Policy:</strong> Pass fees, contest entries, and data market prices may be dynamically
+          adjusted with prior notice based on Pi Network market conditions, DEX liquidity, and operational policies.
+        </p>
         <div className="border-t border-slate-100 pt-3 text-xs text-slate-500">
           <strong>[국문 요약]</strong> 유해물·비동의 촬영·상업 음원 사용은 즉시 차단됩니다. 콘테스트는 추첨이 아닌 실연
-          품질과 피어 투표(50% 이상 시청 후 1인 1표)로 순위가 결정되는 실력 기반 경연입니다.
+          품질과 피어 투표(50% 이상 시청 후 1인 1표)로 순위가 결정되는 실력 기반 경연이며, 플러스 패스·콘테스트
+          참가비·마켓 단가는 Pi 네트워크 환경 및 운영 정책에 따라 사전 공지 후 탄력 조정될 수 있습니다.
         </div>
       </div>
     </main>

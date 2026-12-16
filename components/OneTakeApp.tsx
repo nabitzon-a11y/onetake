@@ -1109,6 +1109,10 @@ export default function OneTakeApp() {
                   피어 추천(50% 이상 시청 후 1인 1표)으로 순위가 결정되는 실력 경연입니다. 참가비(1 Pi)는 출품·분석·피드
                   등록 이용료이며, 동점 시 AI 적합도 우선, 부정 투표 시 즉시 실격됩니다.
                 </p>
+                <p>
+                  <strong>단가 탄력 조정 안내:</strong> 플러스 패스, 콘테스트 참가비, 데이터 마켓 단가는 Pi 네트워크
+                  시장 환경 및 운영 정책에 따라 사전 공지 후 탄력적으로 조정될 수 있습니다.
+                </p>
               </>
             ) : (
               <>
@@ -1120,6 +1124,10 @@ export default function OneTakeApp() {
                   <strong>Skill-Based Contest Rules (No Gambling):</strong> Contests are strictly skill- and peer-vote
                   competitions, never games of chance. Entry fees (1 Pi) cover submission, AI analysis, and hosting. Ties
                   break by AI quality score; automated voting triggers disqualification.
+                </p>
+                <p>
+                  <strong>Dynamic Pricing Policy:</strong> Pass fees, contest entries, and data market prices may be
+                  dynamically adjusted with prior notice based on Pi Network market conditions and operational policies.
                 </p>
               </>
             )}

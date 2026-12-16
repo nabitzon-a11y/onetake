@@ -1,7 +1,14 @@
 export const APP_NAME = 'OneTake';
 
+/** DEX 시세·수수료 변동 대응용 단가 배율 (기본값 1, 예: 0.5 설정 시 전체 Pi 단가 50%로 탄력 조정) */
+const rawScale = Number(process.env.NEXT_PUBLIC_PRICE_SCALE ?? '1');
+export const PRICE_SCALE = Number.isFinite(rawScale) && rawScale >= 0.01 && rawScale <= 100 ? rawScale : 1;
+export function scalePi(basePi: number): number {
+  return Math.max(0.01, Math.round(basePi * PRICE_SCALE * 100) / 100);
+}
+
 export const PASS = {
-  PRICE_PI: 3,
+  PRICE_PI: scalePi(3),
   PERIOD_DAYS: 30,
   PLAN_ID: 'pro_30d' as const,
   FREE_DAILY_CLIPS: 3,
@@ -12,16 +19,16 @@ export const PASS = {
 };
 
 export const MISSION_BOUNTY = {
-  MIN_PI: 1,
-  MAX_PI: 10,
-  DEFAULT_PI: 2,
+  MIN_PI: scalePi(1),
+  MAX_PI: scalePi(10),
+  DEFAULT_PI: scalePi(2),
 };
 
 export const MISSION_BOUNTY_TIERS = [
-  { pi: 1, targetCount: 2, tier: 'light' as const },
-  { pi: 2, targetCount: 5, tier: 'standard' as const },
-  { pi: 5, targetCount: 12, tier: 'boost' as const },
-  { pi: 10, targetCount: 25, tier: 'premium' as const },
+  { pi: scalePi(1), targetCount: 2, tier: 'light' as const },
+  { pi: scalePi(2), targetCount: 5, tier: 'standard' as const },
+  { pi: scalePi(5), targetCount: 12, tier: 'boost' as const },
+  { pi: scalePi(10), targetCount: 25, tier: 'premium' as const },
 ] as const;
 
 export function getMissionBountyTier(pi: number) {
@@ -62,15 +69,15 @@ export const CAPTURE_THRESHOLDS = {
 
 export const CONTEST = {
   ID: 'm-contest-moonwalk' as const,
-  ENTRY_FEE_PI: 1,
+  ENTRY_FEE_PI: scalePi(1),
   POOL_RATIO: 0.8, // 참가비의 80% 콘테스트 상금 풀 적립 (20% 플랫폼 수수료)
   PRIZE_SPLIT: { first: 0.5, second: 0.3, third: 0.2 },
 };
 
 export const DATASET_PACK = {
-  PRICE_PI: 10, // 전체 데이터셋 팩 (최대 30건)
-  CATEGORY_PRICE_PI: 4, // 개별 카테고리 팩 (최대 10건)
-  SINGLE_CLIP_PRICE_PI: 0.5, // 개별 영상 단건 구매 (1건)
+  PRICE_PI: scalePi(10), // 전체 데이터셋 팩 (최대 30건)
+  CATEGORY_PRICE_PI: scalePi(4), // 개별 카테고리 팩 (최대 10건)
+  SINGLE_CLIP_PRICE_PI: scalePi(0.5), // 개별 영상 단건 구매 (1건)
   CATEGORY_LIMIT: 10,
   ALL_LIMIT: 30,
   SAMPLE_PREVIEW_LIMIT: 2,
