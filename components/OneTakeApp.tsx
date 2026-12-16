@@ -202,9 +202,34 @@ export default function OneTakeApp() {
     setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 3200);
   }, []);
 
+  const loadSoloHost = useCallback(async (category: DatasetCategory) => {
+    try {
+      const shRes = await api<SoloHostPayload>(`/api/solohost/export?category=${category}`);
+      setSoloHostData(shRes);
+    } catch {
+      /* best-effort */
+    }
+  }, []);
+
   const loadAll = useCallback(async () => {
     try {
-      const meRes = await api<MePayload>('/api/me');
+      const hasToken = Boolean(getAuthToken());
+      if (!hasToken) {
+        const meRes = await api<MePayload>('/api/me');
+        setUser(meRes.user);
+        setIsPro(meRes.isPro);
+        setDailyFreeLeft(meRes.dailyFreeLeft);
+        setPaymentsMode(meRes.paymentsMode);
+        setLedger(meRes.ledger);
+        return;
+      }
+
+      // 세션 토큰이 있으면 /api/me + /api/missions + /api/clips 를 첫 턴부터 동시 병렬 호출
+      const mePromise = api<MePayload>('/api/me');
+      const missionsPromise = api<{ missions: OneTakeMission[] }>('/api/missions').catch(() => null);
+      const clipsPromise = api<{ clips: ActionClip[] }>('/api/clips').catch(() => null);
+
+      const [meRes, mRes] = await Promise.all([mePromise, missionsPromise]);
       if (!meRes.user) {
         setUser(null);
         setIsPro(meRes.isPro);
@@ -214,26 +239,26 @@ export default function OneTakeApp() {
         return;
       }
 
-      const [mRes, cRes, shRes] = await Promise.all([
-        api<{ missions: OneTakeMission[] }>('/api/missions'),
-        api<{ clips: ActionClip[] }>('/api/clips'),
-        api<SoloHostPayload>(`/api/solohost/export?category=${datasetCategory}`),
-      ]);
-      // 모든 초기 데이터가 준비된 뒤 한 번에 상태를 반영해 2번 화면 전환(깜빡임) 방지
-      setMissions(mRes.missions);
-      setClips(cRes.clips);
-      setSoloHostData(shRes);
+      if (mRes) setMissions(mRes.missions);
       setUser(meRes.user);
       setIsPro(meRes.isPro);
       setDailyFreeLeft(meRes.dailyFreeLeft);
       setPaymentsMode(meRes.paymentsMode);
       setLedger(meRes.ledger);
+      // 홈 화면(챌린지)이 준비되는 즉시 스플래시 해제
+      setBooting(false);
+
+      // 클립 피드와 마켓 데이터는 홈 화면을 막지 않고 백그라운드로 즉시 반영
+      void clipsPromise.then((cRes) => {
+        if (cRes) setClips(cRes.clips);
+      });
+      void loadSoloHost(datasetCategory);
     } catch {
       /* best-effort */
     } finally {
       setBooting(false);
     }
-  }, [datasetCategory]);
+  }, [datasetCategory, loadSoloHost]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
