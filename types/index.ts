@@ -79,6 +79,16 @@ export interface ActionClip {
   /** 지급 완료 여부 (이중 지급 방지) */
   rewardPaid?: boolean;
   isSeed?: boolean;
+  comments?: ClipComment[];
+  createdAt: string;
+}
+
+export interface ClipComment {
+  id: string;
+  uid: string;
+  username: string;
+  countryCode?: string | null;
+  text: string;
   createdAt: string;
 }
 

@@ -15,10 +15,12 @@ import {
   Globe,
   Loader2,
   LogOut,
+  MessageCircle,
   Pin,
   Play,
   PlusCircle,
   Search,
+  Send,
   Share2,
   ShieldCheck,
   Sparkles,
@@ -178,6 +180,9 @@ export default function OneTakeApp() {
   const [busyDelete, setBusyDelete] = useState(false);
   const [confirmDeleteClip, setConfirmDeleteClip] = useState<ActionClip | null>(null);
   const [deletingClipId, setDeletingClipId] = useState<string | null>(null);
+  const [commentsClipId, setCommentsClipId] = useState<string | null>(null);
+  const [commentInput, setCommentInput] = useState('');
+  const [busyComment, setBusyComment] = useState(false);
   const [recording, setRecording] = useState(false);
   const [recSec, setRecSec] = useState(0);
   const [countdownSec, setCountdownSec] = useState<number | null>(null);
@@ -289,19 +294,25 @@ export default function OneTakeApp() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const hasOverlay = Boolean(confirmDeleteClip || infoModal || activeFeedClipId || myRoomOpen || activeMission);
+    const hasOverlay = Boolean(
+      confirmDeleteClip || commentsClipId || infoModal || activeFeedClipId || myRoomOpen || activeMission,
+    );
     if (hasOverlay && !window.history.state?.otOverlay) {
       window.history.pushState({ otOverlay: true }, '');
     } else if (!hasOverlay && tab !== 'feed' && !window.history.state?.otTab) {
       window.history.pushState({ otTab: true }, '');
     }
-  }, [confirmDeleteClip, infoModal, activeFeedClipId, myRoomOpen, activeMission, tab]);
+  }, [confirmDeleteClip, commentsClipId, infoModal, activeFeedClipId, myRoomOpen, activeMission, tab]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const onPopState = () => {
       if (confirmDeleteClip) {
         setConfirmDeleteClip(null);
+        return;
+      }
+      if (commentsClipId) {
+        setCommentsClipId(null);
         return;
       }
       if (infoModal) {
@@ -326,7 +337,7 @@ export default function OneTakeApp() {
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [confirmDeleteClip, infoModal, activeFeedClipId, myRoomOpen, activeMission, tab]);
+  }, [confirmDeleteClip, commentsClipId, infoModal, activeFeedClipId, myRoomOpen, activeMission, tab]);
 
   const changeLocale = (next: Locale) => {
     setLocale(next);
@@ -691,6 +702,45 @@ export default function OneTakeApp() {
       });
       showToast(t.reportedQuarantined);
       await loadAll();
+    } catch (err) {
+      showToast((err as Error).message);
+    }
+  };
+
+  const handlePostComment = async (clipId: string, rawText: string) => {
+    if (!user) {
+      showToast(t.needSignIn);
+      return;
+    }
+    const text = rawText.trim();
+    if (!text) return;
+    setBusyComment(true);
+    try {
+      const res = await api<{ comments: ActionClip['comments'] }>(`/api/clips/${clipId}/comments`, {
+        method: 'POST',
+        body: JSON.stringify({ text }),
+      });
+      setClips((prev) =>
+        prev.map((item) => (item.id === clipId ? { ...item, comments: res.comments ?? [] } : item)),
+      );
+      setCommentInput('');
+    } catch (err) {
+      showToast((err as Error).message);
+    } finally {
+      setBusyComment(false);
+    }
+  };
+
+  const handleDeleteComment = async (clipId: string, commentId: string) => {
+    if (!user) return;
+    try {
+      const res = await api<{ comments: ActionClip['comments'] }>(
+        `/api/clips/${clipId}/comments?commentId=${encodeURIComponent(commentId)}`,
+        { method: 'DELETE' },
+      );
+      setClips((prev) =>
+        prev.map((item) => (item.id === clipId ? { ...item, comments: res.comments ?? [] } : item)),
+      );
     } catch (err) {
       showToast((err as Error).message);
     }
@@ -3480,6 +3530,17 @@ export default function OneTakeApp() {
                 </p>
                 <button
                   type="button"
+                  onClick={() => {
+                    setCommentInput('');
+                    setCommentsClipId(c.id);
+                  }}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-none border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100"
+                >
+                  <MessageCircle className="h-3 w-3" />
+                  {(c.comments ?? []).length}
+                </button>
+                <button
+                  type="button"
                   onClick={() => void handleShareLink('OneTake', `${displayTitle} · @${c.username}`)}
                   className="inline-flex shrink-0 items-center gap-1 rounded-none border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
                 >
@@ -3556,6 +3617,148 @@ export default function OneTakeApp() {
                   </div>
                 </div>
               )}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* 클린 댓글 & 원탭 글로벌 응원 바텀시트 */}
+      {commentsClipId && (() => {
+        const targetClip = clips.find((item) => item.id === commentsClipId);
+        if (!targetClip) return null;
+        const list = targetClip.comments ?? [];
+        const cheerChips =
+          locale === 'ko'
+            ? ['👏 멋져요!', '🔥 대박!', '🎯 완벽 원테이크!', '🌍 응원해요!']
+            : ['👏 Awesome!', '🔥 Fire!', '🎯 Clean OneTake!', '🌍 Go Pioneer!'];
+        const uname = (user?.username || '').toLowerCase();
+        const isClipOwner = Boolean(
+          user &&
+            (targetClip.uid === user.uid ||
+              (Boolean(uname) && targetClip.username?.toLowerCase() === uname)),
+        );
+        return (
+          <div className="fixed inset-0 z-[72] flex items-end justify-center bg-slate-900/45 backdrop-blur-[1px]">
+            <div className="flex max-h-[76dvh] w-full max-w-md flex-col rounded-t-3xl border-t border-slate-200 bg-white pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] text-[#0F172A] shadow-2xl">
+              <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                <div className="flex items-center gap-1.5">
+                  <MessageCircle className="h-4 w-4 text-emerald-600" />
+                  <h3 className="text-sm font-extrabold">
+                    {locale === 'ko' ? `댓글 ${list.length}` : `Comments (${list.length})`}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCommentsClipId(null)}
+                  className="rounded-none border border-slate-200 bg-slate-50 p-1.5 text-slate-600"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* 원탭 글로벌 응원 칩 */}
+              <div className="flex gap-1.5 overflow-x-auto border-b border-slate-100 px-4 py-2 no-scrollbar">
+                {cheerChips.map((chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    disabled={busyComment}
+                    onClick={() => void handlePostComment(targetClip.id, chip)}
+                    className="shrink-0 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
+                  >
+                    {chip}
+                  </button>
+                ))}
+              </div>
+
+              {/* 댓글 목록 */}
+              <div className="flex-1 space-y-2.5 overflow-y-auto px-4 py-3">
+                {list.length === 0 ? (
+                  <p className="py-6 text-center text-xs text-slate-400">
+                    {locale === 'ko'
+                      ? '첫 응원 댓글을 남겨보세요! 위 버튼으로 1초 만에 응원할 수 있어요.'
+                      : 'Be the first to cheer! Tap a quick reaction above or write a short note.'}
+                  </p>
+                ) : (
+                  [...list].reverse().map((cm) => {
+                    const canDelete = Boolean(
+                      isClipOwner ||
+                        (user &&
+                          (cm.uid === user.uid ||
+                            (Boolean(uname) && cm.username?.toLowerCase() === uname))),
+                    );
+                    const flag =
+                      cm.countryCode && /^[A-Z]{2}$/.test(cm.countryCode)
+                        ? cm.countryCode
+                            .split('')
+                            .map((ch) => String.fromCodePoint(127397 + ch.charCodeAt(0)))
+                            .join('')
+                        : '🌍';
+                    return (
+                      <div
+                        key={cm.id}
+                        className="flex items-start justify-between gap-2 rounded-2xl border border-slate-100 bg-slate-50/70 px-3 py-2"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1 text-[11px] font-bold text-slate-600">
+                            <span>{flag}</span>
+                            <span className="truncate text-emerald-700">@{cm.username}</span>
+                            <span className="text-slate-300">·</span>
+                            <span className="text-[10px] font-normal text-slate-400">
+                              {new Date(cm.createdAt).toLocaleDateString()}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 break-words text-[13px] leading-snug text-[#0F172A]">
+                            {cm.text}
+                          </p>
+                        </div>
+                        {canDelete && (
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteComment(targetClip.id, cm.id)}
+                            aria-label="Delete comment"
+                            className="shrink-0 p-1 text-slate-400 hover:text-rose-600"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* 댓글 입력창 */}
+              <div className="border-t border-slate-200 bg-white px-4 pt-2.5">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void handlePostComment(targetClip.id, commentInput);
+                  }}
+                  className="flex items-center gap-2"
+                >
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={commentInput}
+                    onChange={(e) => setCommentInput(e.target.value)}
+                    placeholder={
+                      locale === 'ko'
+                        ? '따뜻한 한 줄 응원 (최대 120자 · 링크 금지)'
+                        : 'Write a friendly comment (max 120 chars, no links)'
+                    }
+                    className="min-w-0 flex-1 rounded-none border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-[#0F172A] placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={busyComment || !commentInput.trim()}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-none bg-emerald-600 px-3.5 py-2 text-xs font-extrabold text-white disabled:bg-slate-200 disabled:text-slate-400"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                    {locale === 'ko' ? '등록' : 'Post'}
+                  </button>
+                </form>
+              </div>
             </div>
           </div>
         );

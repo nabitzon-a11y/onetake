@@ -152,11 +152,14 @@ export class SupabaseRepository implements OneTakeRepository {
   }
 
   private mapClip(r: Record<string, unknown>): ActionClip {
-    const rawReported = ((r.reported_by as Record<string, string>) ?? {});
-    const fallbackCc = rawReported._countryCode ?? null;
+    const rawReported = ((r.reported_by as Record<string, unknown>) ?? {});
+    const fallbackCc = typeof rawReported._countryCode === 'string' ? rawReported._countryCode : null;
+    const rawComments = Array.isArray(rawReported._comments)
+      ? (rawReported._comments as ActionClip['comments'])
+      : [];
     const cleanReported: Record<string, string> = {};
     for (const [k, v] of Object.entries(rawReported)) {
-      if (k !== '_countryCode') cleanReported[k] = v;
+      if (k !== '_countryCode' && k !== '_comments' && typeof v === 'string') cleanReported[k] = v;
     }
     return {
       id: String(r.id),
@@ -186,6 +189,7 @@ export class SupabaseRepository implements OneTakeRepository {
       rewardAp: Number(r.reward_ap ?? 0),
       rewardPaid: Boolean(r.reward_paid),
       isSeed: Boolean(r.is_seed),
+      comments: rawComments,
       createdAt: String(r.created_at),
     };
   }
@@ -218,9 +222,11 @@ export class SupabaseRepository implements OneTakeRepository {
       pii_clean: clip.piiClean,
       safety_clean: clip.safetyClean !== false,
       report_count: clip.reportCount ?? 0,
-      reported_by: clip.countryCode
-        ? { ...(clip.reportedBy ?? {}), _countryCode: clip.countryCode }
-        : (clip.reportedBy ?? {}),
+      reported_by: {
+        ...(clip.reportedBy ?? {}),
+        ...(clip.countryCode ? { _countryCode: clip.countryCode } : {}),
+        ...(clip.comments && clip.comments.length > 0 ? { _comments: clip.comments } : {}),
+      },
       action_segments: clip.actionSegments,
       coaching_tip: clip.coachingTip,
       consent_robot_training: clip.consentRobotTraining,
