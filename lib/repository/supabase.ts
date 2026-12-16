@@ -244,6 +244,22 @@ export class SupabaseRepository implements OneTakeRepository {
     return rows.length;
   }
 
+  async listPayments(): Promise<PaymentRecord[]> {
+    const rows = await this.req<Array<Record<string, unknown>>>('ot_payments?order=created_at.desc');
+    return rows.map((r) => ({
+      paymentId: String(r.payment_id),
+      uid: String(r.uid),
+      amount: Number(r.amount),
+      memo: String(r.memo),
+      metadata: r.metadata as PaymentRecord['metadata'],
+      status: r.status as PaymentRecord['status'],
+      txid: (r.txid as string | undefined) ?? undefined,
+      mock: Boolean(r.mock),
+      createdAt: String(r.created_at),
+      updatedAt: String(r.updated_at),
+    }));
+  }
+
   async getPayment(paymentId: string): Promise<PaymentRecord | null> {
     const rows = await this.req<Array<Record<string, unknown>>>(
       `ot_payments?payment_id=eq.${encodeURIComponent(paymentId)}&limit=1`,

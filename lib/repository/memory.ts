@@ -382,6 +382,10 @@ export class MemoryRepository implements OneTakeRepository {
     ).length;
   }
 
+  async listPayments() {
+    return Object.values(this.state.payments);
+  }
+
   async getPayment(paymentId: string) {
     return this.state.payments[paymentId] ?? null;
   }

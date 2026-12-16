@@ -30,9 +30,36 @@ export const GET = withErrorHandling(async (req) => {
   const url = new URL(req.url);
   assertAdminKey(req, url);
 
-  const poolPi = Math.max(0, Number(url.searchParams.get('poolPi') || 0));
+  const requestedPoolPi = Math.max(0, Number(url.searchParams.get('poolPi') || 0));
   const repo = getRepository();
-  const [users, clips] = await Promise.all([repo.listUsers(), repo.listClips()]);
+  const [users, clips, payments] = await Promise.all([repo.listUsers(), repo.listClips(), repo.listPayments()]);
+
+  // 3개 풀 자동 분리 집계 (완료된 결제 기준)
+  const completedPayments = payments.filter((p) => p.status === 'completed');
+  let contestGrossPi = 0;
+  let marketGrossPi = 0;
+  let customBountyGrossPi = 0;
+  let proPassGrossPi = 0;
+  for (const p of completedPayments) {
+    const kind = p.metadata?.kind;
+    if (kind === 'contest_entry') contestGrossPi += p.amount;
+    else if (kind === 'dataset_pack' || kind === 'single_clip') marketGrossPi += p.amount;
+    else if (kind === 'custom_mission') customBountyGrossPi += p.amount;
+    else if (kind === 'pro_pass') proPassGrossPi += p.amount;
+  }
+  const pools = {
+    completedPaymentsCount: completedPayments.length,
+    contestPrizePoolPi: roundPi(contestGrossPi * CONTEST.POOL_RATIO), // 참가비 80%
+    weeklyRewardPoolPi: roundPi(marketGrossPi * 0.5 + customBountyGrossPi), // 마켓 50% + 커스텀 의뢰
+    platformOpsPoolPi: roundPi(contestGrossPi * (1 - CONTEST.POOL_RATIO) + marketGrossPi * 0.5 + proPassGrossPi), // 콘테스트 20% + 마켓 50% + 플러스
+    breakdown: {
+      contestGrossPi: roundPi(contestGrossPi),
+      marketGrossPi: roundPi(marketGrossPi),
+      customBountyGrossPi: roundPi(customBountyGrossPi),
+      proPassGrossPi: roundPi(proPassGrossPi),
+    },
+  };
+  const poolPi = requestedPoolPi > 0 ? requestedPoolPi : pools.weeklyRewardPoolPi;
 
   const activeTkUsers = users.filter((u) => u.apPoints > 0);
   const totalTk = activeTkUsers.reduce((acc, u) => acc + u.apPoints, 0);
@@ -73,6 +100,7 @@ export const GET = withErrorHandling(async (req) => {
 
   return ok({
     mode: 'dry_run',
+    pools,
     weekly: {
       poolPi,
       totalTk,

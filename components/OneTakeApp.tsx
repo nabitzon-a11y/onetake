@@ -366,7 +366,17 @@ export default function OneTakeApp() {
       : MediaRecorder.isTypeSupported('video/mp4')
         ? 'video/mp4'
         : '';
-    const mr = mime ? new MediaRecorder(streamRef.current, { mimeType: mime }) : new MediaRecorder(streamRef.current);
+    const mrOpts: MediaRecorderOptions = {
+      ...(mime ? { mimeType: mime } : {}),
+      videoBitsPerSecond: 1_200_000,
+      audioBitsPerSecond: 96_000,
+    };
+    let mr: MediaRecorder;
+    try {
+      mr = new MediaRecorder(streamRef.current, mrOpts);
+    } catch {
+      mr = mime ? new MediaRecorder(streamRef.current, { mimeType: mime }) : new MediaRecorder(streamRef.current);
+    }
     recorderRef.current = mr;
     mr.ondataavailable = (ev) => {
       if (ev.data.size > 0) chunks.push(ev.data);
