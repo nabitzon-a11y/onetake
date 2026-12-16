@@ -186,6 +186,8 @@ export default function OneTakeApp() {
   const playerTouchStartYRef = useRef<number | null>(null);
   const playerTouchStartXRef = useRef<number | null>(null);
   const playerWheelLockRef = useRef<number>(0);
+  const [playerDragY, setPlayerDragY] = useState(0);
+  const [playerDragging, setPlayerDragging] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const recTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const countdownTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -3296,16 +3298,31 @@ export default function OneTakeApp() {
         const { displayTitle, displayTip } = getLocalizedClipText(c);
         const hasPrev = activeFeedIndex > 0;
         const hasNext = activeFeedIndex < filteredClips.length - 1;
+        const slideToClip = (targetId: string, dir: 'up' | 'down') => {
+          setPlayerDragging(false);
+          setPlayerDragY(dir === 'up' ? -320 : 320);
+          window.setTimeout(() => {
+            setPlayerDragging(true);
+            setActiveFeedClipId(targetId);
+            setPlayerDragY(dir === 'up' ? 140 : -140);
+            window.requestAnimationFrame(() => {
+              window.requestAnimationFrame(() => {
+                setPlayerDragging(false);
+                setPlayerDragY(0);
+              });
+            });
+          }, 160);
+        };
         const goNextClip = () => {
-          if (hasNext) setActiveFeedClipId(filteredClips[activeFeedIndex + 1].id);
+          if (hasNext) slideToClip(filteredClips[activeFeedIndex + 1].id, 'up');
           else setActiveFeedClipId(null);
         };
         const goPrevClip = () => {
-          if (hasPrev) setActiveFeedClipId(filteredClips[activeFeedIndex - 1].id);
+          if (hasPrev) slideToClip(filteredClips[activeFeedIndex - 1].id, 'down');
         };
         const voteAndNext = async (decision: 'pass' | 'reject') => {
           await handleVote(c.id, decision);
-          if (hasNext) setActiveFeedClipId(filteredClips[activeFeedIndex + 1].id);
+          if (hasNext) slideToClip(filteredClips[activeFeedIndex + 1].id, 'up');
         };
         const handlePlayerTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
           const target = e.target as HTMLElement | null;
@@ -3314,36 +3331,67 @@ export default function OneTakeApp() {
           if (!touch) return;
           playerTouchStartYRef.current = touch.clientY;
           playerTouchStartXRef.current = touch.clientX;
+          setPlayerDragging(true);
+        };
+        const handlePlayerTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+          const startY = playerTouchStartYRef.current;
+          const startX = playerTouchStartXRef.current;
+          if (startY === null || startX === null) return;
+          const touch = e.touches[0];
+          if (!touch) return;
+          const rawDy = touch.clientY - startY;
+          const dx = Math.abs(touch.clientX - startX);
+          if (Math.abs(rawDy) < dx) return;
+          const damped =
+            (rawDy < 0 && !hasNext) || (rawDy > 0 && !hasPrev)
+              ? rawDy * 0.25
+              : Math.max(-240, Math.min(240, rawDy));
+          setPlayerDragY(damped);
         };
         const handlePlayerTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
           const startY = playerTouchStartYRef.current;
           const startX = playerTouchStartXRef.current;
           playerTouchStartYRef.current = null;
           playerTouchStartXRef.current = null;
-          if (startY === null || startX === null) return;
+          setPlayerDragging(false);
+          if (startY === null || startX === null) {
+            setPlayerDragY(0);
+            return;
+          }
           const touch = e.changedTouches[0];
-          if (!touch) return;
+          if (!touch) {
+            setPlayerDragY(0);
+            return;
+          }
           const deltaY = startY - touch.clientY;
           const deltaX = Math.abs(startX - touch.clientX);
-          if (Math.abs(deltaY) > 50 && Math.abs(deltaY) > deltaX) {
-            if (deltaY > 0 && hasNext) setActiveFeedClipId(filteredClips[activeFeedIndex + 1].id);
-            else if (deltaY < 0 && hasPrev) setActiveFeedClipId(filteredClips[activeFeedIndex - 1].id);
+          if (Math.abs(deltaY) > 55 && Math.abs(deltaY) > deltaX) {
+            if (deltaY > 0 && hasNext) {
+              slideToClip(filteredClips[activeFeedIndex + 1].id, 'up');
+              return;
+            }
+            if (deltaY < 0 && hasPrev) {
+              slideToClip(filteredClips[activeFeedIndex - 1].id, 'down');
+              return;
+            }
           }
+          setPlayerDragY(0);
         };
         const handlePlayerWheel = (e: React.WheelEvent<HTMLDivElement>) => {
           const now = Date.now();
-          if (now - playerWheelLockRef.current < 420) return;
+          if (now - playerWheelLockRef.current < 450) return;
           if (Math.abs(e.deltaY) < 30) return;
           playerWheelLockRef.current = now;
-          if (e.deltaY > 0 && hasNext) setActiveFeedClipId(filteredClips[activeFeedIndex + 1].id);
-          else if (e.deltaY < 0 && hasPrev) setActiveFeedClipId(filteredClips[activeFeedIndex - 1].id);
+          if (e.deltaY > 0 && hasNext) slideToClip(filteredClips[activeFeedIndex + 1].id, 'up');
+          else if (e.deltaY < 0 && hasPrev) slideToClip(filteredClips[activeFeedIndex - 1].id, 'down');
         };
         return (
           <div
             onTouchStart={handlePlayerTouchStart}
+            onTouchMove={handlePlayerTouchMove}
             onTouchEnd={handlePlayerTouchEnd}
             onWheel={handlePlayerWheel}
-            className="fixed inset-x-0 top-0 z-[65] flex h-[100dvh] touch-none flex-col bg-slate-950 text-white"
+            className="fixed inset-x-0 top-0 z-[65] flex h-[100dvh] touch-none flex-col overflow-hidden bg-slate-950 text-white"
           >
             {/* 상단 컨트롤 바 */}
             <div className="mx-auto flex w-full max-w-md items-center justify-between gap-2 px-4 py-2.5">
@@ -3389,31 +3437,39 @@ export default function OneTakeApp() {
               </div>
             </div>
 
-            {/* 중앙 풀스크린 비디오 영역 */}
-            <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 items-center justify-center px-3">
-              {c.videoUrl ? (
-                <video
-                  key={c.id}
-                  autoPlay
-                  controls
-                  playsInline
-                  poster={c.thumbnailUrl ?? undefined}
-                  src={`${c.videoUrl}?token=${encodeURIComponent(getAuthToken() || '')}`}
-                  onTimeUpdate={(e) => {
-                    const sec = Math.floor(e.currentTarget.currentTime);
-                    setWatchedSecondsByClip((prev) =>
-                      sec > (prev[c.id] ?? 0) ? { ...prev, [c.id]: sec } : prev,
-                    );
-                  }}
-                  onEnded={() => {
-                    setWatchedSecondsByClip((prev) => ({
-                      ...prev,
-                      [c.id]: Math.max(prev[c.id] ?? 0, Math.ceil(c.durationSec || 6)),
-                    }));
-                  }}
-                  className="max-h-full w-full rounded-2xl bg-black object-contain"
-                />
-              ) : null}
+            {/* 중앙 풀스크린 비디오 영역 (첫 스포트라이트와 동일한 꽉 찬 object-cover + 쇼츠식 밀림 슬라이드) */}
+            <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 items-center justify-center overflow-hidden px-3 py-1">
+              <div
+                style={{
+                  transform: `translateY(${playerDragY}px)`,
+                  opacity: Math.max(0.35, 1 - Math.abs(playerDragY) / 420),
+                }}
+                className={`h-full w-full ${playerDragging ? '' : 'transition-[transform,opacity] duration-200 ease-out'}`}
+              >
+                {c.videoUrl ? (
+                  <video
+                    key={c.id}
+                    autoPlay
+                    controls
+                    playsInline
+                    poster={c.thumbnailUrl ?? undefined}
+                    src={`${c.videoUrl}?token=${encodeURIComponent(getAuthToken() || '')}`}
+                    onTimeUpdate={(e) => {
+                      const sec = Math.floor(e.currentTarget.currentTime);
+                      setWatchedSecondsByClip((prev) =>
+                        sec > (prev[c.id] ?? 0) ? { ...prev, [c.id]: sec } : prev,
+                      );
+                    }}
+                    onEnded={() => {
+                      setWatchedSecondsByClip((prev) => ({
+                        ...prev,
+                        [c.id]: Math.max(prev[c.id] ?? 0, Math.ceil(c.durationSec || 6)),
+                      }));
+                    }}
+                    className="h-full w-full rounded-2xl bg-black object-cover"
+                  />
+                ) : null}
+              </div>
             </div>
 
             {/* 하단 원탭 검수 & 공유 패널 (Pi Browser 안드로이드 3버튼 내비게이션 바 회피 여백 확보) */}
