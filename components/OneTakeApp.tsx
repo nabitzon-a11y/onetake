@@ -1420,52 +1420,113 @@ export default function OneTakeApp() {
           <div className="animate-rise space-y-5">
             {(() => {
               const pendingCount = clips.filter((c) => c.status === 'pending').length;
-              const featured = missions.find((m) => m.id !== 'm-contest-moonwalk') ?? missions[0];
+              const dailyPool = missions.filter(
+                (m) => m.id !== 'm-contest-moonwalk' && m.id !== 'm-desk-reset',
+              );
+              const dayIndex =
+                dailyPool.length > 0
+                  ? Math.floor((Date.now() + 9 * 3600_000) / 86_400_000) % dailyPool.length
+                  : 0;
+              const featured = dailyPool[dayIndex] ?? missions.find((m) => m.id !== 'm-contest-moonwalk') ?? missions[0];
               const freeMission = missions.find((m) => m.id === 'm-desk-reset') ?? missions[1] ?? featured;
               return (
-                <div className="rounded-3xl border border-emerald-200 bg-white p-5 shadow-sm">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex shrink-0 items-center rounded-full bg-amber-50 px-3 py-1 text-xs font-extrabold text-amber-700">
-                      {u.todayChallenge} · {u.earnPiSuffix(((featured?.rewardAp ?? 100) / 100).toFixed(1))}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFeedFilter(pendingCount > 0 ? 'pending' : 'all');
-                        setTab('feed');
-                      }}
-                      className="shrink-0 rounded-none border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-bold text-sky-700"
-                    >
-                      {u.reviewCountBtn(pendingCount)}
-                    </button>
+                <div className="space-y-3">
+                  {/* 1) 최상단 주인공: 자유 주제 · 나만의 시그니처 액션 촬영 */}
+                  <div className="rounded-3xl border border-emerald-200 bg-white p-5 shadow-sm">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex shrink-0 items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-extrabold text-emerald-700">
+                        {locale === 'ko'
+                          ? '자유 주제 · 100 TK'
+                          : locale === 'ja'
+                            ? '自由テーマ · 100 TK'
+                            : locale === 'zh'
+                              ? '自由主题 · 100 TK'
+                              : locale === 'es'
+                                ? 'Tema libre · 100 TK'
+                                : locale === 'vi'
+                                  ? 'Chủ đề tự do · 100 TK'
+                                  : locale === 'id'
+                                    ? 'Topik Bebas · 100 TK'
+                                    : 'Free Topic · 100 TK'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFeedFilter(pendingCount > 0 ? 'pending' : 'all');
+                          setTab('feed');
+                        }}
+                        className="shrink-0 rounded-none border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-bold text-sky-700"
+                      >
+                        {u.reviewCountBtn(pendingCount)}
+                      </button>
+                    </div>
+
+                    <h1 className="mt-3 text-[21px] font-extrabold leading-snug tracking-tight text-[#0F172A]">
+                      {locale === 'ko'
+                        ? '나만의 시그니처 액션 원테이크'
+                        : locale === 'ja'
+                          ? 'あなただけのシグネチャーアクション'
+                          : locale === 'zh'
+                            ? '拍摄你的专属招牌动作'
+                            : locale === 'es'
+                              ? 'Graba tu Acción Insignia'
+                              : locale === 'vi'
+                                ? 'Quay Hành Động Đặc Trưng Của Bạn'
+                                : locale === 'id'
+                                  ? 'Rekam Aksi Khasmu Sekarang'
+                                  : 'Shoot Your Signature Action'}
+                    </h1>
+                    <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                      {locale === 'ko'
+                        ? '요리·취미·운동·일상 팁 등 내가 잘하는 동작을 5~15초 무편집으로 자유롭게 찍고 제목을 달아보세요.'
+                        : locale === 'ja'
+                          ? '料理・趣味・スポーツ・日常のコツなど、得意な動きを5〜15秒のノーカットで自由に撮影しましょう。'
+                          : locale === 'zh'
+                            ? '自由拍摄5~15秒无剪辑的拿手动作（料理、爱好、运动、生活技巧），自定义标题即可参与。'
+                            : locale === 'es'
+                              ? 'Graba libremente cualquier acción tuya sin cortes (5–15s): cocina, hobby, deporte o truco diario.'
+                              : locale === 'vi'
+                                ? 'Tự do quay 5–15 giây không cắt ghép hành động sở trường của bạn (nấu ăn, thể thao, mẹo hay).'
+                                : locale === 'id'
+                                  ? 'Bebas rekam aksi andalanmu tanpa potong (5–15 detik): masak, hobi, olahraga, atau tips harian.'
+                                  : 'Freely record any uncut 5–15s action you love—cooking, hobby, sports, or daily skill—with your own title.'}
+                    </p>
+
+                    {freeMission && (
+                      <button
+                        type="button"
+                        onClick={() => openMissionCapture(freeMission)}
+                        className="mt-4 flex w-full items-center justify-center gap-2 rounded-none bg-emerald-600 btn-reflect-green py-4 text-[15px] font-extrabold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99]"
+                      >
+                        <Play className="h-4 w-4 fill-current" />
+                        {u.freeChallengeBtn} →
+                      </button>
+                    )}
                   </div>
 
-                  <h1 className="mt-3 whitespace-pre-line text-[21px] font-extrabold leading-snug tracking-tight text-[#0F172A]">
-                    {featured ? pickLocalized(featured.title, locale) : t.heroTitle}
-                  </h1>
-                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-                    {featured ? pickLocalized(featured.instruction, locale) : t.heroSub}
-                  </p>
-
+                  {/* 2) 바로 아래: 오늘의 추천 챌린지 (매일 자정 자동 변경) */}
                   {featured && (
-                    <div className="mt-4 space-y-2">
+                    <div className="rounded-3xl border border-amber-200 bg-amber-50/40 p-4 shadow-sm">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex shrink-0 items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-800">
+                          {u.todayChallenge} · {locale === 'ko' ? '매일 변경' : 'Daily'} ·{' '}
+                          {u.earnPiSuffix(((featured.rewardAp ?? 100) / 100).toFixed(1))}
+                        </span>
+                      </div>
+                      <h2 className="mt-2 text-[16px] font-extrabold leading-snug text-[#0F172A]">
+                        {pickLocalized(featured.title, locale)}
+                      </h2>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                        {pickLocalized(featured.instruction, locale)}
+                      </p>
                       <button
                         type="button"
                         onClick={() => openMissionCapture(featured)}
-                        className="flex w-full items-center justify-center gap-2 rounded-none bg-emerald-600 btn-reflect-green py-4 text-[15px] font-extrabold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99]"
+                        className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-none border border-amber-300 bg-white py-2.5 text-[13px] font-extrabold text-amber-900 transition hover:bg-amber-100/70"
                       >
-                        <Play className="h-4 w-4 fill-current" />
-                        {t.recordOneTake} →
+                        <Video className="h-3.5 w-3.5" />
+                        {locale === 'ko' ? '오늘의 주제로 촬영하기 →' : `${t.recordOneTake} →`}
                       </button>
-                      {freeMission && (
-                        <button
-                          type="button"
-                          onClick={() => openMissionCapture(freeMission)}
-                          className="flex w-full items-center justify-center gap-2 rounded-none border border-slate-200 bg-slate-50 py-2.5 text-[13px] font-extrabold text-[#0F172A] transition hover:bg-slate-100"
-                        >
-                          {u.freeChallengeBtn}
-                        </button>
-                      )}
                     </div>
                   )}
                 </div>
