@@ -3336,8 +3336,8 @@ export default function OneTakeApp() {
               ) : null}
             </div>
 
-            {/* 하단 원탭 검수 & 공유 패널 */}
-            <div className="mx-auto w-full max-w-md space-y-2 border-t border-white/10 bg-slate-900/95 px-4 pb-[calc(1.75rem+env(safe-area-inset-bottom,0px))] pt-3">
+            {/* 하단 원탭 검수 & 공유 패널 (Pi Browser 안드로이드 3버튼 내비게이션 바 회피 여백 확보) */}
+            <div className="mx-auto w-full max-w-md space-y-2 border-t border-white/10 bg-slate-900/95 px-4 pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] pt-3">
               <div className="flex items-center justify-between gap-2 text-[11px] text-slate-300">
                 <p className="line-clamp-1 flex-1">
                   <strong className="text-emerald-300">{t.coachingTipTitle}:</strong> {displayTip}
