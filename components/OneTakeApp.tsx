@@ -1620,40 +1620,44 @@ export default function OneTakeApp() {
                         )
                       )}
 
-                      <div className="mt-3 flex flex-wrap gap-1.5 text-xs font-bold">
-                        <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700">
+                      <div className="mt-2 flex flex-wrap items-center gap-1 text-[11px] font-bold">
+                        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700">
                           {t.qualityScore} {c.aiQualityScore}{u.scoreUnit}
                         </span>
-                        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">
-                          {c.durationSec}s · {formatViewpoint(c.viewpoint, t)}
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">
+                          {c.durationSec}s ·{' '}
+                          {c.viewpoint === 'egocentric_hand'
+                            ? locale === 'ko'
+                              ? '셀카'
+                              : 'Selfie'
+                            : locale === 'ko'
+                              ? '후면'
+                              : 'Rear'}
                         </span>
-                        <span className="rounded-full bg-sky-50 px-2.5 py-1 text-sky-700">
+                        <span className="rounded-full bg-sky-50 px-2 py-0.5 text-sky-700">
                           {u.safetyVerified}
                         </span>
+                        <span className="ml-auto text-[11px] font-semibold text-slate-500">
+                          {c.passVotes} 👍 / {c.rejectVotes} 👎
+                        </span>
+                        {!isMine && (
+                          <button
+                            type="button"
+                            onClick={() => void handleReportClip(c.id)}
+                            className="rounded-none border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-bold text-rose-600 hover:bg-rose-100"
+                          >
+                            {t.reportUnsafe}
+                          </button>
+                        )}
                       </div>
 
-                      <p className="mt-3 rounded-2xl bg-slate-50 px-3.5 py-2.5 text-sm leading-relaxed text-slate-700">
+                      <p className="mt-1.5 line-clamp-2 rounded-xl bg-slate-50 px-2.5 py-1.5 text-xs leading-snug text-slate-600">
                         <strong className="text-emerald-700">{t.coachingTipTitle}:</strong> {displayTip}
                       </p>
 
-                      <div className="mt-3.5 border-t border-slate-100 pt-3.5">
-                        <div className="mb-2.5 flex items-center justify-between text-xs text-slate-500">
-                          <span>
-                            {t.consensusStatus}: {c.passVotes} 👍 / {c.rejectVotes} 👎
-                          </span>
-                          {!isMine && (
-                            <button
-                              type="button"
-                              onClick={() => void handleReportClip(c.id)}
-                              className="rounded-none border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-600 hover:bg-rose-100"
-                            >
-                              {t.reportUnsafe}
-                            </button>
-                          )}
-                        </div>
-
+                      <div className="mt-2">
                         {isMine ? (
-                          <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500">
+                          <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-500">
                             <span className="truncate">{t.myClipWaiting}</span>
                             <div className="flex shrink-0 items-center gap-1.5">
                               <button
@@ -1679,7 +1683,7 @@ export default function OneTakeApp() {
                           </div>
                         ) : alreadyVoted || c.status !== 'pending' ? (
                           <div
-                            className={`rounded-xl py-2.5 text-center text-xs font-bold ${
+                            className={`rounded-xl py-1.5 text-center text-xs font-bold ${
                               c.status === 'rejected'
                                 ? 'bg-rose-50 text-rose-600'
                                 : 'bg-emerald-50 text-emerald-700'
