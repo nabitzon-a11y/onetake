@@ -55,6 +55,7 @@ export interface ActionClip {
   missionTitle: string;
   uid: string;
   username: string;
+  countryCode?: string | null;
   viewpoint: ViewpointMode;
   durationSec: number;
   storageKey?: string | null;

@@ -175,6 +175,8 @@ export default function OneTakeApp() {
   const [camOpen, setCamOpen] = useState(false);
   const [facing, setFacing] = useState<'environment' | 'user'>('environment');
   const [muteAudio, setMuteAudio] = useState(true);
+  const [busyDelete, setBusyDelete] = useState(false);
+  const [confirmDeleteClip, setConfirmDeleteClip] = useState<ActionClip | null>(null);
   const [deletingClipId, setDeletingClipId] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
   const [recSec, setRecSec] = useState(0);
@@ -942,6 +944,38 @@ export default function OneTakeApp() {
     [clips, user],
   );
 
+  const formatCountryBadge = (c: ActionClip) => {
+    const raw = (c.countryCode || '').trim().toUpperCase();
+    const inferred = /^[A-Z]{2}$/.test(raw)
+      ? raw
+      : /[가-힣]/.test(c.missionTitle || '')
+        ? 'KR'
+        : 'KR';
+    const flag = inferred
+      .split('')
+      .map((ch) => String.fromCodePoint(127397 + ch.charCodeAt(0)))
+      .join('');
+    const koNames: Record<string, string> = {
+      KR: '한국',
+      US: '미국',
+      VN: '베트남',
+      ID: '인니',
+      PH: '필리핀',
+      JP: '일본',
+      CN: '중국',
+      TW: '대만',
+      ES: '스페인',
+      NG: '나이지리아',
+      IN: '인도',
+      GB: '영국',
+      BR: '브라질',
+      TH: '태국',
+      MY: '말레이',
+    };
+    const label = locale === 'ko' ? (koNames[inferred] ?? inferred) : inferred;
+    return `${flag} ${label}`;
+  };
+
   const getLocalizedClipText = (c: ActionClip) => {
     const matchedMission = missions.find((m) => m.id === c.missionId);
     const legacyTitles = [
@@ -1602,7 +1636,9 @@ export default function OneTakeApp() {
                               ? '최신 스포트라이트'
                               : 'LATEST SPOTLIGHT'}
                         </span>
-                        <span className="text-[11px] font-bold text-emerald-200">@{c.username}</span>
+                        <span className="text-[11px] font-bold text-emerald-200">
+                          {formatCountryBadge(c)} · @{c.username}
+                        </span>
                       </div>
 
                       <div className="p-3.5">
@@ -1715,7 +1751,7 @@ export default function OneTakeApp() {
                                   <button
                                     type="button"
                                     disabled={deletingClipId === c.id}
-                                    onClick={() => void handleDeleteClip(c.id)}
+                                    onClick={() => setConfirmDeleteClip(c)}
                                     className="inline-flex items-center gap-1 rounded-none border border-rose-200 bg-white px-2.5 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
                                   >
                                     <Trash2 className="h-3 w-3" />
@@ -1832,8 +1868,11 @@ export default function OneTakeApp() {
                           </div>
                           <div className="p-2.5">
                             <div className="line-clamp-1 text-[13px] font-extrabold text-[#0F172A]">{displayTitle}</div>
-                            <div className="mt-0.5 flex items-center justify-between text-[11px] font-semibold text-slate-500">
+                            <div className="mt-0.5 flex items-center justify-between gap-1 text-[11px] font-semibold text-slate-500">
                               <span className="truncate">@{c.username}</span>
+                              <span className="shrink-0 text-[10px] font-bold text-slate-600">
+                                {formatCountryBadge(c)}
+                              </span>
                             </div>
                           </div>
                         </button>
@@ -2005,7 +2044,7 @@ export default function OneTakeApp() {
                               <button
                                 type="button"
                                 disabled={deletingClipId === c.id}
-                                onClick={() => void handleDeleteClip(c.id)}
+                                onClick={() => setConfirmDeleteClip(c)}
                                 className="inline-flex items-center gap-1 rounded-none border border-rose-200 bg-white px-2.5 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
                               >
                                 <Trash2 className="h-3 w-3" />
@@ -3094,6 +3133,8 @@ export default function OneTakeApp() {
             <div className="mx-auto flex w-full max-w-md items-center justify-between gap-2 px-4 py-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-300">
+                  <span className="shrink-0">{formatCountryBadge(c)}</span>
+                  <span>·</span>
                   <span className="truncate">@{c.username}</span>
                   <span>·</span>
                   <span>{t.qualityScore} {c.aiQualityScore}{u.scoreUnit}</span>
@@ -3191,10 +3232,7 @@ export default function OneTakeApp() {
                     <button
                       type="button"
                       disabled={deletingClipId === c.id}
-                      onClick={async () => {
-                        await handleDeleteClip(c.id);
-                        setActiveFeedClipId(null);
-                      }}
+                      onClick={() => setConfirmDeleteClip(c)}
                       className="inline-flex items-center gap-1 rounded-none border border-rose-400/40 bg-rose-500/20 px-2.5 py-1 text-xs font-bold text-rose-200"
                     >
                       <Trash2 className="h-3 w-3" />
@@ -3447,7 +3485,7 @@ export default function OneTakeApp() {
                             <button
                               type="button"
                               disabled={deletingClipId === c.id}
-                              onClick={() => void handleDeleteClip(c.id)}
+                              onClick={() => setConfirmDeleteClip(c)}
                               className="inline-flex items-center gap-1 rounded-none border border-rose-200 bg-white px-2.5 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
                             >
                               <Trash2 className="h-3 w-3" />
@@ -3460,6 +3498,56 @@ export default function OneTakeApp() {
                   );
                 })
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 삭제 확인 모달 (Pi Browser 안전 인앱 확인창) */}
+      {confirmDeleteClip && (
+        <div className="fixed inset-0 z-[75] flex items-center justify-center bg-slate-900/60 p-4">
+          <div className="w-full max-w-xs rounded-3xl bg-white p-5 text-center shadow-2xl">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
+              <Trash2 className="h-6 w-6" />
+            </div>
+            <h3 className="mt-3 text-base font-extrabold text-[#0F172A]">
+              {locale === 'ko' ? '정말 삭제하시겠습니까?' : 'Delete this clip?'}
+            </h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
+              {locale === 'ko'
+                ? '삭제한 원테이크 영상은 복구할 수 없습니다.'
+                : 'Once deleted, this OneTake clip cannot be recovered.'}
+            </p>
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={busyDelete}
+                onClick={() => setConfirmDeleteClip(null)}
+                className="rounded-none border border-slate-200 bg-slate-50 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
+              >
+                {locale === 'ko' ? '취소' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                disabled={busyDelete}
+                onClick={async () => {
+                  const target = confirmDeleteClip;
+                  setBusyDelete(true);
+                  await handleDeleteClip(target.id);
+                  if (activeFeedClipId === target.id) setActiveFeedClipId(null);
+                  setBusyDelete(false);
+                  setConfirmDeleteClip(null);
+                }}
+                className="rounded-none bg-rose-600 py-2.5 text-xs font-extrabold text-white hover:bg-rose-700 disabled:opacity-50"
+              >
+                {busyDelete
+                  ? locale === 'ko'
+                    ? '삭제 중...'
+                    : 'Deleting...'
+                  : locale === 'ko'
+                    ? '삭제하기'
+                    : 'Delete'}
+              </button>
             </div>
           </div>
         </div>

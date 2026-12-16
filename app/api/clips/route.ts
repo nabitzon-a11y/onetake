@@ -142,12 +142,26 @@ export const POST = withErrorHandling(async (req) => {
     const safeKey = analysis.safetyClean && body.storageKey ? sanitizeStorageKey(body.storageKey) : null;
     const clipId = `clip-${randomUUID().slice(0, 8)}`;
     const now = new Date().toISOString();
+    const headerCountry = (req.headers.get('x-vercel-ip-country') || req.headers.get('cf-ipcountry') || '')
+      .trim()
+      .toUpperCase();
+    const localeCountryMap: Record<Locale, string> = {
+      ko: 'KR',
+      en: 'US',
+      vi: 'VN',
+      id: 'ID',
+      ja: 'JP',
+      zh: 'CN',
+      es: 'ES',
+    };
+    const countryCode = /^[A-Z]{2}$/.test(headerCountry) ? headerCountry : localeCountryMap[body.locale] ?? 'KR';
     const clip: ActionClip = {
       id: clipId,
       missionId: mission.id,
       missionTitle,
       uid: user.uid,
       username: user.username,
+      countryCode,
       viewpoint: body.viewpoint,
       durationSec: Math.round(body.durationSec * 10) / 10,
       storageKey: safeKey,

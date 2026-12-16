@@ -158,6 +158,7 @@ export class SupabaseRepository implements OneTakeRepository {
       missionTitle: String(r.mission_title),
       uid: String(r.uid),
       username: String(r.username),
+      countryCode: (r.country_code as string | null) ?? null,
       viewpoint: r.viewpoint as ActionClip['viewpoint'],
       durationSec: Number(r.duration_sec),
       storageKey: (r.storage_key as string | null) ?? null,
@@ -195,39 +196,49 @@ export class SupabaseRepository implements OneTakeRepository {
   }
 
   async saveClip(clip: ActionClip): Promise<ActionClip> {
-    await this.req('ot_clips?on_conflict=id', {
-      method: 'POST',
-      headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
-      body: JSON.stringify({
-        id: clip.id,
-        mission_id: clip.missionId,
-        mission_title: clip.missionTitle,
-        uid: clip.uid,
-        username: clip.username,
-        viewpoint: clip.viewpoint,
-        duration_sec: clip.durationSec,
-        storage_key: clip.storageKey ?? null,
-        video_url: clip.videoUrl,
-        thumbnail_url: clip.thumbnailUrl,
-        ai_quality_score: clip.aiQualityScore,
-        cuts_detected: clip.cutsDetected,
-        pii_clean: clip.piiClean,
-        safety_clean: clip.safetyClean !== false,
-        report_count: clip.reportCount ?? 0,
-        reported_by: clip.reportedBy ?? {},
-        action_segments: clip.actionSegments,
-        coaching_tip: clip.coachingTip,
-        consent_robot_training: clip.consentRobotTraining,
-        pass_votes: clip.passVotes,
-        reject_votes: clip.rejectVotes,
-        status: clip.status,
-        voted_by: clip.votedBy,
-        reward_ap: clip.rewardAp ?? 0,
-        reward_paid: Boolean(clip.rewardPaid),
-        is_seed: Boolean(clip.isSeed),
-        created_at: clip.createdAt,
-      }),
-    });
+    const basePayload = {
+      id: clip.id,
+      mission_id: clip.missionId,
+      mission_title: clip.missionTitle,
+      uid: clip.uid,
+      username: clip.username,
+      viewpoint: clip.viewpoint,
+      duration_sec: clip.durationSec,
+      storage_key: clip.storageKey ?? null,
+      video_url: clip.videoUrl,
+      thumbnail_url: clip.thumbnailUrl,
+      ai_quality_score: clip.aiQualityScore,
+      cuts_detected: clip.cutsDetected,
+      pii_clean: clip.piiClean,
+      safety_clean: clip.safetyClean !== false,
+      report_count: clip.reportCount ?? 0,
+      reported_by: clip.reportedBy ?? {},
+      action_segments: clip.actionSegments,
+      coaching_tip: clip.coachingTip,
+      consent_robot_training: clip.consentRobotTraining,
+      pass_votes: clip.passVotes,
+      reject_votes: clip.rejectVotes,
+      status: clip.status,
+      voted_by: clip.votedBy,
+      reward_ap: clip.rewardAp ?? 0,
+      reward_paid: Boolean(clip.rewardPaid),
+      is_seed: Boolean(clip.isSeed),
+      created_at: clip.createdAt,
+    };
+    try {
+      await this.req('ot_clips?on_conflict=id', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+        body: JSON.stringify(clip.countryCode ? { ...basePayload, country_code: clip.countryCode } : basePayload),
+      });
+    } catch {
+      // country_code 컬럼이 아직 마이그레이션되지 않은 환경에서도 무중단 저장
+      await this.req('ot_clips?on_conflict=id', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+        body: JSON.stringify(basePayload),
+      });
+    }
     return clip;
   }
 
