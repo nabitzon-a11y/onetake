@@ -12,8 +12,11 @@ import {
   Flame,
   Globe,
   Loader2,
+  LogOut,
+  Pin,
   Play,
   PlusCircle,
+  Search,
   Share2,
   ShieldCheck,
   Sparkles,
@@ -22,6 +25,7 @@ import {
   Trash2,
   Trophy,
   Upload,
+  User,
   Video,
   Volume2,
   VolumeX,
@@ -122,7 +126,12 @@ export default function OneTakeApp() {
   const [missionFilter, setMissionFilter] = useState<'all' | MissionKind>('all');
   const [feedFilter, setFeedFilter] = useState<'all' | 'pending' | 'verified'>('all');
   const [feedSort, setFeedSort] = useState<'popular' | 'latest'>('latest');
+  const [feedSearch, setFeedSearch] = useState('');
+  const [feedCategory, setFeedCategory] = useState<'all' | 'hand' | 'daily' | 'contest' | 'bounty'>('all');
   const [feedVisibleCount, setFeedVisibleCount] = useState(8);
+  const [myRoomOpen, setMyRoomOpen] = useState(false);
+  const [myRoomFilter, setMyRoomFilter] = useState<'all' | 'verified' | 'pending' | 'rejected'>('all');
+  const [pinnedClipId, setPinnedClipId] = useState<string | null>(null);
   const playingVideoRef = useRef<HTMLVideoElement | null>(null);
   const [datasetCategory, setDatasetCategory] = useState<DatasetCategory>('all');
   const [marketSubTab, setMarketSubTab] = useState<'packs' | 'single' | 'api'>('packs');
@@ -789,7 +798,63 @@ export default function OneTakeApp() {
 
   useEffect(() => {
     setFeedVisibleCount(8);
-  }, [feedFilter, feedSort]);
+  }, [feedFilter, feedSort, feedSearch, feedCategory]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const savedPin = window.localStorage.getItem('onetake_pinned_clip');
+    if (savedPin) setPinnedClipId(savedPin);
+    const params = new URLSearchParams(window.location.search);
+    const uParam = params.get('u')?.trim();
+    if (uParam) {
+      setFeedSearch(uParam.startsWith('@') ? uParam : `@${uParam}`);
+      setTab('feed');
+    }
+  }, []);
+
+  const togglePinClip = (clipId: string) => {
+    const next = pinnedClipId === clipId ? null : clipId;
+    setPinnedClipId(next);
+    if (typeof window !== 'undefined') {
+      if (next) window.localStorage.setItem('onetake_pinned_clip', next);
+      else window.localStorage.removeItem('onetake_pinned_clip');
+    }
+    showToast(
+      next
+        ? locale === 'ko'
+          ? '대표 시그니처 영상으로 고정했습니다.'
+          : 'Pinned as your Signature Clip.'
+        : locale === 'ko'
+          ? '대표 고정을 해제했습니다.'
+          : 'Unpinned clip.',
+    );
+  };
+
+  const handleShareMyRoom = async () => {
+    if (!user) return;
+    const url =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}/?u=${encodeURIComponent(user.username)}`
+        : `https://onetake2065.pinet.com/?u=${encodeURIComponent(user.username)}`;
+    const text =
+      locale === 'ko'
+        ? `내 원테이크 방(@${user.username})에서 시그니처 액션을 구경해 보세요! ${url}`
+        : `Check out my OneTake Room (@${user.username})! ${url}`;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        await navigator.share({ title: `OneTake @${user.username}`, text, url });
+        return;
+      }
+      if (typeof navigator !== 'undefined' && navigator.clipboard) {
+        await navigator.clipboard.writeText(url);
+        showToast(locale === 'ko' ? '내 방 링크를 복사했습니다!' : 'Room link copied!');
+        return;
+      }
+    } catch {
+      /* cancelled */
+    }
+    showToast(url);
+  };
 
   const filteredClips = useMemo(() => {
     const uid = user?.uid ?? '';
@@ -797,7 +862,45 @@ export default function OneTakeApp() {
     const playable = clips.filter(
       (c) => Boolean(c.videoUrl) && (c.status !== 'rejected' || (feedSort === 'latest' && feedFilter === 'all' && Boolean(uid) && c.uid === uid)),
     );
-    const base = feedFilter === 'all' ? playable : playable.filter((c) => c.status === feedFilter);
+    let base = feedFilter === 'all' ? playable : playable.filter((c) => c.status === feedFilter);
+
+    // 카테고리 필터
+    if (feedCategory !== 'all') {
+      base = base.filter((c) => {
+        const title = c.missionTitle || '';
+        const matched = missions.find((m) => m.id === c.missionId);
+        if (feedCategory === 'contest') {
+          return c.missionId === CONTEST.ID || /moonwalk|문워크|contest|콘테스트/i.test(title);
+        }
+        if (feedCategory === 'bounty') {
+          return (
+            matched?.kind === 'robot_edge' ||
+            matched?.kind === 'custom_bounty' ||
+            /solohost|의뢰|bounty/i.test(title)
+          );
+        }
+        if (feedCategory === 'hand') {
+          return /펜|pen|물병|bottle|손|hand|flip|spin|돌리기|세우기/i.test(title);
+        }
+        if (feedCategory === 'daily') {
+          return /커피|coffee|뚜껑|cup|컵|쟁반|tray|그릇|정리|요리|일상|daily|open/i.test(title);
+        }
+        return true;
+      });
+    }
+
+    // 검색어 필터 (제목 · @아이디)
+    const q = feedSearch.trim().toLowerCase();
+    if (q) {
+      const qNoAt = q.startsWith('@') ? q.slice(1) : q;
+      base = base.filter(
+        (c) =>
+          (c.missionTitle || '').toLowerCase().includes(q) ||
+          (c.username || '').toLowerCase().includes(qNoAt) ||
+          `@${(c.username || '').toLowerCase()}`.includes(q),
+      );
+    }
+
     if (feedSort === 'popular') {
       return [...base].sort(
         (a, b) =>
@@ -807,7 +910,6 @@ export default function OneTakeApp() {
       );
     }
     if (feedFilter === 'pending') {
-      const uid = user?.uid ?? '';
       const canVote = (c: ActionClip) => c.status === 'pending' && Boolean(uid) && c.uid !== uid && !c.votedBy[uid];
       const isPlusClip = (c: ActionClip) => c.status === 'pending' && (c.rewardAp ?? 100) >= 120;
       return [...base].sort(
@@ -818,7 +920,21 @@ export default function OneTakeApp() {
       );
     }
     return [...base].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [clips, feedFilter, feedSort, user?.uid]);
+  }, [clips, missions, feedFilter, feedSort, feedCategory, feedSearch, user?.uid]);
+
+  const myClips = useMemo(() => {
+    if (!user) return [];
+    const mine = clips.filter((c) => c.uid === user.uid && Boolean(c.videoUrl));
+    const byStatus = myRoomFilter === 'all' ? mine : mine.filter((c) => c.status === myRoomFilter);
+    return [...byStatus].sort(
+      (a, b) => Number(b.id === pinnedClipId) - Number(a.id === pinnedClipId) || b.createdAt.localeCompare(a.createdAt),
+    );
+  }, [clips, user, myRoomFilter, pinnedClipId]);
+
+  const myTotalVotes = useMemo(
+    () => (user ? clips.filter((c) => c.uid === user.uid).reduce((acc, c) => acc + c.passVotes, 0) : 0),
+    [clips, user],
+  );
 
   const soloHostApiUrl =
     typeof window !== 'undefined' ? `${window.location.origin}/api/solohost/export?format=jsonl` : '/api/solohost/export?format=jsonl';
@@ -1049,7 +1165,7 @@ export default function OneTakeApp() {
             {t.termsLink}
           </button>
         </div>
-        {infoModalEl}
+      {infoModalEl}
       </div>
     );
   }
@@ -1087,9 +1203,11 @@ export default function OneTakeApp() {
             </div>
 
             <button
-              onClick={handleSignOut}
-              className="rounded-none border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[13px] font-bold text-emerald-700"
+              type="button"
+              onClick={() => setMyRoomOpen(true)}
+              className="inline-flex items-center gap-1 rounded-none border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[13px] font-bold text-emerald-700 hover:bg-emerald-100"
             >
+              <User className="h-3.5 w-3.5 shrink-0" />
               @{user.username}
             </button>
           </div>
@@ -1331,6 +1449,54 @@ export default function OneTakeApp() {
                 >
                   {u.filterDoneShort}
                 </button>
+              </div>
+
+              {/* 피드 검색바 & 카테고리 분류 칩 */}
+              <div className="space-y-2 pt-0.5">
+                <div className="relative flex items-center">
+                  <Search className="pointer-events-none absolute left-3 h-4 w-4 text-slate-400" />
+                  <input
+                    type="text"
+                    value={feedSearch}
+                    onChange={(e) => setFeedSearch(e.target.value)}
+                    placeholder={locale === 'ko' ? '제목 또는 @아이디 검색...' : 'Search title or @username...'}
+                    className="w-full rounded-none border border-slate-200 bg-white py-2 pl-9 pr-8 text-[13px] text-[#0F172A] placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none"
+                  />
+                  {feedSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setFeedSearch('')}
+                      aria-label="Clear search"
+                      className="absolute right-2.5 text-slate-400 hover:text-slate-600"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+                <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+                  {(
+                    [
+                      ['all', locale === 'ko' ? '전체 분류' : 'All Topics'],
+                      ['hand', locale === 'ko' ? '손기술' : 'Hand Tricks'],
+                      ['daily', locale === 'ko' ? '일상·요리' : 'Daily & Kitchen'],
+                      ['contest', locale === 'ko' ? '콘테스트' : 'Contest'],
+                      ['bounty', locale === 'ko' ? '로봇 의뢰' : 'Bounties'],
+                    ] as const
+                  ).map(([catKey, label]) => (
+                    <button
+                      key={catKey}
+                      type="button"
+                      onClick={() => setFeedCategory(catKey)}
+                      className={`shrink-0 whitespace-nowrap rounded-none px-2.5 py-1 text-xs font-bold transition ${
+                        feedCategory === catKey
+                          ? 'bg-[#0F172A] text-white'
+                          : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
@@ -2687,6 +2853,220 @@ export default function OneTakeApp() {
                 </button>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* 내 원테이크 방 (My OneTake Room) 모달 */}
+      {myRoomOpen && user && (
+        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-900/55 p-0 sm:items-center sm:p-4">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-[#F5F7FA] p-5 pb-8 shadow-2xl sm:rounded-3xl">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-600">
+                  {locale === 'ko' ? '내 원테이크 방' : 'My OneTake Room'}
+                </span>
+                <div className="mt-0.5 flex items-center gap-2">
+                  <h2 className="truncate text-lg font-extrabold text-[#0F172A]">@{user.username}</h2>
+                  {isPro && (
+                    <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-amber-800">
+                      PLUS +20%
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => void handleShareMyRoom()}
+                  className="inline-flex items-center gap-1 rounded-none border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  {locale === 'ko' ? '공유' : 'Share'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMyRoomOpen(false);
+                    handleSignOut();
+                  }}
+                  title={t.signOut}
+                  className="inline-flex items-center gap-1 rounded-none border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMyRoomOpen(false)}
+                  aria-label="Close"
+                  className="rounded-none border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* 내 활동 요약 4칸 */}
+            <div className="mt-4 grid grid-cols-4 gap-2">
+              <div className="rounded-2xl border border-slate-200 bg-white p-2.5 text-center">
+                <div className="text-[11px] font-semibold text-slate-500">{locale === 'ko' ? '내 영상' : 'Clips'}</div>
+                <div className="mt-0.5 text-base font-extrabold text-[#0F172A]">
+                  {clips.filter((c) => c.uid === user.uid && Boolean(c.videoUrl)).length}
+                </div>
+              </div>
+              <div className="rounded-2xl border border-slate-200 bg-white p-2.5 text-center">
+                <div className="text-[11px] font-semibold text-slate-500">{locale === 'ko' ? '합의' : 'Verified'}</div>
+                <div className="mt-0.5 text-base font-extrabold text-emerald-600">
+                  {clips.filter((c) => c.uid === user.uid && c.status === 'verified').length}
+                </div>
+              </div>
+              <div className="rounded-2xl border border-slate-200 bg-white p-2.5 text-center">
+                <div className="text-[11px] font-semibold text-slate-500">{locale === 'ko' ? '받은 👍' : 'Votes'}</div>
+                <div className="mt-0.5 text-base font-extrabold text-amber-600">{myTotalVotes}</div>
+              </div>
+              <div className="rounded-2xl border border-slate-200 bg-white p-2.5 text-center">
+                <div className="text-[11px] font-semibold text-slate-500">{locale === 'ko' ? '내 TK' : 'My TK'}</div>
+                <div className="mt-0.5 text-base font-extrabold text-sky-600">{user.apPoints}</div>
+              </div>
+            </div>
+
+            {/* 내 영상 상태 탭 */}
+            <div className="mt-4 grid grid-cols-4 gap-1.5">
+              {(
+                [
+                  ['all', locale === 'ko' ? '전체' : 'All'],
+                  ['verified', locale === 'ko' ? '합의 완료' : 'Verified'],
+                  ['pending', locale === 'ko' ? '검사 대기' : 'Pending'],
+                  ['rejected', locale === 'ko' ? '반려' : 'Rejected'],
+                ] as const
+              ).map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setMyRoomFilter(k)}
+                  className={`rounded-none py-1.5 text-xs font-bold transition ${
+                    myRoomFilter === k
+                      ? 'bg-emerald-600 text-white'
+                      : 'border border-slate-200 bg-white text-slate-600'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {/* 내가 올린 원테이크 목록 */}
+            <div className="mt-4 space-y-3">
+              {myClips.length === 0 ? (
+                <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-xs text-slate-500">
+                  {locale === 'ko'
+                    ? '아직 이 분류에 올린 원테이크 영상이 없어요. 첫 시그니처 액션을 촬영해 보세요!'
+                    : 'No clips in this filter yet. Shoot your first signature OneTake!'}
+                </div>
+              ) : (
+                myClips.map((c) => {
+                  const isPinned = pinnedClipId === c.id;
+                  const cleanTitle =
+                    (c.missionTitle || '').replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, '').trim() ||
+                    c.missionTitle;
+                  return (
+                    <div
+                      key={c.id}
+                      className={`rounded-2xl border bg-white p-3.5 shadow-sm ${
+                        isPinned ? 'border-emerald-400 ring-1 ring-emerald-200' : 'border-slate-200'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          {isPinned && (
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-extrabold text-emerald-700">
+                              <Pin className="h-3 w-3" />
+                              {locale === 'ko' ? '대표 시그니처' : 'Pinned'}
+                            </span>
+                          )}
+                          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-extrabold text-emerald-700">
+                            👍 {c.passVotes}
+                          </span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                              c.status === 'verified'
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : c.status === 'rejected'
+                                  ? 'bg-rose-50 text-rose-700'
+                                  : 'bg-amber-50 text-amber-700'
+                            }`}
+                          >
+                            {c.status === 'verified'
+                              ? t.statusVerified
+                              : c.status === 'rejected'
+                                ? t.statusRejected
+                                : t.statusPending}
+                          </span>
+                        </div>
+                        <span className="text-[11px] font-bold text-slate-500">
+                          {t.qualityScore} {c.aiQualityScore}
+                        </span>
+                      </div>
+
+                      <h4 className="mt-1.5 text-sm font-extrabold text-[#0F172A]">{cleanTitle}</h4>
+
+                      {c.videoUrl && (
+                        <video
+                          controls
+                          playsInline
+                          preload="none"
+                          poster={c.thumbnailUrl ?? undefined}
+                          src={`${c.videoUrl}?token=${encodeURIComponent(getAuthToken() || '')}`}
+                          className="mt-2.5 max-h-[260px] w-full rounded-xl bg-black object-contain"
+                        />
+                      )}
+
+                      <div className="mt-2.5 flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => togglePinClip(c.id)}
+                          className={`inline-flex items-center gap-1 rounded-none border px-2.5 py-1 text-xs font-bold ${
+                            isPinned
+                              ? 'border-emerald-600 bg-emerald-600 text-white'
+                              : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                          }`}
+                        >
+                          <Pin className="h-3 w-3" />
+                          {isPinned
+                            ? locale === 'ko'
+                              ? '고정 해제'
+                              : 'Unpin'
+                            : locale === 'ko'
+                              ? '대표 고정'
+                              : 'Pin Top'}
+                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => void handleShareLink('OneTake', `${cleanTitle} · @${c.username}`)}
+                            className="inline-flex items-center gap-1 rounded-none border border-emerald-200 bg-white px-2.5 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
+                          >
+                            <Share2 className="h-3 w-3" />
+                            {u.shareClipBtn}
+                          </button>
+                          {!c.rewardPaid && (
+                            <button
+                              type="button"
+                              disabled={deletingClipId === c.id}
+                              onClick={() => void handleDeleteClip(c.id)}
+                              className="inline-flex items-center gap-1 rounded-none border border-rose-200 bg-white px-2.5 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                              {locale === 'ko' ? '삭제' : 'Delete'}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
           </div>
         </div>
       )}
