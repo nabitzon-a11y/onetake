@@ -1086,9 +1086,10 @@ export default function OneTakeApp() {
                   참여자들의 TK 비율대로 나누어 지급합니다.
                 </p>
                 <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs space-y-1">
-                  <p>• <strong>챌린지 영상 통과</strong>: <strong>100 TK</strong> (무료 일 3회 · 플러스 일 10회)</p>
-                  <p>• <strong>이웃 검수 일치</strong>: <strong>+5 TK</strong> (무료 일 10건 · 플러스 일 40건)</p>
-                  <p>• <strong>OneTake 플러스 (3 Pi/30일)</strong>: 보상 <strong>+20% (120 TK)</strong> + 검수 대기 우선 노출</p>
+                  <p>• <strong>합의 통과 기준</strong>: <strong>AI 품질 70점+</strong> 통과 후 <strong>이웃 5명 합의(5표)</strong> 달성 시 확정</p>
+                  <p>• <strong>챌린지 영상 통과</strong>: <strong>100 TK</strong> (이웃 5명 합의 시 · 무료 일 3회 / 플러스 일 10회)</p>
+                  <p>• <strong>이웃 검수 일치</strong>: <strong>+5 TK</strong> (절반 이상 시청 후 5명 최종 합의와 일치 시 · 무료 일 10건 / 플러스 일 40건)</p>
+                  <p>• <strong>OneTake 플러스 (3 Pi/30일)</strong>: 합의 통과 시 보상 <strong>+20% (120 TK)</strong> + 검수 대기 우선 노출</p>
                 </div>
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs space-y-1">
                   <p className="font-bold text-[#0F172A]">계산 예시 (상금 풀 60 Pi · 전체 60,000 TK)</p>
@@ -1103,9 +1104,23 @@ export default function OneTakeApp() {
                   reward pool (Pi) proportionally by each pioneer&apos;s TK share.
                 </p>
                 <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs space-y-1">
-                  <p>• <strong>Verified Challenge Clip</strong>: <strong>100 TK</strong> (Free 3/day · Plus 10/day)</p>
-                  <p>• <strong>Accurate Peer Review</strong>: <strong>+5 TK</strong> (Free 10/day · Plus 40/day)</p>
-                  <p>• <strong>Plus Pass (3 Pi/30d)</strong>: <strong>+20% bonus (120 TK)</strong> + priority review queue</p>
+                  <p>
+                    • <strong>Consensus Rule</strong>:{' '}
+                    {locale === 'id'
+                      ? 'Skor AI 70+ & konsensus 5 Pioneer (5 suara) untuk lulus dan mendapat TK'
+                      : locale === 'vi'
+                        ? 'AI 70+ điểm & đồng thuận 5 Pioneer (5 phiếu) để duyệt và nhận TK'
+                        : locale === 'es'
+                          ? 'Puntaje IA 70+ y consenso de 5 Pioneers (5 votos) para aprobar y ganar TK'
+                          : locale === 'zh'
+                            ? '通过 AI 70分+ 并达成 5人共识（5票）后发放 TK 奖励'
+                            : locale === 'ja'
+                              ? 'AI 70点以上＆5人合意（5票）達成で承認・TK付与'
+                              : 'AI quality score 70+ & 5-peer consensus (5 votes) required to verify'}
+                  </p>
+                  <p>• <strong>Verified Challenge Clip</strong>: <strong>100 TK</strong> (upon 5-peer consensus · Free 3/day · Plus 10/day)</p>
+                  <p>• <strong>Accurate Peer Review</strong>: <strong>+5 TK</strong> (watch 50%+ & match 5-peer consensus · Free 10/day · Plus 40/day)</p>
+                  <p>• <strong>Plus Pass (3 Pi/30d)</strong>: <strong>+20% bonus (120 TK)</strong> on verified clips + priority review queue</p>
                 </div>
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs space-y-1">
                   <p className="font-bold text-[#0F172A]">Example (60 Pi Pool · 60,000 Total TK)</p>
