@@ -152,13 +152,19 @@ export class SupabaseRepository implements OneTakeRepository {
   }
 
   private mapClip(r: Record<string, unknown>): ActionClip {
+    const rawReported = ((r.reported_by as Record<string, string>) ?? {});
+    const fallbackCc = rawReported._countryCode ?? null;
+    const cleanReported: Record<string, string> = {};
+    for (const [k, v] of Object.entries(rawReported)) {
+      if (k !== '_countryCode') cleanReported[k] = v;
+    }
     return {
       id: String(r.id),
       missionId: String(r.mission_id),
       missionTitle: String(r.mission_title),
       uid: String(r.uid),
       username: String(r.username),
-      countryCode: (r.country_code as string | null) ?? null,
+      countryCode: (r.country_code as string | null) ?? fallbackCc,
       viewpoint: r.viewpoint as ActionClip['viewpoint'],
       durationSec: Number(r.duration_sec),
       storageKey: (r.storage_key as string | null) ?? null,
@@ -169,7 +175,7 @@ export class SupabaseRepository implements OneTakeRepository {
       piiClean: Boolean(r.pii_clean),
       safetyClean: r.safety_clean !== false,
       reportCount: Number(r.report_count ?? 0),
-      reportedBy: (r.reported_by as Record<string, string>) ?? {},
+      reportedBy: cleanReported,
       actionSegments: (r.action_segments as ActionClip['actionSegments']) ?? [],
       coachingTip: String(r.coaching_tip),
       consentRobotTraining: Boolean(r.consent_robot_training),
@@ -212,7 +218,9 @@ export class SupabaseRepository implements OneTakeRepository {
       pii_clean: clip.piiClean,
       safety_clean: clip.safetyClean !== false,
       report_count: clip.reportCount ?? 0,
-      reported_by: clip.reportedBy ?? {},
+      reported_by: clip.countryCode
+        ? { ...(clip.reportedBy ?? {}), _countryCode: clip.countryCode }
+        : (clip.reportedBy ?? {}),
       action_segments: clip.actionSegments,
       coaching_tip: clip.coachingTip,
       consent_robot_training: clip.consentRobotTraining,

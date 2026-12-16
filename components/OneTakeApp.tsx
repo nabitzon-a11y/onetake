@@ -995,7 +995,10 @@ export default function OneTakeApp() {
       ? raw
       : /[가-힣]/.test(c.missionTitle || '')
         ? 'KR'
-        : 'KR';
+        : '';
+    if (!inferred) {
+      return locale === 'ko' ? '🌍 글로벌' : '🌍 Global';
+    }
     const flag = inferred
       .split('')
       .map((ch) => String.fromCodePoint(127397 + ch.charCodeAt(0)))
@@ -1012,10 +1015,22 @@ export default function OneTakeApp() {
       ES: '스페인',
       NG: '나이지리아',
       IN: '인도',
+      PK: '파키스탄',
+      BD: '방글라',
       GB: '영국',
       BR: '브라질',
       TH: '태국',
       MY: '말레이',
+      SG: '싱가포르',
+      AE: 'UAE',
+      SA: '사우디',
+      DE: '독일',
+      FR: '프랑스',
+      CA: '캐나다',
+      AU: '호주',
+      MX: '멕시코',
+      TR: '튀르키예',
+      EG: '이집트',
     };
     const label = locale === 'ko' ? (koNames[inferred] ?? inferred) : inferred;
     return `${flag} ${label}`;
