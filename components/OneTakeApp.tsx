@@ -3133,17 +3133,25 @@ export default function OneTakeApp() {
                     </button>
                   )}
 
-                  {/* capture 속성 제거 + sr-only + label 직접 연결 (Pi Browser / Android WebView 호환) */}
-                  <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 py-3.5 text-xs font-bold text-slate-700 hover:bg-slate-100">
-                    <input
-                      type="file"
-                      accept="video/*"
-                      onChange={(e) => void handleVideoPick(e)}
-                      className="sr-only"
-                    />
-                    <Upload className="h-4 w-4 text-sky-600" />
-                    <span>{videoSelectedName ? `${videoSelectedName} (${durationSec}s)` : t.selectVideo}</span>
-                  </label>
+                  {/* 콘테스트(Moonwalk 등)는 AI 생성 영상 파일 업로드 원천 차단을 위해 인앱 실시간 카메라 촬영 전용 */}
+                  {activeMission.id === CONTEST.ID ? (
+                    <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-center text-[11px] font-bold text-amber-800">
+                      {locale === 'ko'
+                        ? '🎥 콘테스트 공정성 보호: AI 생성 영상 방지를 위해 인앱 실시간 카메라 촬영만 허용됩니다.'
+                        : '🎥 Contest Fair-Play: Live in-app camera recording only (album upload disabled to block AI-generated videos).'}
+                    </div>
+                  ) : (
+                    <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 py-3.5 text-xs font-bold text-slate-700 hover:bg-slate-100">
+                      <input
+                        type="file"
+                        accept="video/*"
+                        onChange={(e) => void handleVideoPick(e)}
+                        className="sr-only"
+                      />
+                      <Upload className="h-4 w-4 text-sky-600" />
+                      <span>{videoSelectedName ? `${videoSelectedName} (${durationSec}s)` : t.selectVideo}</span>
+                    </label>
+                  )}
 
                   {DEMO_MODE_ALLOWED && (
                     <button
