@@ -763,6 +763,25 @@ export default function OneTakeApp() {
     }
   };
 
+  const buildChallengeShareText = (c: ActionClip, title: string) =>
+    locale === 'ko'
+      ? `「${title}」 무편집 원테이크 AI ${c.aiQualityScore}점 성공! 🎬 너도 10초 안에 한 번에 성공할 수 있어?`
+      : `Scored ${c.aiQualityScore} on "${title}" in ONE uncut take! 🎬 Can you beat it in 10s?`;
+
+  const handleTryThisClip = (c: ActionClip, title: string) => {
+    const matched =
+      missions.find((m) => m.id === c.missionId) ??
+      missions.find((m) => m.id === 'm-desk-reset') ??
+      missions[0];
+    if (!matched) return;
+    setActiveFeedClipId(null);
+    setCommentsClipId(null);
+    openMissionCapture(matched);
+    if (title.trim().length >= 2) {
+      setClipTitle(title.trim());
+    }
+  };
+
   const handleShareLink = async (title: string, text: string) => {
     const shareUrl = typeof window !== 'undefined' ? window.location.origin : 'https://onetake2065.pinet.com';
     try {
@@ -1973,7 +1992,7 @@ export default function OneTakeApp() {
                               <div className="flex shrink-0 items-center gap-1.5">
                                 <button
                                   type="button"
-                                  onClick={() => void handleShareLink('OneTake', `${displayTitle} · @${c.username}`)}
+                                  onClick={() => void handleShareLink('OneTake', buildChallengeShareText(c, displayTitle))}
                                   className="inline-flex items-center gap-1 rounded-none border border-emerald-200 bg-white px-2.5 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
                                 >
                                   <Share2 className="h-3 w-3" />
@@ -3538,6 +3557,13 @@ export default function OneTakeApp() {
                 </p>
                 <button
                   type="button"
+                  onClick={() => handleTryThisClip(c, displayTitle)}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-none border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] font-extrabold text-amber-800 hover:bg-amber-100"
+                >
+                  🎯 {locale === 'ko' ? '나도 도전' : 'Try This'}
+                </button>
+                <button
+                  type="button"
                   onClick={() => {
                     setCommentInput('');
                     setCommentsClipId(c.id);
@@ -3549,7 +3575,7 @@ export default function OneTakeApp() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => void handleShareLink('OneTake', `${displayTitle} · @${c.username}`)}
+                  onClick={() => void handleShareLink('OneTake', buildChallengeShareText(c, displayTitle))}
                   className="inline-flex shrink-0 items-center gap-1 rounded-none border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
                 >
                   <Share2 className="h-3 w-3" />
@@ -3958,7 +3984,7 @@ export default function OneTakeApp() {
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"
-                            onClick={() => void handleShareLink('OneTake', `${cleanTitle} · @${c.username}`)}
+                            onClick={() => void handleShareLink('OneTake', buildChallengeShareText(c, cleanTitle))}
                             className="inline-flex items-center gap-1 rounded-none border border-emerald-200 bg-white px-2.5 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
                           >
                             <Share2 className="h-3 w-3" />
