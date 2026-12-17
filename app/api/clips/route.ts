@@ -8,9 +8,11 @@ import { SUPPORTED_LOCALES } from '@/lib/i18n';
 import { withLock } from '@/lib/lock';
 import { assertRateLimit } from '@/lib/rateLimit';
 import { getRepository } from '@/lib/repository';
-import { sanitizeStorageKey } from '@/lib/storage';
+import { deleteStoredClip, sanitizeStorageKey } from '@/lib/storage';
 import { isProActive } from '@/lib/subscription';
 import type { ActionClip, Locale } from '@/types';
+
+let lastRejectedCleanupAt = 0;
 
 const LOCALE_CODES = SUPPORTED_LOCALES.map((l) => l.code) as [Locale, ...Locale[]];
 
@@ -64,8 +66,33 @@ export const GET = withErrorHandling(async (req) => {
       return c;
     }),
   );
+  // 반려(rejected) 후 3일 경과한 클립은 스토리지 파일 + DB 레코드 자동 정리 (최대 1시간에 1회, 비차단)
+  const nowMs = Date.now();
+  const retentionMs = CLIP_RULES.REJECTED_RETENTION_DAYS * 86_400_000;
+  if (nowMs - lastRejectedCleanupAt > 3_600_000) {
+    lastRejectedCleanupAt = nowMs;
+    const expiredRejected = clips.filter(
+      (c) =>
+        c.status === 'rejected' &&
+        !c.rewardPaid &&
+        nowMs - Date.parse(c.createdAt) >= retentionMs,
+    );
+    if (expiredRejected.length > 0) {
+      void Promise.allSettled(
+        expiredRejected.map(async (c) => {
+          await deleteStoredClip(c.storageKey);
+          await repo.deleteClip(c.id);
+        }),
+      );
+    }
+  }
   // 유해 콘텐츠(safetyClean=false) 또는 신고 격리(reportCount>=1)된 클립은 피드에서 즉시 숨김
-  const safeClips = clips.filter((c) => c.safetyClean !== false && (c.reportCount ?? 0) === 0);
+  const safeClips = clips.filter(
+    (c) =>
+      c.safetyClean !== false &&
+      (c.reportCount ?? 0) === 0 &&
+      !(c.status === 'rejected' && !c.rewardPaid && nowMs - Date.parse(c.createdAt) >= retentionMs),
+  );
   const filtered =
     filter === 'pending' || filter === 'verified' ? safeClips.filter((c) => c.status === filter) : safeClips;
   if (filter === 'pending') {

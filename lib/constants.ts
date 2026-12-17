@@ -53,6 +53,8 @@ export const CLIP_RULES = {
   CONSENSUS_THRESHOLD: 5, // 이웃 파이오니어 5인 합의 기준
   /** AI 품질 게이트: 이 점수 미만이거나 컷 편집·얼굴 노출이 감지되면 즉시 반려 (보상 없음) */
   MIN_QUALITY_SCORE: 70,
+  /** 반려(rejected) 영상 자동 보관 일수 (경과 시 스토리지 파일 + DB 레코드 자동 삭제) */
+  REJECTED_RETENTION_DAYS: 3,
   /** 정확 검수자 보상 비율: 촬영자 보상의 5% (합의 확정 시 일치한 검수자에게만 사후 정산) */
   REVIEW_REWARD_RATIO: 0.05,
 };
