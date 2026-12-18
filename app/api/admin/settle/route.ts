@@ -1,11 +1,13 @@
 import { randomUUID } from 'crypto';
 import { z } from 'zod';
-import { CONTEST, roundPi } from '@/lib/constants';
+import { CONTEST, REVENUE_SPLIT, roundPi } from '@/lib/constants';
 import { HttpError, ok, parseBody, withErrorHandling } from '@/lib/http';
 import { withLock } from '@/lib/lock';
 import { getRepository } from '@/lib/repository';
 
 const MIN_PAYOUT_PI = 0.1;
+/** 풀 잔액 초과 지급(반올림 누적 적자)을 수학적으로 차단하기 위한 소수 둘째자리 내림 */
+const floorPi = (n: number) => Math.max(0, Math.floor(n * 100 + 1e-9) / 100);
 
 function assertAdminKey(req: Request, url: URL) {
   const configured = process.env.ADMIN_API_KEY?.trim() || '';
@@ -49,9 +51,17 @@ export const GET = withErrorHandling(async (req) => {
   }
   const pools = {
     completedPaymentsCount: completedPayments.length,
-    contestPrizePoolPi: roundPi(contestGrossPi * CONTEST.POOL_RATIO), // 참가비 80%
-    weeklyRewardPoolPi: roundPi(marketGrossPi * 0.5 + customBountyGrossPi), // 마켓 50% + 커스텀 의뢰
-    platformOpsPoolPi: roundPi(contestGrossPi * (1 - CONTEST.POOL_RATIO) + marketGrossPi * 0.5 + proPassGrossPi), // 콘테스트 20% + 마켓 50% + 플러스
+    contestPrizePoolPi: floorPi(contestGrossPi * REVENUE_SPLIT.CONTEST_PRIZE_RATIO), // 콘테스트 참가비 80%
+    weeklyRewardPoolPi: floorPi(
+      marketGrossPi * REVENUE_SPLIT.MARKET_REWARD_RATIO +
+        customBountyGrossPi * REVENUE_SPLIT.BOUNTY_REWARD_RATIO,
+    ), // 마켓 50% + 커스텀 의뢰 80%
+    platformOpsPoolPi: roundPi(
+      contestGrossPi * (1 - REVENUE_SPLIT.CONTEST_PRIZE_RATIO) +
+        marketGrossPi * (1 - REVENUE_SPLIT.MARKET_REWARD_RATIO) +
+        customBountyGrossPi * (1 - REVENUE_SPLIT.BOUNTY_REWARD_RATIO) +
+        proPassGrossPi * REVENUE_SPLIT.PRO_PASS_OPS_RATIO,
+    ), // 콘테스트 20% + 마켓 50% + 커스텀 의뢰 20% + 플러스 100%
     breakdown: {
       contestGrossPi: roundPi(contestGrossPi),
       marketGrossPi: roundPi(marketGrossPi),
@@ -66,7 +76,7 @@ export const GET = withErrorHandling(async (req) => {
 
   const weeklyPreview = activeTkUsers.map((u) => {
     const share = totalTk > 0 ? u.apPoints / totalTk : 0;
-    const payoutPi = roundPi(poolPi * share);
+    const payoutPi = floorPi(poolPi * share);
     const eligible = payoutPi >= MIN_PAYOUT_PI;
     return {
       uid: u.uid,
@@ -86,7 +96,8 @@ export const GET = withErrorHandling(async (req) => {
         b.aiQualityScore - a.aiQualityScore ||
         a.createdAt.localeCompare(b.createdAt),
     );
-  const contestPoolPi = roundPi(contestClips.length * CONTEST.ENTRY_FEE_PI * CONTEST.POOL_RATIO);
+  // 실제 완료된 콘테스트 결제 금액(contestGrossPi) 기준으로만 상금 풀 산정 (초과 지급 원천 차단)
+  const contestPoolPi = pools.contestPrizePoolPi;
   const splits = [CONTEST.PRIZE_SPLIT.first, CONTEST.PRIZE_SPLIT.second, CONTEST.PRIZE_SPLIT.third];
   const contestTop3 = contestClips.slice(0, 3).map((c, idx) => ({
     rank: idx + 1,
@@ -95,7 +106,7 @@ export const GET = withErrorHandling(async (req) => {
     username: c.username,
     passVotes: c.passVotes,
     aiQualityScore: c.aiQualityScore,
-    prizePi: roundPi(contestPoolPi * splits[idx]),
+    prizePi: floorPi(contestPoolPi * splits[idx]),
   }));
 
   return ok({
@@ -125,7 +136,10 @@ export const POST = withErrorHandling(async (req) => {
   const repo = getRepository();
 
   if (body.mode === 'contest') {
-    const clips = await repo.listClips();
+    const [clips, payments] = await Promise.all([repo.listClips(), repo.listPayments()]);
+    const contestGrossPi = payments
+      .filter((p) => p.status === 'completed' && p.metadata?.kind === 'contest_entry')
+      .reduce((acc, p) => acc + p.amount, 0);
     const contestClips = clips
       .filter((c) => c.missionId === CONTEST.ID && c.status !== 'rejected')
       .sort(
@@ -134,14 +148,14 @@ export const POST = withErrorHandling(async (req) => {
           b.aiQualityScore - a.aiQualityScore ||
           a.createdAt.localeCompare(b.createdAt),
       );
-    const contestPoolPi = roundPi(contestClips.length * CONTEST.ENTRY_FEE_PI * CONTEST.POOL_RATIO);
+    const contestPoolPi = floorPi(contestGrossPi * REVENUE_SPLIT.CONTEST_PRIZE_RATIO);
     const splits = [CONTEST.PRIZE_SPLIT.first, CONTEST.PRIZE_SPLIT.second, CONTEST.PRIZE_SPLIT.third];
     const now = new Date().toISOString();
     const winners = [];
 
     for (let i = 0; i < Math.min(3, contestClips.length); i++) {
       const c = contestClips[i];
-      const prizePi = roundPi(contestPoolPi * splits[i]);
+      const prizePi = floorPi(contestPoolPi * splits[i]);
       if (prizePi > 0) {
         await repo.addLedgerEntry({
           id: randomUUID(),
@@ -172,7 +186,7 @@ export const POST = withErrorHandling(async (req) => {
     let rollovers = 0;
 
     for (const u of active) {
-      const payoutPi = roundPi((body.poolPi * u.apPoints) / totalTk);
+      const payoutPi = floorPi((body.poolPi * u.apPoints) / totalTk);
       if (payoutPi < MIN_PAYOUT_PI) {
         rollovers++;
         continue;

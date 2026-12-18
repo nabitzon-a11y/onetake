@@ -76,6 +76,17 @@ export const CONTEST = {
   PRIZE_SPLIT: { first: 0.5, second: 0.3, third: 0.2 },
 };
 
+/**
+ * 4대 매출원 단일 진실 배분 비율 (Zero-Deficit 원칙)
+ * - 모든 유저 환원은 실제 완료된 Pi 매출 풀 내부에서만 지급 (적자 0% 구조)
+ */
+export const REVENUE_SPLIT = {
+  CONTEST_PRIZE_RATIO: CONTEST.POOL_RATIO, // 콘테스트 참가비(1 Pi): 80% 상금 풀 / 20% 운영·서버비
+  MARKET_REWARD_RATIO: 0.5, // 데이터 마켓(0.5/4/10 Pi): 50% 주간 리워드 풀 / 50% 운영·서버비
+  BOUNTY_REWARD_RATIO: 0.8, // 커스텀 Pi 의뢰(1~10 Pi): 80% 주간 리워드 풀 / 20% 중개·서버 수수료
+  PRO_PASS_OPS_RATIO: 1.0, // 플러스 패스(3 Pi/30일): 100% 운영·AI·서버비 풀
+} as const;
+
 export const DATASET_PACK = {
   PRICE_PI: scalePi(10), // 전체 데이터셋 팩 (최대 30건)
   CATEGORY_PRICE_PI: scalePi(4), // 개별 카테고리 팩 (최대 10건)
