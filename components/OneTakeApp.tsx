@@ -2656,7 +2656,7 @@ export default function OneTakeApp() {
             {marketSubTab === 'api' && (
               <div className="space-y-4">
                 <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <h3 className="text-sm font-extrabold text-[#0F172A]">OpenMind OM1 / Pi SoloHost</h3>
+                  <h3 className="text-sm font-extrabold text-[#0F172A]">Action Trace JSONL API (OM1-compatible)</h3>
                   <div className="mt-3 flex gap-2">
                     <button
                       onClick={() => {
