@@ -1724,6 +1724,11 @@ export default function OneTakeApp() {
                           {formatKind(m.kind, t)}
                         </span>
                         <span className="font-extrabold text-emerald-700">{m.rewardAp || 100} TK</span>
+                        {(m.kind === 'robot_edge' || m.kind === 'custom_bounty') && (
+                          <span className="rounded-full bg-sky-100 px-1.5 py-0.5 font-extrabold text-sky-800">
+                            AI {CLIP_RULES.PRO_MIN_QUALITY_SCORE}+
+                          </span>
+                        )}
                         {m.bountyPi > 0 && (
                           <span className="rounded-full bg-amber-100 px-1.5 py-0.5 font-extrabold text-amber-800">
                             {u.bountyLabel(m.bountyPi)}
