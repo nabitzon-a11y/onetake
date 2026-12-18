@@ -147,6 +147,11 @@ export const POST = withErrorHandling(async (req) => {
       typeof mission.title === 'string' ? mission.title : mission.title[body.locale] ?? mission.title.en;
     const missionTitle = body.customTitle || defaultTitle;
 
+    const isProGateMission = mission.kind === 'robot_edge' || mission.kind === 'custom_bounty';
+    const requiredQualityScore = isProGateMission
+      ? CLIP_RULES.PRO_MIN_QUALITY_SCORE
+      : CLIP_RULES.MIN_QUALITY_SCORE;
+
     const analysis = await analyzeActionClip({
       missionTitle,
       viewpoint: body.viewpoint,
@@ -155,11 +160,12 @@ export const POST = withErrorHandling(async (req) => {
       thumbnailBase64: body.thumbnailUrl ?? null,
       frameSamples: body.frameSamples,
       metrics: body.metrics ?? null,
+      strictProGate: isProGateMission,
     });
 
     const passedGate =
       analysis.safetyClean &&
-      analysis.aiQualityScore >= CLIP_RULES.MIN_QUALITY_SCORE &&
+      analysis.aiQualityScore >= requiredQualityScore &&
       !analysis.cutsDetected &&
       analysis.piiClean;
     // 일반 미션 100 TK 통일 (콘테스트는 순수 Pi 상금 경쟁이므로 기본 TK 미지급)

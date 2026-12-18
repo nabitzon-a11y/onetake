@@ -3175,6 +3175,20 @@ export default function OneTakeApp() {
                 )}
 
                 <div className="grid grid-cols-1 gap-2">
+                  {!camOpen && (activeMission.kind === 'robot_edge' || activeMission.kind === 'custom_bounty') && (
+                    <div className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-[11px] leading-snug text-sky-900">
+                      <p className="font-extrabold">
+                        {locale === 'ko'
+                          ? `🎯 고품질 촬영 기준 적용 (AI ${CLIP_RULES.PRO_MIN_QUALITY_SCORE}점+ 통과)`
+                          : `🎯 Pro Capture Standard (AI ${CLIP_RULES.PRO_MIN_QUALITY_SCORE}+ required)`}
+                      </p>
+                      <p className="mt-0.5 text-sky-800">
+                        {locale === 'ko'
+                          ? '① 카메라 안정 고정 · ② 손과 사물이 화면 안에 선명히 유지 · ③ 밝은 조명 & 흔들림 최소화'
+                          : '① Steady camera mount · ② Hands & object stay clearly in frame · ③ Clear lighting & minimal shake'}
+                      </p>
+                    </div>
+                  )}
                   {!camOpen && (
                     <div className="flex flex-wrap items-center justify-center gap-1.5 pb-0.5 text-[11px] font-bold">
                       <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-emerald-700">

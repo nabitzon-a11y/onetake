@@ -22,6 +22,8 @@ export interface AnalyzeClipInput {
   thumbnailBase64?: string | null;
   frameSamples?: string[];
   metrics?: VideoMetricsInput | null;
+  /** 액션 챌린지 / 커스텀 Pi 의뢰 전용 강화 품질 게이트 (82점+, Pi 3대 촬영 기준 엄격 적용) */
+  strictProGate?: boolean;
 }
 
 export interface AnalyzeClipResult {
@@ -192,6 +194,9 @@ export async function analyzeActionClip(input: AnalyzeClipInput): Promise<Analyz
         : '',
       `CRITICAL SAFETY RULE: Inspect ALL frames for nudity, sexual/erotic/voyeuristic content, sexual humiliation, hate symbols/speech, graphic violence, self-harm, or child exploitation. If ANY frame violates safety, set "safetyClean": false and "aiQualityScore": 0.`,
       `AI-GENERATED / SYNTHETIC VIDEO CHECK: Inspect ALL 5 frames carefully for signs of AI-generated video (e.g., Sora, Runway, Kling, Pika, Veo watermarks, morphing/extra fingers, melting objects, unnatural physics, or screen-recording another monitor/phone). If the clip strongly appears AI-generated or screen-recorded, set "aiQualityScore" below 45 and clearly state why in "coachingTip".`,
+      input.strictProGate
+        ? `STRICT PRO CAPTURE STANDARD (Pass >= ${CLIP_RULES.PRO_MIN_QUALITY_SCORE}): This is a Skill Challenge or Paid Pi Bounty. Strictly score all 3 criteria: (1) Camera Positioning — stable mount/framing with minimal unnecessary camera movement, (2) Visibility — hands, target object, and full motion stay clearly inside frame across all 5 segments, (3) Capture Quality — clear lighting without glare/darkness so every micro-action is observable. Penalize shaky/off-frame/poorly-lit takes below ${CLIP_RULES.PRO_MIN_QUALITY_SCORE}.`
+        : '',
       `Inspect ALL attached sequential frames (10%, 30%, 50%, 70%, 90%). Check for jump cuts (cutsDetected), severe overexposure, darkness, or excessive shake. Note: A solo creator's own face is allowed when consented by the creator (e.g., selfie, dance, sign-language, instrument, or wellness takes), so only mark piiClean=false if sensitive PII (ID cards, phone numbers, addresses, or unauthorized bystanders/minors) appears.`,
       `Return strict JSON only:`,
       `{"aiQualityScore": number(0-99), "cutsDetected": boolean, "piiClean": boolean, "safetyClean": boolean, "actionSegments": [{"t":"0.0-1.5s","action":"snake_case_verb","object":"noun"}], "coachingTip": "1 concise honest sentence in ${input.locale}"}`,
