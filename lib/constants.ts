@@ -55,6 +55,10 @@ export const CLIP_RULES = {
   MIN_QUALITY_SCORE: 70,
   /** 액션 챌린지(robot_edge) · 커스텀 Pi 의뢰(custom_bounty) 전용 고품질 합격 기준 (Pi 공식 3대 촬영 기준 반영) */
   PRO_MIN_QUALITY_SCORE: 82,
+  /** 기본 챌린지(자유 주제·일상, AI 70점+) 합의 통과 보상 TK */
+  BASE_REWARD_TK: 100,
+  /** 고품질 챌린지(액션 챌린지·Pi 의뢰, AI 82점+) 차등 보상 TK (+30% 우대) */
+  PRO_REWARD_TK: 130,
   /** 반려(rejected) 영상 자동 보관 일수 (경과 시 스토리지 파일 + DB 레코드 자동 삭제) */
   REJECTED_RETENTION_DAYS: 3,
   /** 정확 검수자 보상 비율: 촬영자 보상의 5% (합의 확정 시 일치한 검수자에게만 사후 정산) */

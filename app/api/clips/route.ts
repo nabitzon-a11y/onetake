@@ -168,9 +168,10 @@ export const POST = withErrorHandling(async (req) => {
       analysis.aiQualityScore >= requiredQualityScore &&
       !analysis.cutsDetected &&
       analysis.piiClean;
-    // 일반 미션 100 TK 통일 (콘테스트는 순수 Pi 상금 경쟁이므로 기본 TK 미지급)
+    // 일반/자유(AI 70점+) 100 TK · 고품질 액션 챌린지/Pi 의뢰(AI 82점+) 130 TK 차등 보상 (콘테스트는 순수 Pi 상금 경쟁)
+    const baseRewardTk = isProGateMission ? CLIP_RULES.PRO_REWARD_TK : CLIP_RULES.BASE_REWARD_TK;
     const pendingRewardAp =
-      passedGate && mission.id !== CONTEST.ID ? Math.round(100 * (isPro ? PASS.PRO_AP_MULTIPLIER : 1)) : 0;
+      passedGate && mission.id !== CONTEST.ID ? Math.round(baseRewardTk * (isPro ? PASS.PRO_AP_MULTIPLIER : 1)) : 0;
 
     const safeKey = analysis.safetyClean && body.storageKey ? sanitizeStorageKey(body.storageKey) : null;
     const clipId = `clip-${randomUUID().slice(0, 8)}`;

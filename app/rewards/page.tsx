@@ -30,8 +30,12 @@ export default function RewardsGuidePage() {
           <h2 className="text-base font-extrabold text-[#0F172A]">1. 활동점수(TK) 적립 기준</h2>
           <ul className="mt-3 space-y-2.5 text-sm text-slate-700">
             <li className="flex items-start justify-between gap-2 rounded-2xl bg-slate-50 px-3.5 py-2.5">
-              <span>🎯 <strong>원샷 챌린지 촬영</strong> (이웃 5명 합의 통과 시)</span>
+              <span>🎯 <strong>자유·일상 챌린지 촬영</strong> (AI 70점+ & 이웃 5명 합의)</span>
               <span className="shrink-0 font-extrabold text-emerald-700">+100 TK</span>
+            </li>
+            <li className="flex items-start justify-between gap-2 rounded-2xl bg-sky-50 px-3.5 py-2.5">
+              <span>⭐ <strong>액션 챌린지 · Pi 의뢰</strong> (AI 82점+ 고품질 & 5명 합의)</span>
+              <span className="shrink-0 font-extrabold text-sky-700">+130 TK</span>
             </li>
             <li className="flex items-start justify-between gap-2 rounded-2xl bg-slate-50 px-3.5 py-2.5">
               <span>👍 <strong>이웃 영상 검수</strong> (절반 시청 후 다수 합의 일치 시)</span>

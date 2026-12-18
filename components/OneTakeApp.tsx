@@ -178,8 +178,11 @@ export default function OneTakeApp() {
   const [facing, setFacing] = useState<'environment' | 'user'>('environment');
   const [muteAudio, setMuteAudio] = useState(false);
   const [contestSlide, setContestSlide] = useState<0 | 1>(0);
+  const [contestDragX, setContestDragX] = useState(0);
+  const [contestDragging, setContestDragging] = useState(false);
   const [contestDetailsOpen, setContestDetailsOpen] = useState(false);
   const contestTouchStartXRef = useRef<number | null>(null);
+  const contestTouchStartYRef = useRef<number | null>(null);
   const [busyDelete, setBusyDelete] = useState(false);
   const [confirmDeleteClip, setConfirmDeleteClip] = useState<ActionClip | null>(null);
   const [deletingClipId, setDeletingClipId] = useState<string | null>(null);
@@ -1262,9 +1265,10 @@ export default function OneTakeApp() {
                 </p>
                 <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs space-y-1">
                   <p>• <strong>합의 통과 기준</strong>: <strong>AI 품질 70점+</strong> 통과 후 <strong>이웃 5명 합의(5표)</strong> 달성 시 확정</p>
-                  <p>• <strong>챌린지 영상 통과</strong>: <strong>100 TK</strong> (이웃 5명 합의 시 · 무료 일 3회 / 플러스 일 10회)</p>
+                  <p>• <strong>자유·일상 챌린지 (AI 70점+)</strong>: <strong>100 TK</strong> (이웃 5명 합의 시 · 무료 일 3회 / 플러스 일 10회)</p>
+                  <p>• <strong>액션 챌린지·Pi 의뢰 (AI 82점+)</strong>: <strong>130 TK</strong> (고품질 기준 통과 & 5명 합의 시 +30% 차등 우대)</p>
                   <p>• <strong>이웃 검수 일치</strong>: <strong>+5 TK</strong> (절반 이상 시청 후 5명 최종 합의와 일치 시 · 무료 일 10건 / 플러스 일 40건)</p>
-                  <p>• <strong>OneTake 플러스 (3 Pi/30일)</strong>: 합의 통과 시 보상 <strong>+20% (120 TK)</strong> + 검수 대기 우선 노출</p>
+                  <p>• <strong>OneTake 플러스 (3 Pi/30일)</strong>: 합의 통과 시 보상 <strong>+20% (120 / 156 TK)</strong> + 검수 대기 우선 노출</p>
                 </div>
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs space-y-1">
                   <p className="font-bold text-[#0F172A]">계산 예시 (상금 풀 60 Pi · 전체 60,000 TK)</p>
@@ -1293,9 +1297,10 @@ export default function OneTakeApp() {
                               ? 'AI 70点以上＆5人合意（5票）達成で承認・TK付与'
                               : 'AI quality score 70+ & 5-peer consensus (5 votes) required to verify'}
                   </p>
-                  <p>• <strong>Verified Challenge Clip</strong>: <strong>100 TK</strong> (upon 5-peer consensus · Free 3/day · Plus 10/day)</p>
+                  <p>• <strong>Free / Daily Clip (AI 70+)</strong>: <strong>100 TK</strong> (upon 5-peer consensus · Free 3/day · Plus 10/day)</p>
+                  <p>• <strong>Skill Challenge / Pi Bounty (AI 82+)</strong>: <strong>130 TK</strong> (+30% Pro Quality bonus upon 5-peer consensus)</p>
                   <p>• <strong>Accurate Peer Review</strong>: <strong>+5 TK</strong> (watch 50%+ & match 5-peer consensus · Free 10/day · Plus 40/day)</p>
-                  <p>• <strong>Plus Pass (3 Pi/30d)</strong>: <strong>+20% bonus (120 TK)</strong> on verified clips + priority review queue</p>
+                  <p>• <strong>Plus Pass (3 Pi/30d)</strong>: <strong>+20% bonus (120 / 156 TK)</strong> on verified clips + priority review queue</p>
                 </div>
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs space-y-1">
                   <p className="font-bold text-[#0F172A]">Example (60 Pi Pool · 60,000 Total TK)</p>
@@ -1726,7 +1731,12 @@ export default function OneTakeApp() {
                         >
                           {formatKind(m.kind, t)}
                         </span>
-                        <span className="font-extrabold text-emerald-700">{m.rewardAp || 100} TK</span>
+                        <span className="font-extrabold text-emerald-700">
+                          {m.kind === 'robot_edge' || m.kind === 'custom_bounty'
+                            ? CLIP_RULES.PRO_REWARD_TK
+                            : CLIP_RULES.BASE_REWARD_TK}{' '}
+                          TK
+                        </span>
                         {(m.kind === 'robot_edge' || m.kind === 'custom_bounty') && (
                           <span className="rounded-full bg-sky-100 px-1.5 py-0.5 font-extrabold text-sky-800">
                             AI {CLIP_RULES.PRO_MIN_QUALITY_SCORE}+
@@ -2180,23 +2190,49 @@ export default function OneTakeApp() {
             locale === 'ko' ? '제1회 원테이크\n문워크 콘테스트' : '1st OneTake\nMoonwalk Contest';
           const handleContestTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
             const touch = e.touches[0];
-            if (touch) contestTouchStartXRef.current = touch.clientX;
+            if (!touch) return;
+            contestTouchStartXRef.current = touch.clientX;
+            contestTouchStartYRef.current = touch.clientY;
+            setContestDragging(true);
+          };
+          const handleContestTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+            const startX = contestTouchStartXRef.current;
+            const startY = contestTouchStartYRef.current;
+            if (startX === null || startY === null) return;
+            const touch = e.touches[0];
+            if (!touch) return;
+            const rawDx = touch.clientX - startX;
+            const dy = Math.abs(touch.clientY - startY);
+            if (Math.abs(rawDx) < dy) return;
+            const damped =
+              (contestSlide === 0 && rawDx > 0) || (contestSlide === 1 && rawDx < 0)
+                ? rawDx * 0.25
+                : Math.max(-280, Math.min(280, rawDx));
+            setContestDragX(damped);
           };
           const handleContestTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
             const startX = contestTouchStartXRef.current;
             contestTouchStartXRef.current = null;
-            if (startX === null) return;
+            contestTouchStartYRef.current = null;
+            setContestDragging(false);
+            if (startX === null) {
+              setContestDragX(0);
+              return;
+            }
             const touch = e.changedTouches[0];
-            if (!touch) return;
-            const dx = startX - touch.clientX;
-            if (dx > 45) setContestSlide(1);
-            else if (dx < -45) setContestSlide(0);
+            if (touch) {
+              const dx = startX - touch.clientX;
+              if (dx > 50 && contestSlide === 0) setContestSlide(1);
+              else if (dx < -50 && contestSlide === 1) setContestSlide(0);
+            }
+            setContestDragX(0);
           };
           return (
             <div className="animate-rise space-y-4">
-              {/* 좌우 스와이프 콘테스트 포스터 캐러셀 */}
+              {/* 좌우 스와이프 콘테스트 포스터 캐러셀 (화이트 배경 · 실시간 손가락 밀림 트랙) */}
               <div
                 onTouchStart={handleContestTouchStart}
+                onTouchMove={handleContestTouchMove}
                 onTouchEnd={handleContestTouchEnd}
                 className="relative"
               >
@@ -2240,198 +2276,208 @@ export default function OneTakeApp() {
                   </div>
                 </div>
 
-                {contestSlide === 0 ? (
-                  /* SLIDE 1: 제1회 원테이크 문워크 콘테스트 — 대형 매거진 포스터 */
-                  <div className="space-y-2.5">
-                    <div className="relative min-h-[370px] overflow-hidden rounded-3xl border border-amber-400/50 bg-[#0B1120] text-white shadow-xl">
-                      <img
-                        src="/images/moonwalk-poster.jpg"
-                        alt={u.contestTitle}
-                        className="absolute inset-0 h-full w-full object-cover opacity-55"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#060B16] via-[#0B1120]/70 to-[#064E3B]/45" />
+                <div className="overflow-hidden rounded-3xl bg-white shadow-sm">
+                  <div
+                    style={{
+                      transform: `translateX(calc(-${contestSlide * 50}% + ${contestDragX}px))`,
+                    }}
+                    className={`flex w-[200%] ${contestDragging ? '' : 'transition-transform duration-300 ease-out'}`}
+                  >
+                    {/* SLIDE 1: 제1회 원테이크 문워크 콘테스트 — 대형 매거진 포스터 */}
+                    <div className="w-1/2 shrink-0 bg-white p-0.5">
+                      <div className="relative min-h-[370px] overflow-hidden rounded-3xl border border-amber-400/50 bg-[#0B1120] text-white shadow-lg">
+                        <img
+                          src="/images/moonwalk-poster.jpg"
+                          alt={u.contestTitle}
+                          className="absolute inset-0 h-full w-full object-cover opacity-55"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#060B16] via-[#0B1120]/70 to-[#064E3B]/45" />
 
-                      {/* 좌우 가장자리 힌트 화살표 */}
-                      <button
-                        type="button"
-                        onClick={() => setContestSlide(1)}
-                        aria-label="Next contest"
-                        className="absolute right-2.5 top-1/2 z-10 -translate-y-1/2 rounded-full border border-white/25 bg-black/45 p-1.5 text-white backdrop-blur-sm hover:bg-black/65"
-                      >
-                        <ChevronRight className="h-5 w-5" />
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => setContestSlide(1)}
+                          aria-label="Next contest"
+                          className="absolute right-2.5 top-1/2 z-10 -translate-y-1/2 rounded-full border border-white/25 bg-black/45 p-1.5 text-white backdrop-blur-sm hover:bg-black/65"
+                        >
+                          <ChevronRight className="h-5 w-5" />
+                        </button>
 
-                      <div className="relative flex min-h-[370px] flex-col justify-between p-6">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center rounded-full bg-amber-400 px-3 py-1 text-[11px] font-black tracking-wide text-[#0F172A] shadow-sm">
-                            ● LIVE · 1 Pi
-                          </span>
-                          <span className="rounded-full border border-emerald-300/40 bg-emerald-500/25 px-3 py-1 text-xs font-extrabold text-emerald-200 backdrop-blur-sm">
-                            🏆 {contestPoolPi} π Pool
-                          </span>
+                        <div className="relative flex min-h-[370px] flex-col justify-between p-6">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center rounded-full bg-amber-400 px-3 py-1 text-[11px] font-black tracking-wide text-[#0F172A] shadow-sm">
+                              ● LIVE · 1 Pi
+                            </span>
+                            <span className="rounded-full border border-emerald-300/40 bg-emerald-500/25 px-3 py-1 text-xs font-extrabold text-emerald-200 backdrop-blur-sm">
+                              🏆 {contestPoolPi} π Pool
+                            </span>
+                          </div>
+
+                          <div className="my-6">
+                            <p className="text-[11px] font-extrabold uppercase tracking-[0.26em] text-amber-300">
+                              ONETAKE SPECIAL ARENA
+                            </p>
+                            <h2 className="mt-2 whitespace-pre-line text-[30px] font-black leading-[1.15] tracking-tight text-white drop-shadow-md">
+                              {contestTitleDisplay}
+                            </h2>
+                            <p className="mt-2.5 text-sm font-semibold text-slate-200">
+                              {locale === 'ko'
+                                ? '편집 없이 5~15초 원테이크! 전 세계 파이오니어와 실력으로 겨루세요.'
+                                : 'One uncut 5–15s Moonwalk take! Compete with global Pioneers.'}
+                            </p>
+                          </div>
+
+                          {contestMission && (
+                            <button
+                              type="button"
+                              disabled={busyPay}
+                              onClick={() => openMissionCapture(contestMission)}
+                              className="flex w-full items-center justify-center gap-2 rounded-none bg-gradient-to-r from-amber-400 to-emerald-400 py-3.5 text-[16px] font-black text-[#0F172A] shadow-lg transition hover:brightness-105 active:scale-[0.99] disabled:opacity-50"
+                            >
+                              <Trophy className="h-5 w-5" />
+                              {contestEntered
+                                ? locale === 'ko'
+                                  ? '내 문워크 원테이크 촬영하기 →'
+                                  : 'Shoot Your Moonwalk Take →'
+                                : u.contestShootBtn}
+                            </button>
+                          )}
                         </div>
-
-                        <div className="my-6">
-                          <p className="text-[11px] font-extrabold uppercase tracking-[0.26em] text-amber-300">
-                            ONETAKE SPECIAL ARENA
-                          </p>
-                          <h2 className="mt-2 whitespace-pre-line text-[30px] font-black leading-[1.15] tracking-tight text-white drop-shadow-md">
-                            {contestTitleDisplay}
-                          </h2>
-                          <p className="mt-2.5 text-sm font-semibold text-slate-200">
-                            {locale === 'ko'
-                              ? '편집 없이 딱 10초! 전 세계 파이오니어와 실력으로 겨루세요.'
-                              : 'One uncut 10s Moonwalk take! Compete with global Pioneers.'}
-                          </p>
-                        </div>
-
-                        {contestMission && (
-                          <button
-                            type="button"
-                            disabled={busyPay}
-                            onClick={() => openMissionCapture(contestMission)}
-                            className="flex w-full items-center justify-center gap-2 rounded-none bg-gradient-to-r from-amber-400 to-emerald-400 py-3.5 text-[16px] font-black text-[#0F172A] shadow-lg transition hover:brightness-105 active:scale-[0.99] disabled:opacity-50"
-                          >
-                            <Trophy className="h-5 w-5" />
-                            {contestEntered
-                              ? locale === 'ko'
-                                ? '내 문워크 원테이크 촬영하기 →'
-                                : 'Shoot Your Moonwalk Take →'
-                              : u.contestShootBtn}
-                          </button>
-                        )}
                       </div>
                     </div>
 
-                    {/* 자잘한 상금 분배 · 규정 · 공유는 깔끔한 접이식 메뉴로 정리 */}
-                    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                      <button
-                        type="button"
-                        onClick={() => setContestDetailsOpen((prev) => !prev)}
-                        className="flex w-full items-center justify-between px-4 py-3 text-xs font-extrabold text-[#0F172A] hover:bg-slate-50"
-                      >
-                        <span>
-                          {locale === 'ko'
-                            ? '📋 상금 분배(80%) · 참가 규정 · 공유하기'
-                            : '📋 Prize Split (80%) · Rules · Share'}
-                        </span>
-                        <span className="text-slate-400">{contestDetailsOpen ? '▲' : '▼'}</span>
-                      </button>
-                      {contestDetailsOpen && (
-                        <div className="space-y-2.5 border-t border-slate-100 px-4 py-3 text-xs text-slate-600">
-                          <div className="flex items-center justify-between font-bold text-[#0F172A]">
-                            <span>{u.contestPeriod}</span>
-                            <span className="text-emerald-700">{u.contestPoolLabel(contestPoolPi, entryCount)}</span>
+                    {/* SLIDE 2: 브랜드 스폰서 콘테스트 (오픈 예정) */}
+                    <div className="w-1/2 shrink-0 bg-white p-0.5">
+                      <div className="relative min-h-[370px] overflow-hidden rounded-3xl border border-indigo-300/60 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-6 text-white shadow-lg">
+                        <button
+                          type="button"
+                          onClick={() => setContestSlide(0)}
+                          aria-label="Previous contest"
+                          className="absolute left-2.5 top-1/2 z-10 -translate-y-1/2 rounded-full border border-white/25 bg-black/45 p-1.5 text-white backdrop-blur-sm hover:bg-black/65"
+                        >
+                          <ChevronLeft className="h-5 w-5" />
+                        </button>
+
+                        <div className="flex min-h-[322px] flex-col justify-between pl-4">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-indigo-400/25 px-3 py-1 text-[11px] font-extrabold text-indigo-200">
+                              <Sparkles className="h-3 w-3" />
+                              {locale === 'ko' ? '브랜드 스폰서 · 오픈 예정' : 'BRAND SPONSORED · COMING SOON'}
+                            </span>
+                            <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[10px] font-bold text-amber-200">
+                              500+ π Pool
+                            </span>
                           </div>
-                          <div className="grid grid-cols-3 gap-1.5 text-center font-extrabold">
-                            <div className="rounded-xl bg-amber-50 py-1.5 text-amber-800">🥇 1등 50%</div>
-                            <div className="rounded-xl bg-slate-100 py-1.5 text-slate-700">🥈 2등 30%</div>
-                            <div className="rounded-xl bg-orange-50 py-1.5 text-orange-800">🥉 3등 20%</div>
+
+                          <div className="my-5 flex items-center gap-4">
+                            <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-slate-800 shadow-inner">
+                              <div className="absolute inset-0 grid grid-cols-4 grid-rows-4 opacity-90" aria-hidden="true">
+                                {[
+                                  'bg-indigo-400/60', 'bg-sky-300/40', 'bg-emerald-400/50', 'bg-indigo-500/70',
+                                  'bg-slate-600/80', 'bg-amber-300/70', 'bg-white/75', 'bg-sky-400/50',
+                                  'bg-indigo-500/60', 'bg-white/80', 'bg-amber-400/65', 'bg-slate-700/80',
+                                  'bg-emerald-500/50', 'bg-indigo-400/60', 'bg-sky-500/40', 'bg-slate-600/70',
+                                ].map((cls, i) => (
+                                  <div key={i} className={cls} />
+                                ))}
+                              </div>
+                              <div className="relative z-10 rounded bg-slate-950/65 px-1.5 py-0.5 text-[9px] font-black tracking-widest text-white/95 backdrop-blur-[2px]">
+                                BRAND
+                              </div>
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-indigo-300">
+                                PARTNER ROADMAP
+                              </p>
+                              <h2 className="mt-1 whitespace-pre-line text-2xl font-black leading-tight text-white">
+                                {locale === 'ko'
+                                  ? '글로벌 브랜드\n스폰서 콘테스트'
+                                  : 'Global Brand\nSponsored Arena'}
+                              </h2>
+                            </div>
                           </div>
-                          <ul className="space-y-1 text-[11px] leading-relaxed text-slate-500">
-                            <li>
-                              •{' '}
-                              {locale === 'ko'
-                                ? '참가비(1 Pi)의 80%가 상금 풀로 적립되며, AI 품질 통과 + 이웃 공정투표 상위 3명에게 지급됩니다.'
-                                : '80% of entry fees (1 Pi) fund the prize pool for the top 3 community-voted entries.'}
-                            </li>
-                            <li>
-                              •{' '}
-                              {locale === 'ko'
-                                ? 'AI 생성 영상 방지를 위해 인앱 실시간 카메라 촬영만 허용됩니다.'
-                                : 'Live in-app camera recording only to prevent AI-generated video submissions.'}
-                            </li>
-                          </ul>
+
+                          <p className="text-xs leading-relaxed text-slate-300">
+                            {locale === 'ko'
+                              ? '스폰서 브랜드가 상금 풀을 후원하고, 전 세계 파이오니어가 5~15초 원테이크로 참여하는 네이티브 광고 콘테스트입니다.'
+                              : 'Partner brands fund the Pi prize pool while global Pioneers showcase creative 5–15s uncut takes.'}
+                          </p>
+
                           <button
                             type="button"
                             onClick={() =>
-                              void handleShareLink(
-                                locale === 'ko' ? '제1회 원테이크 문워크 콘테스트' : '1st OneTake Moonwalk Contest',
-                                `${u.contestSub}`,
+                              showToast(
+                                locale === 'ko'
+                                  ? '브랜드 스폰서 콘테스트 및 Pi 생태계 제휴는 곧 정식 오픈됩니다!'
+                                  : 'Brand-sponsored contests & Pi ecosystem partnerships opening soon!',
                               )
                             }
-                            className="flex w-full items-center justify-center gap-1.5 rounded-none border border-emerald-200 bg-emerald-50 py-2 text-xs font-extrabold text-emerald-700 hover:bg-emerald-100"
+                            className="mt-4 w-full rounded-none border border-indigo-300/40 bg-indigo-500/30 py-3 text-xs font-extrabold text-indigo-100 transition hover:bg-indigo-500/45"
                           >
-                            <Share2 className="h-3.5 w-3.5" />
-                            {u.shareContestBtn}
+                            {locale === 'ko'
+                              ? '브랜드 스폰서 · 광고 제휴 안내 (오픈 예정)'
+                              : 'Sponsor a Contest · Partner Inquiry (Coming Soon)'}
                           </button>
                         </div>
-                      )}
+                      </div>
                     </div>
                   </div>
-                ) : (
-                  /* SLIDE 2: 브랜드 스폰서 콘테스트 (오픈 예정) */
-                  <div className="relative min-h-[370px] overflow-hidden rounded-3xl border border-indigo-300/60 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-6 text-white shadow-xl">
+                </div>
+
+                {/* 자잘한 상금 분배 · 규정 · 공유는 깔끔한 접이식 메뉴로 정리 (1번 콘테스트 선택 시) */}
+                {contestSlide === 0 && (
+                  <div className="mt-2.5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     <button
                       type="button"
-                      onClick={() => setContestSlide(0)}
-                      aria-label="Previous contest"
-                      className="absolute left-2.5 top-1/2 z-10 -translate-y-1/2 rounded-full border border-white/25 bg-black/45 p-1.5 text-white backdrop-blur-sm hover:bg-black/65"
+                      onClick={() => setContestDetailsOpen((prev) => !prev)}
+                      className="flex w-full items-center justify-between px-4 py-3 text-xs font-extrabold text-[#0F172A] hover:bg-slate-50"
                     >
-                      <ChevronLeft className="h-5 w-5" />
+                      <span>
+                        {locale === 'ko'
+                          ? '📋 상금 분배(80%) · 참가 규정 · 공유하기'
+                          : '📋 Prize Split (80%) · Rules · Share'}
+                      </span>
+                      <span className="text-slate-400">{contestDetailsOpen ? '▲' : '▼'}</span>
                     </button>
-
-                    <div className="flex min-h-[322px] flex-col justify-between pl-4">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-indigo-400/25 px-3 py-1 text-[11px] font-extrabold text-indigo-200">
-                          <Sparkles className="h-3 w-3" />
-                          {locale === 'ko' ? '브랜드 스폰서 · 오픈 예정' : 'BRAND SPONSORED · COMING SOON'}
-                        </span>
-                        <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[10px] font-bold text-amber-200">
-                          500+ π Pool
-                        </span>
-                      </div>
-
-                      <div className="my-5 flex items-center gap-4">
-                        <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-slate-800 shadow-inner">
-                          <div className="absolute inset-0 grid grid-cols-4 grid-rows-4 opacity-90" aria-hidden="true">
-                            {[
-                              'bg-indigo-400/60', 'bg-sky-300/40', 'bg-emerald-400/50', 'bg-indigo-500/70',
-                              'bg-slate-600/80', 'bg-amber-300/70', 'bg-white/75', 'bg-sky-400/50',
-                              'bg-indigo-500/60', 'bg-white/80', 'bg-amber-400/65', 'bg-slate-700/80',
-                              'bg-emerald-500/50', 'bg-indigo-400/60', 'bg-sky-500/40', 'bg-slate-600/70',
-                            ].map((cls, i) => (
-                              <div key={i} className={cls} />
-                            ))}
-                          </div>
-                          <div className="relative z-10 rounded bg-slate-950/65 px-1.5 py-0.5 text-[9px] font-black tracking-widest text-white/95 backdrop-blur-[2px]">
-                            BRAND
-                          </div>
+                    {contestDetailsOpen && (
+                      <div className="space-y-2.5 border-t border-slate-100 px-4 py-3 text-xs text-slate-600">
+                        <div className="flex items-center justify-between font-bold text-[#0F172A]">
+                          <span>{u.contestPeriod}</span>
+                          <span className="text-emerald-700">{u.contestPoolLabel(contestPoolPi, entryCount)}</span>
                         </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-indigo-300">
-                            PARTNER ROADMAP
-                          </p>
-                          <h2 className="mt-1 text-2xl font-black leading-tight text-white">
+                        <div className="grid grid-cols-3 gap-1.5 text-center font-extrabold">
+                          <div className="rounded-xl bg-amber-50 py-1.5 text-amber-800">🥇 1등 50%</div>
+                          <div className="rounded-xl bg-slate-100 py-1.5 text-slate-700">🥈 2등 30%</div>
+                          <div className="rounded-xl bg-orange-50 py-1.5 text-orange-800">🥉 3등 20%</div>
+                        </div>
+                        <ul className="space-y-1 text-[11px] leading-relaxed text-slate-500">
+                          <li>
+                            •{' '}
                             {locale === 'ko'
-                              ? '글로벌 브랜드\n스폰서 콘테스트'
-                              : 'Global Brand\nSponsored Arena'}
-                          </h2>
-                        </div>
+                              ? '참가비(1 Pi)의 80%가 상금 풀로 적립되며, AI 품질 통과 + 이웃 공정투표 상위 3명에게 지급됩니다.'
+                              : '80% of entry fees (1 Pi) fund the prize pool for the top 3 community-voted entries.'}
+                          </li>
+                          <li>
+                            •{' '}
+                            {locale === 'ko'
+                              ? 'AI 생성 영상 방지를 위해 인앱 실시간 카메라 촬영만 허용됩니다.'
+                              : 'Live in-app camera recording only to prevent AI-generated video submissions.'}
+                          </li>
+                        </ul>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleShareLink(
+                              locale === 'ko' ? '제1회 원테이크 문워크 콘테스트' : '1st OneTake Moonwalk Contest',
+                              `${u.contestSub}`,
+                            )
+                          }
+                          className="flex w-full items-center justify-center gap-1.5 rounded-none border border-emerald-200 bg-emerald-50 py-2 text-xs font-extrabold text-emerald-700 hover:bg-emerald-100"
+                        >
+                          <Share2 className="h-3.5 w-3.5" />
+                          {u.shareContestBtn}
+                        </button>
                       </div>
-
-                      <p className="text-xs leading-relaxed text-slate-300">
-                        {locale === 'ko'
-                          ? '스폰서 브랜드가 상금 풀을 후원하고, 전 세계 파이오니어가 15초 원테이크로 참여하는 네이티브 광고 콘테스트입니다.'
-                          : 'Partner brands fund the Pi prize pool while global Pioneers showcase creative 15s uncut takes.'}
-                      </p>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          showToast(
-                            locale === 'ko'
-                              ? '브랜드 스폰서 콘테스트 및 Pi 생태계 제휴는 곧 정식 오픈됩니다!'
-                              : 'Brand-sponsored contests & Pi ecosystem partnerships opening soon!',
-                          )
-                        }
-                        className="mt-4 w-full rounded-none border border-indigo-300/40 bg-indigo-500/30 py-3 text-xs font-extrabold text-indigo-100 transition hover:bg-indigo-500/45"
-                      >
-                        {locale === 'ko'
-                          ? '브랜드 스폰서 · 광고 제휴 안내 (오픈 예정)'
-                          : 'Sponsor a Contest · Partner Inquiry (Coming Soon)'}
-                      </button>
-                    </div>
+                    )}
                   </div>
                 )}
               </div>
