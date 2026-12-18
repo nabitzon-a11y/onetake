@@ -1841,7 +1841,7 @@ export default function OneTakeApp() {
                       ['daily', locale === 'ko' ? '일상·요리' : 'Daily & Kitchen'],
                       ['wellness', locale === 'ko' ? '웰니스' : 'Wellness'],
                       ['contest', locale === 'ko' ? '콘테스트' : 'Contest'],
-                      ['bounty', locale === 'ko' ? '로봇 의뢰' : 'Bounties'],
+                      ['bounty', locale === 'ko' ? 'Pi 의뢰' : 'Pi Bounties'],
                     ] as const
                   ).map(([catKey, label]) => (
                     <button

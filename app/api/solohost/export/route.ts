@@ -22,6 +22,7 @@ export const GET = withErrorHandling(async (req) => {
   const url = new URL(req.url);
   const format = url.searchParams.get('format');
   const clipIdParam = url.searchParams.get('clipId')?.trim() || '';
+  const missionIdParam = url.searchParams.get('missionId')?.trim() || '';
   const rawCategory = (url.searchParams.get('category') || 'all') as DatasetCategory;
   const category: DatasetCategory = ['all', 'kitchen_pour', 'grasp_move', 'zipper_pack'].includes(rawCategory)
     ? rawCategory
@@ -81,7 +82,18 @@ export const GET = withErrorHandling(async (req) => {
     category === 'all' ? allVerified : allVerified.filter((c) => classifyDatasetCategory(c.missionTitle) === category);
 
   let targetClips = verified;
-  if (clipIdParam) {
+  if (missionIdParam) {
+    const reqMission = await repo.getMission(missionIdParam);
+    const uname = (user?.username || '').toLowerCase();
+    const isMissionRequester = Boolean(
+      user &&
+        reqMission &&
+        (reqMission.creatorUid === user.uid ||
+          (Boolean(uname) && reqMission.creatorName?.toLowerCase() === uname)),
+    );
+    const missionVerified = allVerified.filter((c) => c.missionId === missionIdParam);
+    targetClips = isMissionRequester || hasAllAccess ? missionVerified : missionVerified.slice(0, DATASET_PACK.SAMPLE_PREVIEW_LIMIT);
+  } else if (clipIdParam) {
     const matched = allVerified.find((c) => c.id === clipIdParam);
     const clipUnlocked = Boolean(matched && (unlocked || unlockedClipIds.includes(matched.id)));
     targetClips = matched && clipUnlocked ? [matched] : [];

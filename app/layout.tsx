@@ -2,9 +2,9 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'OneTake — 10s Uncut Action Studio & SoloHost Data Pipeline on Pi',
+  title: 'OneTake — Your Signature Action | 5–15s Uncut Challenge on Pi',
   description:
-    '10s uncut daily OneTake action studio. AI extracts Action Trace JSON & coaching instantly, verified by KYC Pioneers and packaged for Pi SoloHost & OpenMind OM1.',
+    'Show your Signature Action in one uncut 5–15s take on Pi Network. No tripod or head-strap needed — pass AI quality check (70+) & 5-peer consensus, join global contests, and earn TK toward weekly Pi rewards.',
 };
 
 export const viewport: Viewport = {
