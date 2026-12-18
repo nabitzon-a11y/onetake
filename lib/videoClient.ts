@@ -101,6 +101,7 @@ export async function inspectLocalVideo(
     const totalSamples = 15;
     const aiSampleIndices = new Set([1, 4, 7, 10, 13]);
     const frameSamples: string[] = [];
+    let thumbnailDataUrl: string | null = null;
     let maxBright = 0;
     let maxDark = 0;
     let prevGrid: number[] | null = null;
@@ -112,7 +113,11 @@ export async function inspectLocalVideo(
         await seekTo(video, Math.min(durationSec - 0.15, Math.max(0.1, durationSec * r)));
         ctx.drawImage(video, 0, 0, w, h);
         if (aiSampleIndices.has(idx)) {
-          frameSamples.push(canvas.toDataURL('image/jpeg', 0.68));
+          frameSamples.push(canvas.toDataURL('image/jpeg', 0.65));
+        }
+        // DB·피드 Egress 절감을 위해 저장용 대표 썸네일은 320px / q=0.52 경량화
+        if (idx === 7) {
+          thumbnailDataUrl = canvas.toDataURL('image/jpeg', 0.52);
         }
         const stats = analyzeCanvasFrame(ctx, w, h);
         if (stats.brightRatio > maxBright) maxBright = stats.brightRatio;
@@ -135,7 +140,7 @@ export async function inspectLocalVideo(
     return {
       durationSec,
       sizeBytes: file.size,
-      thumbnailDataUrl: frameSamples[2] ?? frameSamples[0] ?? null,
+      thumbnailDataUrl: thumbnailDataUrl ?? frameSamples[2] ?? frameSamples[0] ?? null,
       frameSamples,
       metrics: {
         overexposedRatio: Math.round(maxBright * 100) / 100,

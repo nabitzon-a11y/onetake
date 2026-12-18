@@ -186,6 +186,8 @@ export default function OneTakeApp() {
   const [recording, setRecording] = useState(false);
   const [recSec, setRecSec] = useState(0);
   const [countdownSec, setCountdownSec] = useState<number | null>(null);
+  const [timerSec, setTimerSec] = useState<0 | 3 | 5 | 10>(3);
+  const [showGrid, setShowGrid] = useState(true);
   const liveVideoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const playerTouchStartYRef = useRef<number | null>(null);
@@ -528,7 +530,11 @@ export default function OneTakeApp() {
       setCountdownSec(null);
       return;
     }
-    let left = 3;
+    if (timerSec === 0) {
+      startRecordingNow();
+      return;
+    }
+    let left: number = timerSec;
     setCountdownSec(left);
     countdownTimerRef.current = setInterval(() => {
       left -= 1;
@@ -3050,38 +3056,58 @@ export default function OneTakeApp() {
                           ? `● REC ${recSec}s / ${CLIP_RULES.RECOMMENDED_MAX_SEC}s`
                           : countdownSec !== null
                             ? u.countdownStartsIn(countdownSec)
-                            : `3s → ${CLIP_RULES.RECOMMENDED_MAX_SEC}s`}
+                            : timerSec === 0
+                              ? (locale === 'ko' ? `즉시 → ${CLIP_RULES.RECOMMENDED_MAX_SEC}s` : `0s → ${CLIP_RULES.RECOMMENDED_MAX_SEC}s`)
+                              : `${timerSec}s → ${CLIP_RULES.RECOMMENDED_MAX_SEC}s`}
                       </span>
-                      <div className="flex shrink-0 items-center gap-1.5">
+                      <div className="flex shrink-0 items-center gap-1">
                         {!recording && countdownSec === null && (
                           <>
                             <button
                               type="button"
+                              onClick={() =>
+                                setTimerSec((prev) => (prev === 3 ? 5 : prev === 5 ? 10 : prev === 10 ? 0 : 3))
+                              }
+                              className="shrink-0 whitespace-nowrap rounded-full bg-slate-800 px-2 py-1 text-[11px] font-bold text-amber-300 hover:bg-slate-700"
+                            >
+                              ⏱️ {timerSec === 0 ? (locale === 'ko' ? '즉시' : '0s') : `${timerSec}s`}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setShowGrid((prev) => !prev)}
+                              className={`shrink-0 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-bold ${
+                                showGrid ? 'bg-emerald-500/25 text-emerald-200' : 'bg-slate-800 text-slate-400'
+                              }`}
+                            >
+                              ⊞
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => void startInAppCamera(facing, !muteAudio)}
-                              className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[13px] font-bold ${
+                              className={`inline-flex items-center gap-0.5 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-bold ${
                                 muteAudio
                                   ? 'bg-slate-800 text-emerald-300'
                                   : 'bg-amber-500/20 text-amber-200'
                               }`}
                             >
-                              {muteAudio ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                              {muteAudio ? <VolumeX className="h-3 w-3" /> : <Volume2 className="h-3 w-3" />}
                               {locale === 'ko' ? (muteAudio ? '무음' : '소리') : muteAudio ? 'Mute' : 'Mic'}
                             </button>
                             <button
                               type="button"
                               onClick={() => void startInAppCamera(facing === 'environment' ? 'user' : 'environment')}
-                            className="shrink-0 whitespace-nowrap rounded-full bg-slate-800 px-3 py-1.5 text-[13px] font-bold text-white hover:bg-slate-700"
-                          >
-                            🔄 {facing === 'environment' ? u.switchSelfie : u.switchRear}
-                          </button>
+                              className="shrink-0 whitespace-nowrap rounded-full bg-slate-800 px-2 py-1 text-[11px] font-bold text-white hover:bg-slate-700"
+                            >
+                              🔄 {facing === 'environment' ? u.switchSelfie : u.switchRear}
+                            </button>
                           </>
                         )}
                         <button
                           type="button"
                           onClick={stopInAppCamera}
-                          className="shrink-0 whitespace-nowrap rounded-full bg-slate-800 px-3 py-1.5 text-[13px] font-bold text-slate-200 hover:bg-slate-700"
+                          className="shrink-0 whitespace-nowrap rounded-full bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:bg-slate-700"
                         >
-                          ✕ {u.closeCam}
+                          ✕
                         </button>
                       </div>
                     </div>
@@ -3107,6 +3133,15 @@ export default function OneTakeApp() {
                           <span className="mt-2 rounded-full bg-black/70 px-3 py-1 text-xs font-bold text-emerald-300">
                             {u.countdownPose}
                           </span>
+                        </div>
+                      )}
+
+                      {showGrid && (
+                        <div className="pointer-events-none absolute inset-0">
+                          <div className="absolute inset-y-0 left-1/3 w-px bg-white/25" />
+                          <div className="absolute inset-y-0 left-2/3 w-px bg-white/25" />
+                          <div className="absolute inset-x-0 top-1/3 h-px bg-white/25" />
+                          <div className="absolute inset-x-0 top-2/3 h-px bg-white/25" />
                         </div>
                       )}
 
@@ -3141,6 +3176,19 @@ export default function OneTakeApp() {
                 )}
 
                 <div className="grid grid-cols-1 gap-2">
+                  {!camOpen && (
+                    <div className="flex flex-wrap items-center justify-center gap-1.5 pb-0.5 text-[11px] font-bold">
+                      <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-emerald-700">
+                        {locale === 'ko' ? '✋ 한 손 촬영 OK' : '✋ One-hand OK'}
+                      </span>
+                      <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-sky-700">
+                        {locale === 'ko' ? '👥 친구·가족 촬영 OK' : '👥 Friend can film'}
+                      </span>
+                      <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-amber-800">
+                        {locale === 'ko' ? '⏱️ 3·5·10초 타이머' : '⏱️ 3/5/10s Timer'}
+                      </span>
+                    </div>
+                  )}
                   {!camOpen && (
                     <button
                       type="button"
