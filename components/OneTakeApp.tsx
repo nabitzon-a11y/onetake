@@ -1067,9 +1067,16 @@ export default function OneTakeApp() {
       );
     }
 
+    const isFeaturedSpotlight = (c: ActionClip) =>
+      feedFilter === 'all' &&
+      feedCategory === 'all' &&
+      !q &&
+      /물병\s*던져\s*세우기|bottle\s*flip/i.test(c.missionTitle || '');
+
     if (feedSort === 'popular') {
       return [...base].sort(
         (a, b) =>
+          Number(isFeaturedSpotlight(b)) - Number(isFeaturedSpotlight(a)) ||
           b.passVotes - a.passVotes ||
           b.aiQualityScore - a.aiQualityScore ||
           b.createdAt.localeCompare(a.createdAt),
@@ -1085,7 +1092,11 @@ export default function OneTakeApp() {
           b.createdAt.localeCompare(a.createdAt),
       );
     }
-    return [...base].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return [...base].sort(
+      (a, b) =>
+        Number(isFeaturedSpotlight(b)) - Number(isFeaturedSpotlight(a)) ||
+        b.createdAt.localeCompare(a.createdAt),
+    );
   }, [clips, missions, feedFilter, feedSort, feedCategory, feedSearch, user?.uid, user?.username]);
 
   const myClips = useMemo(() => {
