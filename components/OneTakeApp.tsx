@@ -1317,8 +1317,9 @@ export default function OneTakeApp() {
             {locale === 'ko' ? (
               <>
                 <p>
-                  OneTake는 <strong>Privacy-by-Design</strong> 원칙에 따라 타인·미성년자·민감 개인정보(신분증, 연락처,
-                  주소 등)가 포함되지 않은 동작 영상만 업로드하도록 설계되었습니다.
+                  OneTake는 <strong>Privacy-by-Design</strong> 원칙에 따라 본인 또는 사전 동의를 받은 성인 출연자의
+                  동작만 촬영하며, 비동의 타인·미성년자·민감 개인정보(신분증, 연락처, 주소 등)가 포함되지 않은 영상만
+                  업로드하도록 설계되었습니다.
                 </p>
                 <p>
                   업로드된 영상(4~20초)은 접근이 통제된 비공개 버킷에 저장되며 AI 품질 검증, 피어 검수, 승인된 데이터
@@ -1329,16 +1330,17 @@ export default function OneTakeApp() {
             ) : (
               <>
                 <p>
-                  OneTake is built with Privacy-by-Design. Contributors must not expose unauthorized bystanders or
-                  sensitive PII (IDs, phone numbers, addresses).
+                  OneTake is built with Privacy-by-Design. Contributors may film themselves or consented adult
+                  participants, and must not expose unauthorized bystanders, minors, or sensitive PII (IDs, phone
+                  numbers, addresses).
                 </p>
                 <p>
                   Uploaded clips (4–20s) are stored in a private, access-controlled bucket solely for AI quality gating,
                   peer review, and authorized dataset exports.
                 </p>
                 <p>
-                  Pi Authentication provides only your Pioneer UID and username. Verified OM1 JSONL datasets exclude
-                  personal profile identifiers.
+                  Pi Authentication provides only your Pioneer UID and username. Verified OM1-compatible JSONL datasets
+                  exclude personal profile identifiers.
                 </p>
               </>
             )}
