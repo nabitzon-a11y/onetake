@@ -186,6 +186,7 @@ export default function OneTakeApp() {
   const [busyDelete, setBusyDelete] = useState(false);
   const [confirmDeleteClip, setConfirmDeleteClip] = useState<ActionClip | null>(null);
   const [deletingClipId, setDeletingClipId] = useState<string | null>(null);
+  const [savingClipId, setSavingClipId] = useState<string | null>(null);
   const [commentsClipId, setCommentsClipId] = useState<string | null>(null);
   const [commentInput, setCommentInput] = useState('');
   const [busyComment, setBusyComment] = useState(false);
@@ -893,11 +894,60 @@ export default function OneTakeApp() {
     }
   };
 
-  const handleDownloadJsonl = async (category: DatasetCategory = datasetCategory, clipId?: string) => {
+  const handleSaveOwnClip = async (clip: ActionClip, cleanTitle: string) => {
+    if (!clip.videoUrl || savingClipId) return;
+    setSavingClipId(clip.id);
+    try {
+      const token = getAuthToken();
+      const dlUrl = `${clip.videoUrl}?download=1${token ? `&token=${encodeURIComponent(token)}` : ''}`;
+      const res = await fetch(dlUrl, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) throw new Error(locale === 'ko' ? '영상 다운로드에 실패했습니다.' : 'Failed to download video.');
+      const blob = await res.blob();
+      const isWebm = blob.type.includes('webm') || (clip.storageKey ?? '').endsWith('.webm');
+      const ext = isWebm ? 'webm' : 'mp4';
+      const safeName = `onetake-${clip.id.slice(0, 8)}.${ext}`;
+      const file = new File([blob], safeName, { type: blob.type || (isWebm ? 'video/webm' : 'video/mp4') });
+
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: cleanTitle || 'OneTake',
+            text:
+              locale === 'ko'
+                ? `🎬 ${cleanTitle} — OneTake 원테이크 챌린지\nhttps://onetake0714.pinet.com`
+                : `🎬 ${cleanTitle} — Made with OneTake\nhttps://onetake0714.pinet.com`,
+          });
+          return;
+        } catch (shareErr) {
+          if ((shareErr as Error)?.name === 'AbortError') return;
+        }
+      }
+
+      const objectUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objectUrl;
+      a.download = safeName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+      showToast(locale === 'ko' ? '내 영상을 저장했습니다.' : 'Video saved to device.');
+    } catch (err) {
+      showToast((err as Error).message || (locale === 'ko' ? '저장에 실패했습니다.' : 'Save failed.'));
+    } finally {
+      setSavingClipId(null);
+    }
+  };
+
+  const handleDownloadJsonl = async (category: DatasetCategory = datasetCategory, clipId?: string, missionId?: string) => {
     try {
       const token = getAuthToken();
       const qs = new URLSearchParams({ format: 'jsonl', category });
       if (clipId) qs.set('clipId', clipId);
+      if (missionId) qs.set('missionId', missionId);
       const res = await fetch(`/api/solohost/export?${qs.toString()}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
@@ -906,11 +956,13 @@ export default function OneTakeApp() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = clipId
-        ? `onetake-${clipId}-om1.jsonl`
-        : soloHostData?.unlocked
-          ? `onetake-${category}-om1.jsonl`
-          : 'onetake-sample-om1.jsonl';
+      a.download = missionId
+        ? `onetake-bounty-${missionId.slice(0, 8)}-om1.jsonl`
+        : clipId
+          ? `onetake-${clipId}-om1.jsonl`
+          : soloHostData?.unlocked
+            ? `onetake-${category}-om1.jsonl`
+            : 'onetake-sample-om1.jsonl';
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
@@ -3076,6 +3128,98 @@ export default function OneTakeApp() {
             </form>
             )}
 
+            {/* 내 의뢰함 (내가 올린 커스텀 Pi 의뢰 현황 + 0 Pi JSONL 다운로드) */}
+            {passSubTab === 'order' && user && (() => {
+              const myBounties = missions.filter(
+                (m) =>
+                  m.kind === 'custom_bounty' &&
+                  (m.creatorUid === user.uid ||
+                    (m.creatorName && m.creatorName.toLowerCase() === user.username.toLowerCase()))
+              );
+              return (
+                <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-extrabold text-[#0F172A]">
+                      {locale === 'ko' ? '내 의뢰함' : 'My Commissioned Bounties'}
+                    </h3>
+                    <span className="rounded-full bg-sky-50 px-2.5 py-0.5 text-[11px] font-bold text-sky-700">
+                      {myBounties.length}{locale === 'ko' ? '건' : ''}
+                    </span>
+                  </div>
+                  {myBounties.length === 0 ? (
+                    <p className="mt-2 text-xs text-slate-500">
+                      {locale === 'ko'
+                        ? '아직 등록한 Pi 의뢰가 없습니다. 위에서 의뢰를 등록하면 수집 현황과 무료(0 Pi) JSONL 다운로드를 이곳에서 바로 이용할 수 있습니다.'
+                        : 'No custom bounties yet. Commission a mission above to track progress and download verified JSONL here for 0 Pi.'}
+                    </p>
+                  ) : (
+                    <div className="mt-3 space-y-2.5">
+                      {myBounties.map((m) => {
+                        const titleText = pickLocalized(m.title, locale);
+                        const verifiedForMission = clips.filter(
+                          (c) => c.missionId === m.id && c.status === 'verified'
+                        ).length;
+                        const collected = Math.max(m.completedCount ?? 0, verifiedForMission);
+                        const target = Math.max(1, m.targetCount ?? 1);
+                        const pct = Math.min(100, Math.round((collected / target) * 100));
+                        return (
+                          <div
+                            key={m.id}
+                            className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-bold text-[#0F172A]">{titleText}</p>
+                                <p className="mt-0.5 text-[11px] text-slate-500">
+                                  {m.bountyPi} π · {collected}/{target}{' '}
+                                  {locale === 'ko' ? '건 합의 완료' : 'verified'} ({pct}%)
+                                </p>
+                              </div>
+                              <span
+                                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                  collected >= target
+                                    ? 'bg-emerald-100 text-emerald-700'
+                                    : 'bg-amber-100 text-amber-700'
+                                }`}
+                              >
+                                {collected >= target
+                                  ? locale === 'ko'
+                                    ? '완료'
+                                    : 'Done'
+                                  : locale === 'ko'
+                                    ? '수집 중'
+                                    : 'Active'}
+                              </span>
+                            </div>
+                            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                              <div
+                                className="h-full rounded-full bg-emerald-500 transition-all"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                            <div className="mt-2.5 flex items-center justify-between gap-2">
+                              <span className="text-[11px] text-slate-500">
+                                {locale === 'ko' ? '의뢰자 전용 0 Pi 다운로드' : 'Requester 0 Pi Export'}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={collected === 0}
+                                onClick={() => void handleDownloadJsonl('all', undefined, m.id)}
+                                className="inline-flex items-center gap-1 rounded-none border border-emerald-600 bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 disabled:border-slate-200 disabled:bg-slate-200 disabled:text-slate-400"
+                              >
+                                <Download className="h-3 w-3" />
+                                {locale === 'ko' ? 'JSONL 받기' : 'Download JSONL'}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
             {/* Recent Ledger */}
             {passSubTab === 'stats' && ledger.length > 0 && (
               <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -4222,6 +4366,23 @@ export default function OneTakeApp() {
                               : 'Pin Top'}
                         </button>
                         <div className="flex items-center gap-1.5">
+                          {c.videoUrl && (
+                            <button
+                              type="button"
+                              disabled={savingClipId === c.id}
+                              onClick={() => void handleSaveOwnClip(c, cleanTitle)}
+                              className="inline-flex items-center gap-1 rounded-none border border-sky-200 bg-white px-2.5 py-1 text-xs font-bold text-sky-700 hover:bg-sky-50 disabled:opacity-50"
+                            >
+                              <Download className="h-3 w-3" />
+                              {savingClipId === c.id
+                                ? locale === 'ko'
+                                  ? '저장 중'
+                                  : 'Saving'
+                                : locale === 'ko'
+                                  ? '저장'
+                                  : 'Save'}
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => void handleShareLink('OneTake', buildChallengeShareText(c, cleanTitle))}

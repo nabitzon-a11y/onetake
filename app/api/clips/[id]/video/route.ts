@@ -17,7 +17,8 @@ export const GET = withErrorHandling(async (req) => {
   const serverKey = process.env.SOLOHOST_API_KEY?.trim() || '';
   const hasApiKey = Boolean(serverKey && apiKey && apiKey === serverKey);
 
-  if (!authHeader && !tokenParam && !hasApiKey) {
+  const authUser = authHeader ?? tokenParam;
+  if (!authUser && !hasApiKey) {
     throw new HttpError(401, 'Unauthorized.', 'UNAUTHORIZED');
   }
 
@@ -27,22 +28,58 @@ export const GET = withErrorHandling(async (req) => {
     throw new HttpError(404, 'Video not found or removed by safety policy.', 'VIDEO_NOT_FOUND');
   }
 
+  const isDownload = url.searchParams.get('download') === '1';
+  if (isDownload && !hasApiKey) {
+    const isOwner =
+      authUser &&
+      (clip.uid === authUser.uid ||
+        (clip.username &&
+          authUser.username &&
+          clip.username.toLowerCase() === authUser.username.toLowerCase()));
+    if (!isOwner) {
+      throw new HttpError(403, 'Only the clip owner can download this video.', 'FORBIDDEN');
+    }
+  }
+
+  const ext = clip.storageKey.endsWith('.webm') ? 'webm' : 'mp4';
+  const contentType = ext === 'webm' ? 'video/webm' : 'video/mp4';
+
   const signed = await createSignedReadUrl(clip.storageKey);
   if (signed) {
-    return NextResponse.redirect(signed, 302);
+    if (!isDownload) {
+      return NextResponse.redirect(signed, 302);
+    }
+    const upstream = await fetch(signed);
+    if (!upstream.ok || !upstream.body) {
+      throw new HttpError(502, 'Failed to fetch video for download.', 'DOWNLOAD_UPSTREAM_FAILED');
+    }
+    return new NextResponse(upstream.body, {
+      status: 200,
+      headers: {
+        'Content-Type': contentType,
+        'Content-Disposition': `attachment; filename="onetake-${clip.id}.${ext}"`,
+        'Cache-Control': 'private, no-store',
+      },
+    });
   }
 
   const buf = readLocalClipBuffer(clip.storageKey);
   if (!buf) throw new HttpError(404, 'Local video file not found.', 'VIDEO_NOT_FOUND');
 
-  const contentType = clip.storageKey.endsWith('.webm') ? 'video/webm' : 'video/mp4';
   return new NextResponse(new Uint8Array(buf), {
     status: 200,
     headers: {
       'Content-Type': contentType,
       'Content-Length': String(buf.byteLength),
-      'Accept-Ranges': 'bytes',
-      'Cache-Control': 'private, max-age=3600',
+      ...(isDownload
+        ? {
+            'Content-Disposition': `attachment; filename="onetake-${clip.id}.${ext}"`,
+            'Cache-Control': 'private, no-store',
+          }
+        : {
+            'Accept-Ranges': 'bytes',
+            'Cache-Control': 'private, max-age=3600',
+          }),
     },
   });
 });
