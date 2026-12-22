@@ -1471,6 +1471,150 @@ export function getUiExtras(locale: Locale): UiExtras {
   return UI_EXTRAS[locale] ?? UI_EXTRAS[DEFAULT_LOCALE];
 }
 
+export interface RecentUiLabels {
+  saveBtn: string;
+  savingBtn: string;
+  saveAndShareBtn: string;
+  videoSavedToast: string;
+  myBountiesTitle: string;
+  verifiedUnit: string;
+  requesterFreeExport: string;
+  downloadJsonlBtn: string;
+  statusActive: string;
+  statusDone: string;
+  tapTopicHint: string;
+  shootNowArrow: string;
+  tryDailyArrow: string;
+  swipeLabel: string;
+  rewardsGuideBtn: string;
+}
+
+const RECENT_UI_LABELS: Record<Locale, RecentUiLabels> = {
+  ko: {
+    saveBtn: '저장',
+    savingBtn: '저장 중',
+    saveAndShareBtn: '내 폰에 저장 · SNS 공유',
+    videoSavedToast: '내 영상을 저장했습니다.',
+    myBountiesTitle: '내 의뢰함',
+    verifiedUnit: '건 합의 완료',
+    requesterFreeExport: '의뢰자 전용 0 Pi 다운로드',
+    downloadJsonlBtn: 'JSONL 받기',
+    statusActive: '수집 중',
+    statusDone: '완료',
+    tapTopicHint: '🎯 주제를 누르면 바로 촬영창이 열립니다',
+    shootNowArrow: '바로 촬영 →',
+    tryDailyArrow: '오늘 주제 도전 →',
+    swipeLabel: '좌우 스와이프',
+    rewardsGuideBtn: '보상 기준',
+  },
+  en: {
+    saveBtn: 'Save',
+    savingBtn: 'Saving',
+    saveAndShareBtn: 'Save to Phone & Share',
+    videoSavedToast: 'Video saved to device.',
+    myBountiesTitle: 'My Commissioned Bounties',
+    verifiedUnit: 'verified',
+    requesterFreeExport: 'Requester 0 Pi Export',
+    downloadJsonlBtn: 'Download JSONL',
+    statusActive: 'Active',
+    statusDone: 'Done',
+    tapTopicHint: '🎯 Tap any topic to open camera',
+    shootNowArrow: 'Shoot Now →',
+    tryDailyArrow: 'Try Daily →',
+    swipeLabel: 'Swipe',
+    rewardsGuideBtn: 'Rewards Guide',
+  },
+  id: {
+    saveBtn: 'Simpan',
+    savingBtn: 'Menyimpan',
+    saveAndShareBtn: 'Simpan ke HP & Bagikan',
+    videoSavedToast: 'Video disimpan ke perangkat.',
+    myBountiesTitle: 'Pesanan Pi Saya',
+    verifiedUnit: 'terverifikasi',
+    requesterFreeExport: 'Unduhan 0 Pi Khusus Pemesan',
+    downloadJsonlBtn: 'Unduh JSONL',
+    statusActive: 'Aktif',
+    statusDone: 'Selesai',
+    tapTopicHint: '🎯 Ketuk topik untuk langsung rekam',
+    shootNowArrow: 'Rekam Sekarang →',
+    tryDailyArrow: 'Coba Harian →',
+    swipeLabel: 'Geser',
+    rewardsGuideBtn: 'Panduan Hadiah',
+  },
+  vi: {
+    saveBtn: 'Lưu',
+    savingBtn: 'Đang lưu',
+    saveAndShareBtn: 'Lưu vào máy & Chia sẻ',
+    videoSavedToast: 'Đã lưu video vào thiết bị.',
+    myBountiesTitle: 'Yêu cầu Pi của tôi',
+    verifiedUnit: 'đã xác minh',
+    requesterFreeExport: 'Tải 0 Pi dành cho người đặt',
+    downloadJsonlBtn: 'Tải JSONL',
+    statusActive: 'Đang thu thập',
+    statusDone: 'Hoàn tất',
+    tapTopicHint: '🎯 Chạm chủ đề để mở camera ngay',
+    shootNowArrow: 'Quay ngay →',
+    tryDailyArrow: 'Thử chủ đề ngày →',
+    swipeLabel: 'Vuốt ngang',
+    rewardsGuideBtn: 'Hướng dẫn thưởng',
+  },
+  es: {
+    saveBtn: 'Guardar',
+    savingBtn: 'Guardando',
+    saveAndShareBtn: 'Guardar y compartir',
+    videoSavedToast: 'Video guardado en tu dispositivo.',
+    myBountiesTitle: 'Mis encargos Pi',
+    verifiedUnit: 'verificados',
+    requesterFreeExport: 'Descarga 0 Pi para solicitante',
+    downloadJsonlBtn: 'Descargar JSONL',
+    statusActive: 'Activo',
+    statusDone: 'Listo',
+    tapTopicHint: '🎯 Toca un tema para abrir la cámara',
+    shootNowArrow: 'Grabar ahora →',
+    tryDailyArrow: 'Reto diario →',
+    swipeLabel: 'Deslizar',
+    rewardsGuideBtn: 'Guía de premios',
+  },
+  zh: {
+    saveBtn: '保存',
+    savingBtn: '保存中',
+    saveAndShareBtn: '保存到手机并分享',
+    videoSavedToast: '视频已保存到设备。',
+    myBountiesTitle: '我的 Pi 委托',
+    verifiedUnit: '条已共识',
+    requesterFreeExport: '委托人专属 0 Pi 下载',
+    downloadJsonlBtn: '下载 JSONL',
+    statusActive: '收集中',
+    statusDone: '已完成',
+    tapTopicHint: '🎯 点击任意主题立即开启拍摄',
+    shootNowArrow: '立即拍摄 →',
+    tryDailyArrow: '挑战今日主题 →',
+    swipeLabel: '左右滑动',
+    rewardsGuideBtn: '奖励规则',
+  },
+  ja: {
+    saveBtn: '保存',
+    savingBtn: '保存中',
+    saveAndShareBtn: '端末に保存して共有',
+    videoSavedToast: '動画を端末に保存しました。',
+    myBountiesTitle: '自分のPi依頼',
+    verifiedUnit: '件合意完了',
+    requesterFreeExport: '依頼者専用 0 Pi ダウンロード',
+    downloadJsonlBtn: 'JSONL取得',
+    statusActive: '収集中',
+    statusDone: '完了',
+    tapTopicHint: '🎯 テーマをタップしてすぐ撮影',
+    shootNowArrow: '今すぐ撮影 →',
+    tryDailyArrow: '今日のテーマに挑戦 →',
+    swipeLabel: '左右スワイプ',
+    rewardsGuideBtn: '報酬ルール',
+  },
+};
+
+export function getRecentUiLabels(locale: Locale): RecentUiLabels {
+  return RECENT_UI_LABELS[locale] ?? RECENT_UI_LABELS[DEFAULT_LOCALE];
+}
+
 export function getDict(locale: Locale): Translations {
   return DICT[locale] ?? DICT[DEFAULT_LOCALE];
 }

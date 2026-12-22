@@ -52,6 +52,7 @@ import {
   formatKind,
   formatViewpoint,
   getDict,
+  getRecentUiLabels,
   getUiExtras,
   pickLocalized,
 } from '@/lib/i18n';
@@ -125,6 +126,7 @@ export default function OneTakeApp() {
   const [locale, setLocale] = useState<Locale>(DEFAULT_LOCALE);
   const t = useMemo(() => getDict(locale), [locale]);
   const u = useMemo(() => getUiExtras(locale), [locale]);
+  const rl = useMemo(() => getRecentUiLabels(locale), [locale]);
 
   const [tab, setTab] = useState<NavTab>('feed');
   const [missionFilter, setMissionFilter] = useState<'all' | MissionKind>('all');
@@ -934,7 +936,7 @@ export default function OneTakeApp() {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
-      showToast(locale === 'ko' ? '내 영상을 저장했습니다.' : 'Video saved to device.');
+      showToast(rl.videoSavedToast);
     } catch (err) {
       showToast((err as Error).message || (locale === 'ko' ? '저장에 실패했습니다.' : 'Save failed.'));
     } finally {
@@ -1647,7 +1649,7 @@ export default function OneTakeApp() {
               {/* 상단 1줄 헤더 + 검수 바로가기 */}
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-extrabold text-slate-600">
-                  {locale === 'ko' ? '🎯 주제를 누르면 바로 촬영창이 열립니다' : '🎯 Tap any topic to open camera'}
+                  {rl.tapTopicHint}
                 </p>
                 <button
                   type="button"
@@ -1709,7 +1711,7 @@ export default function OneTakeApp() {
                     </div>
                     <div className="mt-3 inline-flex items-center gap-1 text-xs font-extrabold text-white">
                       <Play className="h-3.5 w-3.5 fill-current" />
-                      {locale === 'ko' ? '바로 촬영 →' : 'Shoot Now →'}
+                      {rl.shootNowArrow}
                     </div>
                   </button>
                 )}
@@ -1733,7 +1735,7 @@ export default function OneTakeApp() {
                     </div>
                     <div className="mt-3 inline-flex items-center gap-1 text-xs font-extrabold text-amber-900">
                       <Video className="h-3.5 w-3.5" />
-                      {locale === 'ko' ? '오늘 주제 도전 →' : 'Try Daily →'}
+                      {rl.tryDailyArrow}
                     </div>
                   </button>
                 )}
@@ -2305,7 +2307,7 @@ export default function OneTakeApp() {
                       />
                     ))}
                     <span className="ml-1 text-[11px] font-bold text-slate-500">
-                      {contestSlide + 1} / 2 · {locale === 'ko' ? '좌우 스와이프' : 'Swipe'}
+                      {contestSlide + 1} / 2 · {rl.swipeLabel}
                     </span>
                   </div>
                   <div className="flex items-center gap-1">
@@ -3140,7 +3142,7 @@ export default function OneTakeApp() {
                 <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-extrabold text-[#0F172A]">
-                      {locale === 'ko' ? '내 의뢰함' : 'My Commissioned Bounties'}
+                      {rl.myBountiesTitle}
                     </h3>
                     <span className="rounded-full bg-sky-50 px-2.5 py-0.5 text-[11px] font-bold text-sky-700">
                       {myBounties.length}{locale === 'ko' ? '건' : ''}
@@ -3172,7 +3174,7 @@ export default function OneTakeApp() {
                                 <p className="truncate text-sm font-bold text-[#0F172A]">{titleText}</p>
                                 <p className="mt-0.5 text-[11px] text-slate-500">
                                   {m.bountyPi} π · {collected}/{target}{' '}
-                                  {locale === 'ko' ? '건 합의 완료' : 'verified'} ({pct}%)
+                                  {rl.verifiedUnit} ({pct}%)
                                 </p>
                               </div>
                               <span
@@ -3182,13 +3184,7 @@ export default function OneTakeApp() {
                                     : 'bg-amber-100 text-amber-700'
                                 }`}
                               >
-                                {collected >= target
-                                  ? locale === 'ko'
-                                    ? '완료'
-                                    : 'Done'
-                                  : locale === 'ko'
-                                    ? '수집 중'
-                                    : 'Active'}
+                                {collected >= target ? rl.statusDone : rl.statusActive}
                               </span>
                             </div>
                             <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
@@ -3199,7 +3195,7 @@ export default function OneTakeApp() {
                             </div>
                             <div className="mt-2.5 flex items-center justify-between gap-2">
                               <span className="text-[11px] text-slate-500">
-                                {locale === 'ko' ? '의뢰자 전용 0 Pi 다운로드' : 'Requester 0 Pi Export'}
+                                {rl.requesterFreeExport}
                               </span>
                               <button
                                 type="button"
@@ -3208,7 +3204,7 @@ export default function OneTakeApp() {
                                 className="inline-flex items-center gap-1 rounded-none border border-emerald-600 bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 disabled:border-slate-200 disabled:bg-slate-200 disabled:text-slate-400"
                               >
                                 <Download className="h-3 w-3" />
-                                {locale === 'ko' ? 'JSONL 받기' : 'Download JSONL'}
+                                {rl.downloadJsonlBtn}
                               </button>
                             </div>
                           </div>
@@ -3239,7 +3235,7 @@ export default function OneTakeApp() {
 
             <div className="flex justify-center gap-5 pt-2 text-xs font-medium text-slate-500">
               <button type="button" onClick={() => setInfoModal('rewards')} className="hover:text-[#0F172A]">
-                {locale === 'ko' ? '보상 기준' : 'Rewards Guide'}
+                {rl.rewardsGuideBtn}
               </button>
               <button type="button" onClick={() => setInfoModal('privacy')} className="hover:text-[#0F172A]">
                 {t.privacyLink}
@@ -3732,6 +3728,18 @@ export default function OneTakeApp() {
                   <div className="font-bold text-emerald-700">{t.coachingTipTitle}</div>
                   <p className="mt-1">{latestClip.coachingTip}</p>
                 </div>
+
+                {latestClip.status !== 'rejected' && latestClip.videoUrl && (
+                  <button
+                    type="button"
+                    disabled={savingClipId === latestClip.id}
+                    onClick={() => void handleSaveOwnClip(latestClip, latestClip.missionTitle)}
+                    className="flex w-full items-center justify-center gap-2 rounded-lg border border-sky-200 bg-sky-50 py-2.5 text-sm font-extrabold text-sky-700 hover:bg-sky-100 disabled:opacity-50"
+                  >
+                    <Download className="h-4 w-4" />
+                    {savingClipId === latestClip.id ? rl.savingBtn : rl.saveAndShareBtn}
+                  </button>
+                )}
 
                 <button
                   onClick={() => {
@@ -4374,13 +4382,7 @@ export default function OneTakeApp() {
                               className="inline-flex items-center gap-1 rounded-none border border-sky-200 bg-white px-2.5 py-1 text-xs font-bold text-sky-700 hover:bg-sky-50 disabled:opacity-50"
                             >
                               <Download className="h-3 w-3" />
-                              {savingClipId === c.id
-                                ? locale === 'ko'
-                                  ? '저장 중'
-                                  : 'Saving'
-                                : locale === 'ko'
-                                  ? '저장'
-                                  : 'Save'}
+                              {savingClipId === c.id ? rl.savingBtn : rl.saveBtn}
                             </button>
                           )}
                           <button
